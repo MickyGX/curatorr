@@ -34,6 +34,8 @@ Select **Create smart playlist**. The wizard has four steps for regular users an
 
 Content filters also include **Last played** (played within / not played within N days, or never played) and **Play count** (at least / at most N plays, counted from the listener's Curatorr play history). Combined with a play count sort and a total track cap, these can recreate "rediscover old favourites" style playlists.
 
+**Leave out tracks I keep skipping** applies the same skip limit as the smart playlists: a track is left out once you have skipped it that many times in a row, or excluded it on the Tracks page, and comes back if you include it again there. One skip doesn't remove it. This differs from excluding the **Skip** track tier, which only looks at whether the most recent play was a skip. In blends, any blend user who keeps skipping a track rules it out, and the **Veto** mode vetoes repeated skips instead of single skips.
+
 ## Combined playlists
 
 Choose **Combined** as the starting point to build one playlist from two or more of your existing playlists, for example your newest tracks and your most played. Combined playlists are personal only.

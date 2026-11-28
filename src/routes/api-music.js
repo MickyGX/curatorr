@@ -300,6 +300,7 @@ function buildPlaylistFeatureRules(payload = {}) {
     lastPlayedDays: parseNullablePlaylistDayCount(payload.lastPlayedDays),
     playCountMin: parseNullablePlaylistPlayCount(payload.playCountMin),
     playCountMax: parseNullablePlaylistPlayCount(payload.playCountMax),
+    excludeSkipLimited: payload.excludeSkipLimited === true || payload.excludeSkipLimited === 'true' || payload.excludeSkipLimited === '1',
     libraryAddedMode,
     libraryAddedDays: parseNullablePlaylistDayCount(payload.libraryAddedDays),
     releaseYearMin: parseNullablePlaylistNumber(payload.releaseYearMin),

@@ -5175,6 +5175,7 @@
         lastPlayedDays: rules.lastPlayedDays != null ? Number(rules.lastPlayedDays) : null,
         playCountMin: rules.playCountMin != null ? Number(rules.playCountMin) : null,
         playCountMax: rules.playCountMax != null ? Number(rules.playCountMax) : null,
+        excludeSkipLimited: rules.excludeSkipLimited === true,
         libraryAddedMode: String(rules.libraryAddedMode || 'any'),
         libraryAddedDays: rules.libraryAddedDays != null ? Number(rules.libraryAddedDays) : null,
         releaseYearMin: rules.releaseYearMin != null ? Number(rules.releaseYearMin) : null,
@@ -6024,6 +6025,7 @@
         lastPlayedDays: null,
         playCountMin: null,
         playCountMax: null,
+        excludeSkipLimited: false,
         libraryAddedMode: 'any',
         libraryAddedDays: null,
         releaseYearMin: null,
@@ -6161,6 +6163,7 @@
           : null,
         playCountMin: ws.playCountMin != null ? ws.playCountMin : null,
         playCountMax: ws.playCountMax != null ? ws.playCountMax : null,
+        excludeSkipLimited: ws.excludeSkipLimited === true,
         libraryAddedMode: ws.libraryAddedMode || 'any',
         libraryAddedDays: (ws.libraryAddedMode === 'within' || ws.libraryAddedMode === 'notWithin')
           ? (ws.libraryAddedDays || null)
@@ -6492,6 +6495,7 @@
       state.lastPlayedDays = null;
       state.playCountMin = null;
       state.playCountMax = null;
+      state.excludeSkipLimited = false;
       state.libraryAddedMode = 'any';
       state.libraryAddedDays = null;
       state.releaseYearMin = null;
@@ -7229,6 +7233,15 @@
             '</label>' +
           '</div>' +
         '</div>' +
+        '<div class="spm-filter-section" style="margin-top:14px">' +
+          '<div class="spm-filter-label">Skipped tracks</div>' +
+          '<label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer">' +
+            '<input type="checkbox" id="wiz-exclude-skip-limited" style="margin-top:3px"' + (_wizardState.excludeSkipLimited ? ' checked' : '') + ' />' +
+            '<span>Leave out tracks I keep skipping' +
+              '<span class="spm-wizard-subsection-copy" style="display:block;margin-top:2px">Uses your skip limit from the smart playlists, so one skip doesn\'t remove a track but repeated skips do. Tracks you excluded on the Tracks page are left out too. The Skip track tier below means skipped last time it played.</span>' +
+            '</span>' +
+          '</label>' +
+        '</div>' +
         '<div class="spm-wizard-subsection spm-wizard-accordion' + (tiersOpen ? ' is-open' : '') + '" data-accordion-kind="tiers">' +
           '<button type="button" class="spm-wizard-accordion-toggle" data-accordion-toggle="tiers">' +
             '<span class="spm-wizard-subsection-title">Artist and track tiers</span>' +
@@ -7599,6 +7612,7 @@
             : ('At most ' + escH(String(ws.playCountMax)) + ' plays'));
         html += row('Play count', playCountLabel);
       }
+      if (ws.excludeSkipLimited) html += row('Skipped tracks', 'Leave out tracks I keep skipping');
       if (ws.libraryAddedMode && ws.libraryAddedMode !== 'any') {
         html += row('Added to library', (ws.libraryAddedMode === 'within' ? 'Added within last ' : 'Not added within last ') + escH(String(ws.libraryAddedDays || '')) + ' days');
       }
@@ -7773,6 +7787,8 @@
           var n = parseInt(el.value, 10);
           _wizardState['playCount' + suffix] = Number.isFinite(n) && n >= 0 ? n : null;
         });
+        var skipLimitedEl = document.getElementById('wiz-exclude-skip-limited');
+        if (skipLimitedEl) _wizardState.excludeSkipLimited = skipLimitedEl.checked;
         _wizardState.libraryAddedMode = document.getElementById('wiz-library-added-mode')
           ? (document.getElementById('wiz-library-added-mode').value || 'any')
           : 'any';
@@ -8308,6 +8324,13 @@
           };
           lastPlayedDaysEl.addEventListener('change', lastPlayedDaysHandler);
           lastPlayedDaysEl.addEventListener('input', lastPlayedDaysHandler);
+        }
+        var skipLimitedToggle = document.getElementById('wiz-exclude-skip-limited');
+        if (skipLimitedToggle) {
+          skipLimitedToggle.addEventListener('change', function() {
+            wizardSaveStateFromStep(2);
+            setTimeout(wizardRunPreview, 50);
+          });
         }
         ['wiz-play-count-min', 'wiz-play-count-max'].forEach(function(id) {
           var el = document.getElementById(id);

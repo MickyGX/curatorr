@@ -379,6 +379,7 @@ function buildPlaylistFeatureRuleConfig(input = {}) {
     lastPlayedDays: parseNullableDayCount(input.lastPlayedDays),
     playCountMin: parseNullablePlayCount(input.playCountMin),
     playCountMax: parseNullablePlayCount(input.playCountMax),
+    excludeSkipLimited: input.excludeSkipLimited === true || input.excludeSkipLimited === 'true' || input.excludeSkipLimited === '1',
   };
 }
 
@@ -2369,6 +2370,7 @@ export function registerSettings(app, ctx) {
           lastPlayedDays: req.body?.lastPlayedDays !== undefined ? req.body.lastPlayedDays : existing.rules?.lastPlayedDays,
           playCountMin: req.body?.playCountMin !== undefined ? req.body.playCountMin : existing.rules?.playCountMin,
           playCountMax: req.body?.playCountMax !== undefined ? req.body.playCountMax : existing.rules?.playCountMax,
+          excludeSkipLimited: req.body?.excludeSkipLimited !== undefined ? req.body.excludeSkipLimited : existing.rules?.excludeSkipLimited,
         }),
       },
       trackFilters: req.body?.trackFilters !== undefined ? (() => {
