@@ -39,7 +39,7 @@ The table is the quickest way to answer "why is Curatorr treating this track thi
 
 ## Excluding tracks
 
-Use `Exclude` to keep a track out of smart playlist candidates and suggestions.
+Use `Exclude` to keep a track out of smart playlist candidates and suggestions. Personal and global playlists leave excluded tracks out when their **Leave out tracks I keep skipping** option is on; see [Smart Playlists](Smart-Playlists.md).
 
 Use `Re-include` to return an excluded track to normal eligibility. Excluding a track does not erase its listening history.
 

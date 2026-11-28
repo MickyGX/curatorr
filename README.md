@@ -26,7 +26,8 @@ Curatorr is a self-hosted Plex, Jellyfin, and Emby companion for playback tracki
 - Builds per-user smart playlists from real listening behavior
 - Supports personal playlists, blended playlists, Curatorr rotating playlists, and configurable Daily Mix
 - Adds feature-driven playlist building with BPM, key, Camelot, energy, and danceability filters when analysis data is available
-- Surfaces library-based suggestions and external discovery
+- Filters playlists by skip behaviour (using the smart playlist skip limit) and, on Plex, by each listener's own star rating
+- Surfaces library-based suggestions and external discovery from Last.fm, with a free ListenBrainz fallback when no Last.fm key is available
 - Integrates with Lidarr for optional add, queue, and progression workflows
 - Supports Last.fm history/station features and ListenBrainz playlist suggestions on supported server paths
 - Includes listening reports, reusable playlist templates, artwork controls, and M3U/M3U8 import with scheduled refresh
@@ -34,7 +35,7 @@ Curatorr is a self-hosted Plex, Jellyfin, and Emby companion for playback tracki
 
 ## Media Server Support
 
-- **Plex**: broadest feature set, including Plex SSO, Plex Home users, native Plex webhooks, optional Tautulli support, Daily Mix, Last.fm station playlists, and ListenBrainz playlist suggestions
+- **Plex**: broadest feature set, including Plex SSO, Plex Home users, native Plex webhooks, optional Tautulli support, Daily Mix, Last.fm station playlists, ListenBrainz playlist suggestions, and Plex rating filters
 - **Jellyfin**: native server login, library indexing, live playback tracking, smart playlists, personal playlists, blended playlists, discovery, and Lidarr automation
 - **Emby**: native server login, library indexing, live playback tracking, smart playlists, personal playlists, blended playlists, discovery, and Lidarr automation
 
@@ -44,6 +45,7 @@ Current Plex-only features:
 - Daily Mix sync
 - Last.fm station playlists
 - ListenBrainz playlist suggestion sync
+- Plex rating playlist filter
 - Sonic ordering and loudness-aware sequencing
 
 ## Quick Start

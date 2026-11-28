@@ -132,7 +132,8 @@ The Playlists tab contains the shared defaults and system-playlist configuration
 
 ### Discovery
 
-- shared Last.fm API key
+- shared Last.fm API key (needs a Last.fm Pro account from 1 December 2026)
+- ListenBrainz fallback when Last.fm is unavailable (on by default)
 - discovery panel controls
 
 ### Users

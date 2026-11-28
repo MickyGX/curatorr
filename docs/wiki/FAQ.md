@@ -19,7 +19,7 @@ On Jellyfin and Emby installs, Tautulli is not used.
 
 No.
 
-Curatorr supports `Plex`, `Jellyfin`, and `Emby` as its primary media server. Plex currently has the broadest feature set, including Tautulli support, Daily Mix, Last.fm station playlists, and ListenBrainz playlist suggestion sync.
+Curatorr supports `Plex`, `Jellyfin`, and `Emby` as its primary media server. Plex currently has the broadest feature set, including Tautulli support, Daily Mix, Last.fm station playlists, ListenBrainz playlist suggestion sync, and the Plex rating playlist filter.
 
 ---
 
