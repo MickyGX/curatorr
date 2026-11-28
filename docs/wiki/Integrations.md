@@ -160,11 +160,31 @@ Last.fm is optional and is used in two separate ways.
 
 Configured in `Settings -> Discovery`.
 
-This powers:
+Since 1 December 2026, Last.fm only issues and honours API keys for accounts with a Last.fm Pro subscription. A key on a free account stops working until its owner subscribes. Only the admin who owns the key needs Pro; users who just enter a Last.fm username do not.
+
+This key powers:
 
 - Trending Artists
 - Trending Tracks
 - Because You Like
+- Last.fm similar-artist suggestions in the Artist Pipeline
+- Last.fm History Sync, Full-History Backfill and Tag Sync
+- Loved and Top Tracks imports and their synced playlists
+
+Recommended, Mix, Library and Neighbours imports do not use the API key and keep working without it.
+
+If Last.fm rejects the key, Curatorr says so in the job logs and stops calling Last.fm for 30 minutes. Existing artist tags and synced playlists are left as they are. Saving the Discovery settings clears the pause so a new key is tried straight away.
+
+### ListenBrainz fallback for discovery
+
+When there is no Last.fm key, or Last.fm rejects or can't be reached with the key, the Discover carousels and the Artist Pipeline use free ListenBrainz data instead. No account or token is needed.
+
+- **Trending Artists / Tracks:** ListenBrainz's most-played artists and tracks of the past week. These are worldwide; the Region setting only applies to Last.fm charts.
+- **Because You Like** and **Artist Pipeline** similar-artist suggestions: the ListenBrainz similar-artists dataset. Curatorr looks up your top artists on MusicBrainz to find their IDs (one request a second, cached for 30 days), so the first load after a restart can take a few seconds.
+
+Carousels using ListenBrainz are labelled "via ListenBrainz", and Artist Pipeline suggestions show the ListenBrainz icon instead of the Last.fm one. Last.fm tag enrichment, History Sync, Backfill, Tag Sync and Loved/Top Tracks imports have no ListenBrainz equivalent and still need a working Last.fm key.
+
+The fallback is on by default. Turn off **Use ListenBrainz when Last.fm is unavailable** in `Settings -> Discovery` to stop it; with that off and no key, the carousels are hidden.
 
 ### Per-user Last.fm account features
 

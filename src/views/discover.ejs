@@ -396,7 +396,8 @@
                   var _lastfmTags = (a.source === 'lastfm-similar' && Array.isArray(a.reason?.lastfmTags)) ? a.reason.lastfmTags.filter(Boolean).slice(0, 3) : [];
                   var _similarTo = (a.source === 'lastfm-similar' && Array.isArray(a.reason?.similarTo)) ? a.reason.similarTo.filter(Boolean).slice(0, 2) : [];
                   var _sourceLabel = a.lidarrStatusSourceLabel ? a.lidarrStatusSourceLabel.toLowerCase() : '';
-                  var _isLastfm = a.source === 'lastfm-similar';
+                  var _isLastfm = a.source === 'lastfm-similar' && a.reason?.similarSource !== 'listenbrainz';
+                  var _isListenbrainz = a.source === 'lastfm-similar' && a.reason?.similarSource === 'listenbrainz';
                   var _subText = _topGenres.length
                     ? _topGenres.join(' · ')
                     : (_lastfmTags.length
@@ -412,7 +413,7 @@
                       <img src="/api/music/thumb/artist/<%= encodeURIComponent(a.artistName) %>" alt="" loading="lazy" onerror="this.style.visibility='hidden'" />
                     </span>
                     <span class="cur-list-primary">
-                      <span class="cur-list-name cur-overview-trigger" role="button" tabindex="0" data-cur-overview-kind="artist" data-cur-overview-name="<%= a.artistName %>"><%= a.artistName %><% if (_isLastfm) { %> <img class="cur-suggest-source-icon" src="https://upload.wikimedia.org/wikipedia/commons/thumb/b/b7/Last.fm_favicon.png/250px-Last.fm_favicon.png" alt="Last.fm" title="Suggested from Last.fm similar artists" loading="lazy" referrerpolicy="no-referrer" /><% } %></span>
+                      <span class="cur-list-name cur-overview-trigger" role="button" tabindex="0" data-cur-overview-kind="artist" data-cur-overview-name="<%= a.artistName %>"><%= a.artistName %><% if (_isLastfm) { %> <img class="cur-suggest-source-icon" src="https://upload.wikimedia.org/wikipedia/commons/thumb/b/b7/Last.fm_favicon.png/250px-Last.fm_favicon.png" alt="Last.fm" title="Suggested from Last.fm similar artists" loading="lazy" referrerpolicy="no-referrer" /><% } %><% if (_isListenbrainz) { %> <img class="cur-suggest-source-icon" src="https://listenbrainz.org/static/img/favicon-32.png" alt="ListenBrainz" title="Suggested from ListenBrainz similar artists" loading="lazy" referrerpolicy="no-referrer" /><% } %></span>
                       <% if (_subText) { %><span class="cur-list-sub"><%= _subText %></span><% } %>
                     </span>
                     <span class="cur-list-meta cur-suggest-score"><% if (Number.isFinite(Number(a.totalScore)) && Number(a.totalScore) > 0) { %>Score <strong><%= Number(a.totalScore || 0).toFixed(1) %></strong><% } else { %><span class="cur-muted">—</span><% } %></span>
@@ -1460,19 +1461,46 @@
       renderDiscoveryState(listId);
     }
 
+    // Label a carousel whose data came from the ListenBrainz fallback.
+    function markDiscoverySource(listId, source) {
+      var list = document.getElementById(listId);
+      var module = list ? list.closest('.plex-module') : null;
+      var title = module ? module.querySelector('.plex-title') : null;
+      if (!title) return;
+      var note = title.querySelector('.cur-discovery-source');
+      if (source !== 'listenbrainz') { if (note) note.remove(); return; }
+      if (!note) {
+        note = document.createElement('span');
+        note.className = 'cur-discovery-source cur-muted';
+        note.style.fontSize = '0.75em';
+        note.style.fontWeight = 'normal';
+        note.style.marginLeft = '0.5em';
+        title.appendChild(note);
+      }
+      note.textContent = listId === 'similarArtistsList' ? 'via ListenBrainz' : 'worldwide, via ListenBrainz';
+    }
+
+    function formatDiscoveryCount(item) {
+      if (item.listeners) return item.listeners.toLocaleString() + ' listeners';
+      if (item.listens) return item.listens.toLocaleString() + ' plays this week';
+      return '';
+    }
+
     function loadDiscovery(url, listId, statusId, viewportId, makeCard) {
       var controller = new AbortController();
       var timer = setTimeout(function() { controller.abort(); }, 12000);
       fetch(url, { headers: { Accept: 'application/json' }, signal: controller.signal })
         .then(function(r) { clearTimeout(timer); return r.json(); })
         .then(function(data) {
-          if (!data.ok) throw new Error(data.error || 'Failed to load.');
+          if (!data.ok) throw Object.assign(new Error(data.error || 'Failed to load.'), { fromServer: true });
+          markDiscoverySource(listId, data.source);
           renderDiscoveryCarousel(listId, statusId, viewportId, data.items || [], makeCard);
         })
         .catch(function(err) {
           clearTimeout(timer);
           var list = document.getElementById(listId);
-          var msg = err && err.name === 'AbortError' ? 'Timed out — check your Last.fm connection in Settings.' : 'Failed to load results.';
+          var msg = err && err.name === 'AbortError' ? 'Timed out — check your Last.fm connection in Settings.'
+            : (err && err.fromServer && err.message) ? err.message : 'Failed to load results.';
           if (list) { list.className = 'cur-empty'; list.textContent = msg; }
         });
     }
@@ -1728,7 +1756,7 @@
       loadDiscovery('/api/discovery/trending?type=artists', 'trendingArtistsList', 'trendingArtistsStatus', 'trendingArtistsViewport', function(item) {
         return makeDiscoveryCard(
           item.name,
-          item.listeners ? item.listeners.toLocaleString() + ' listeners' : '',
+          formatDiscoveryCount(item),
           item.image || '',
           item.name || ''
         );
@@ -1738,7 +1766,8 @@
 
     if (DISCOVERY_CONFIG.showTrendingTracks) {
       loadDiscovery('/api/discovery/trending?type=tracks', 'trendingTracksList', 'trendingTracksStatus', 'trendingTracksViewport', function(item) {
-        var sub = item.name + (item.listeners ? ' · ' + item.listeners.toLocaleString() + ' listeners' : '');
+        var count = formatDiscoveryCount(item);
+        var sub = item.name + (count ? ' · ' + count : '');
         return makeDiscoveryCard(item.artistName || item.name, sub, item.image || '', item.artistName || item.name || '');
       });
       bindDiscoveryNav('trendingTracksPrev', 'trendingTracksNext', 'trendingTracksViewport');
@@ -1748,10 +1777,11 @@
       fetch('/api/discovery/similar', { headers: { Accept: 'application/json' } })
         .then(function(r) { return r.json(); })
         .then(function(data) {
-          if (!data.ok) throw new Error(data.error || 'Failed.');
+          if (!data.ok) throw Object.assign(new Error(data.error || 'Failed.'), { fromServer: true });
           var titleEl = document.getElementById('similarCarouselTitle');
           var artistsEl = document.getElementById('similarCarouselArtists');
           if (titleEl) titleEl.textContent = 'Because You Like...';
+          markDiscoverySource('similarArtistsList', data.source);
           if (artistsEl) {
             artistsEl.textContent = data.basedOn && data.basedOn.length
               ? '...' + data.basedOn.join(', ')
@@ -1762,9 +1792,10 @@
             return makeDiscoveryCard(item.name, sub, item.image || '', item.name || '');
           });
         })
-        .catch(function() {
+        .catch(function(err) {
           var list = document.getElementById('similarArtistsList');
-          if (list) { list.className = 'cur-empty'; list.textContent = 'Failed to load suggestions.'; }
+          var msg = (err && err.fromServer && err.message) ? err.message : 'Failed to load suggestions.';
+          if (list) { list.className = 'cur-empty'; list.textContent = msg; }
         });
       bindDiscoveryNav('similarArtistsPrev', 'similarArtistsNext', 'similarArtistsViewport');
     }

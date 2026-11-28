@@ -1,24 +1,21 @@
 import { saveArtistTags, getLastfmTagSyncStats } from '../db.js';
+import { lastfmRequest, isLastfmKeyRejected, isLastfmNotFound } from './lastfm-api.js';
 
-const LASTFM_API_BASE = 'https://ws.audioscrobbler.com/2.0/';
 const MIN_TAG_COUNT = 10;  // Last.fm tags have a count 0-100; ignore tags below this threshold
 const MAX_TAGS_PER_ARTIST = 15;
 const BATCH_SIZE = 5;      // concurrent API calls
 const REQUEST_TIMEOUT_MS = 10000;
 
-async function fetchArtistTags(artistName, apiKey) {
-  const url = new URL(LASTFM_API_BASE);
-  url.searchParams.set('method', 'artist.getTopTags');
-  url.searchParams.set('artist', artistName);
-  url.searchParams.set('autocorrect', '1');
-  url.searchParams.set('api_key', apiKey);
-  url.searchParams.set('format', 'json');
-  const r = await fetch(url.toString(), {
-    headers: { Accept: 'application/json', 'User-Agent': 'Curatorr/1.0' },
-    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-  });
-  if (!r.ok) return [];
-  const json = await r.json();
+// Returns the artist's tags, [] when Last.fm doesn't know the artist, and throws
+// on any other Last.fm error so the caller never overwrites stored tags with [].
+export async function fetchArtistTags(artistName, apiKey) {
+  let json;
+  try {
+    json = await lastfmRequest(apiKey, { method: 'artist.getTopTags', artist: artistName, autocorrect: '1' }, { timeoutMs: REQUEST_TIMEOUT_MS });
+  } catch (err) {
+    if (isLastfmNotFound(err)) return [];
+    throw err;
+  }
   const tags = json?.toptags?.tag || [];
   return tags
     .filter((t) => Number(t.count || 0) >= MIN_TAG_COUNT)
@@ -41,17 +38,27 @@ export async function syncLastfmTags(ctx) {
 
   let synced = 0;
   let failed = 0;
+  let keyRejectedError = null;
 
-  for (let i = 0; i < artists.length; i += BATCH_SIZE) {
+  for (let i = 0; i < artists.length && !keyRejectedError; i += BATCH_SIZE) {
     await Promise.all(artists.slice(i, i + BATCH_SIZE).map(async (artist) => {
       try {
         const tags = await fetchArtistTags(artist, apiKey);
         saveArtistTags(db, artist, tags);
         synced++;
-      } catch {
+      } catch (err) {
+        if (isLastfmKeyRejected(err)) keyRejectedError = err;
         failed++;
       }
     }));
+  }
+
+  if (keyRejectedError) {
+    pushLog({
+      level: 'error', app: 'lastfm', action: 'tag.sync.key_rejected',
+      message: `Last.fm Tag Sync stopped, existing tags kept: ${safeMessage(keyRejectedError)}`,
+    });
+    return;
   }
 
   const stats = getLastfmTagSyncStats(db);

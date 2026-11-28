@@ -1,6 +1,7 @@
 // Page routes — HTML views
 
 import { ARTIST_RECOMMENDATION_MODEL_VERSION } from '../services/recommendations.js';
+import { isListenbrainzFallbackEnabled } from '../services/listenbrainz-discovery.js';
 import {
   getPlayStats,
   getTopArtists,
@@ -2511,13 +2512,15 @@ export function registerPages(app, ctx) {
     const lidarrStatus = buildLidarrStatusBundle(db, lidarrService, suggestionUserId, discoverSuggestions.artists);
     const recentAlbumCarousels = buildDiscoverRecentAlbumCarousels(db, suggestionUserId, { addedLimit: 16, requestedLimit: 0 });
     const disc = config.discovery || {};
+    // Last.fm, or ListenBrainz when there's no usable Last.fm key and the fallback is on.
+    const hasDiscoverySource = Boolean(String(disc.lastfmApiKey || '').trim()) || isListenbrainzFallbackEnabled(config);
     const discoveryConfig = {
-      enabled: Boolean(disc.lastfmApiKey),
-      showTrendingArtists: disc.lastfmApiKey ? (disc.showTrendingArtists ?? true) : false,
-      showTrendingTracks:  disc.lastfmApiKey ? (disc.showTrendingTracks  ?? true) : false,
-      showSimilarArtists:  disc.lastfmApiKey ? (disc.showSimilarArtists  ?? true) : false,
+      enabled: hasDiscoverySource,
+      showTrendingArtists: hasDiscoverySource ? (disc.showTrendingArtists ?? true) : false,
+      showTrendingTracks:  hasDiscoverySource ? (disc.showTrendingTracks  ?? true) : false,
+      showSimilarArtists:  hasDiscoverySource ? (disc.showSimilarArtists  ?? true) : false,
     };
-    const discoveryPipelineEligible = disc.lastfmApiKey && canUserSeeDiscoveryPipeline(config, role);
+    const discoveryPipelineEligible = hasDiscoverySource && canUserSeeDiscoveryPipeline(config, role);
     const suggestedArtists = discoveryPipelineEligible
       ? lidarrStatus.actionableSuggestions
       : lidarrStatus.actionableSuggestions.filter((a) => a.source !== 'lastfm-similar');

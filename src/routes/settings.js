@@ -3,6 +3,7 @@ import { dedupeMasterArtistNames, getUserPreferences, saveUserPreferences, updat
 import { getPlaylistBuilderOptions } from '../services/playlist-builder-options.js';
 import { applyFeaturePresetFilters, applyTrackFiltersWithReport } from '../services/playlists.js';
 import { JOB_DEFS, JOB_GROUPS, buildJobRunSequence, resolveJobAvailability } from '../services/jobs.js';
+import { clearLastfmKeyRejection } from '../services/lastfm-api.js';
 import { normalizePlaylistWatchConfig } from '../services/playlist-watch-folder.js';
 import { parsePlaylistArtworkDataUrl, savePlaylistArtworkBuffer } from '../services/playlist-artwork.js';
 import { pruneDeselectedPlexLibraries } from '../services/plex-library-cleanup.js';
@@ -1364,7 +1365,10 @@ export function registerSettings(app, ctx) {
     const similarArtistThreshold = Math.max(1, Math.min(5, Number(req.body?.similarArtistThreshold) || 3));
     const similarArtistMinRole = ['admin', 'co-admin', 'power-user', 'user', 'disabled'].includes(req.body?.similarArtistMinRole)
       ? req.body.similarArtistMinRole : 'power-user';
-    saveConfig({ ...config, discovery: { lastfmApiKey, region, showTrendingArtists, showTrendingTracks, showSimilarArtists, similarArtistThreshold, similarArtistMinRole } });
+    // A newly saved key (or a key whose owner has just subscribed) gets a fresh try.
+    clearLastfmKeyRejection();
+    const listenbrainzFallback = Boolean(req.body?.listenbrainzFallback);
+    saveConfig({ ...config, discovery: { lastfmApiKey, region, listenbrainzFallback, showTrendingArtists, showTrendingTracks, showSimilarArtists, similarArtistThreshold, similarArtistMinRole } });
     return res.redirect('/settings?tab=discovery&success=1');
   });
 

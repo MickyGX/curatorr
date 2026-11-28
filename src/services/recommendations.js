@@ -1,3 +1,5 @@
+import { lastfmRequest, getLastfmKeyRejection } from './lastfm-api.js';
+import { fetchListenbrainzSimilarArtists, isListenbrainzFallbackEnabled } from './listenbrainz-discovery.js';
 import {
   getUserPreferences,
   listSuggestedAlbums,
@@ -137,17 +139,7 @@ async function fetchLastfmArtistTopTags(apiKey, artistName) {
   if (cached) return cached;
 
   try {
-    const url = new URL('https://ws.audioscrobbler.com/2.0/');
-    url.searchParams.set('method', 'artist.getTopTags');
-    url.searchParams.set('artist', normalizedArtistName);
-    url.searchParams.set('api_key', apiKey);
-    url.searchParams.set('format', 'json');
-    const response = await fetch(url.toString(), {
-      headers: { Accept: 'application/json' },
-      signal: AbortSignal.timeout(15000),
-    });
-    if (!response.ok) return [];
-    const data = await response.json();
+    const data = await lastfmRequest(apiKey, { method: 'artist.getTopTags', artist: normalizedArtistName }, { timeoutMs: 15000 });
     const tags = (Array.isArray(data?.toptags?.tag) ? data.toptags.tag : [])
       .map((tag) => ({
         name: normalizeText(tag?.name),
@@ -514,6 +506,7 @@ function buildArtistSuggestions(profile, catalog, userState, limits) {
       status: 'suggested',
       reason: {
         modelVersion: ARTIST_RECOMMENDATION_MODEL_VERSION,
+        similarSource: lastfmSimilarity.similarSource || 'lastfm',
         topGenres: topGenresFor(candidateGenres, limits.genreAffinity),
         playCount,
         rankingScore,
@@ -721,11 +714,91 @@ function loadExistingArtistSuggestionState(db, userPlexId) {
   `).all(userPlexId).map((row) => [keyify(row.artist_name), row]));
 }
 
-async function fetchLastfmSimilarArtists(ctx, profile) {
+// results: [{ seed, items: [{ name, match }] }], match 0-1.
+function buildSimilarityAffinity(results, similarSource) {
+  const affinity = new Map();
+  for (const result of results) {
+    if (!result) continue;
+    const seedWeight = Math.max(1, Math.min(4, 1 + (result.seed.rankingScore / 8) + (result.seed.playCount / 20)));
+    for (const item of result.items) {
+      const artistKey = keyify(item?.name);
+      if (!artistKey || artistKey === keyify(result.seed.artistName)) continue;
+      const match = normalizeScore(item?.match || 0);
+      if (match <= 0) continue;
+      const existing = affinity.get(artistKey) || {
+        artistName: normalizeText(item?.name),
+        score: 0,
+        basedOn: [],
+        similarSource,
+      };
+      existing.score += (match * seedWeight);
+      if (!existing.basedOn.includes(result.seed.artistName)) existing.basedOn.push(result.seed.artistName);
+      affinity.set(artistKey, existing);
+    }
+  }
+  return affinity;
+}
+
+async function fetchLastfmAffinity(ctx, apiKey, seeds, cacheKey) {
+  const cached = getTimedCache(lastfmSimilarityCache, cacheKey);
+  if (cached) return new Map(cached);
+
+  const results = await Promise.all(seeds.map(async (seed) => {
+    const data = await lastfmRequest(apiKey, {
+      method: 'artist.getSimilar',
+      artist: seed.artistName,
+      limit: LASTFM_SIMILAR_PER_SEED_LIMIT,
+    }, { timeoutMs: 15000 }).catch(() => null);
+    if (!data) return null;
+    return { seed, items: data?.similarartists?.artist || [] };
+  }));
+  // Every request failed: let the caller fall back instead of treating it as "no similar artists".
+  if (!results.some(Boolean)) return null;
+
+  const affinity = buildSimilarityAffinity(results, 'lastfm');
+  const enrichable = [...affinity.entries()]
+    .sort((a, b) => Number(b[1]?.score || 0) - Number(a[1]?.score || 0))
+    .slice(0, LASTFM_TAG_ENRICH_LIMIT);
+  const tagLists = await Promise.all(enrichable.map(async ([artistKey, entry]) => ({
+    artistKey,
+    topTags: await fetchLastfmArtistTopTags(apiKey, entry.artistName),
+  })));
+  for (const tagEntry of tagLists) {
+    const existing = affinity.get(tagEntry.artistKey);
+    if (!existing) continue;
+    existing.topTags = tagEntry.topTags;
+    affinity.set(tagEntry.artistKey, existing);
+  }
+
+  // Don't cache a result shaped by a rejected key; it would outlive a fixed key.
+  if (!getLastfmKeyRejection(apiKey)) {
+    setTimedCache(lastfmSimilarityCache, cacheKey, [...affinity.entries()], LASTFM_SIMILARITY_CACHE_TTL_MS);
+  }
+  return affinity;
+}
+
+async function fetchListenbrainzAffinity(seeds, cacheKey) {
+  const lbCacheKey = `listenbrainz:${cacheKey}`;
+  const cached = getTimedCache(lastfmSimilarityCache, lbCacheKey);
+  if (cached) return new Map(cached);
+  const seedByName = new Map(seeds.map((seed) => [seed.artistName, seed]));
+  const results = await fetchListenbrainzSimilarArtists(seeds.map((seed) => seed.artistName), { perSeedLimit: LASTFM_SIMILAR_PER_SEED_LIMIT });
+  const affinity = buildSimilarityAffinity(
+    results.map((result) => ({ seed: seedByName.get(result.seed), items: result.items })).filter((r) => r.seed),
+    'listenbrainz',
+  );
+  setTimedCache(lastfmSimilarityCache, lbCacheKey, [...affinity.entries()], LASTFM_SIMILARITY_CACHE_TTL_MS);
+  return affinity;
+}
+
+// Similar artists for the user's top artists: Last.fm first, ListenBrainz when the
+// Last.fm key is missing, rejected or failing and the fallback is on.
+async function fetchSimilarArtistAffinity(ctx, profile) {
   const loadConfig = typeof ctx?.loadConfig === 'function' ? ctx.loadConfig : null;
   const config = loadConfig ? (loadConfig() || {}) : {};
   const apiKey = String(config?.discovery?.lastfmApiKey || '').trim();
-  if (!apiKey) return new Map();
+  const useListenbrainz = isListenbrainzFallbackEnabled(config);
+  if (!apiKey && !useListenbrainz) return new Map();
 
   const seeds = (Array.isArray(profile?.topArtists) ? profile.topArtists : [])
     .map((artist) => ({
@@ -736,70 +809,31 @@ async function fetchLastfmSimilarArtists(ctx, profile) {
     .filter((artist) => artist.artistName)
     .slice(0, LASTFM_SIMILAR_SEED_LIMIT);
   if (!seeds.length) return new Map();
-
   const cacheKey = JSON.stringify(seeds.map((artist) => [artist.artistName, artist.rankingScore, artist.playCount]));
-  const cached = getTimedCache(lastfmSimilarityCache, cacheKey);
-  if (cached) return new Map(cached);
 
-  try {
-    const results = await Promise.all(seeds.map(async (seed) => {
-      const url = new URL('https://ws.audioscrobbler.com/2.0/');
-      url.searchParams.set('method', 'artist.getSimilar');
-      url.searchParams.set('artist', seed.artistName);
-      url.searchParams.set('limit', String(LASTFM_SIMILAR_PER_SEED_LIMIT));
-      url.searchParams.set('api_key', apiKey);
-      url.searchParams.set('format', 'json');
-      const response = await fetch(url.toString(), {
-        headers: { Accept: 'application/json' },
-        signal: AbortSignal.timeout(15000),
+  if (apiKey && !getLastfmKeyRejection(apiKey)) {
+    try {
+      const affinity = await fetchLastfmAffinity(ctx, apiKey, seeds, cacheKey);
+      if (affinity) return affinity;
+    } catch (err) {
+      ctx?.pushLog?.({
+        level: 'warn',
+        app: 'recommendations',
+        action: 'lastfm.similar',
+        message: `Last.fm similar artist boost skipped: ${err?.message || 'request failed'}`,
       });
-      if (!response.ok) return null;
-      const data = await response.json();
-      return { seed, items: data?.similarartists?.artist || [] };
-    }));
-
-    const affinity = new Map();
-    for (const result of results) {
-      if (!result) continue;
-      const seedWeight = Math.max(1, Math.min(4, 1 + (result.seed.rankingScore / 8) + (result.seed.playCount / 20)));
-      for (const item of result.items) {
-        const artistKey = keyify(item?.name);
-        if (!artistKey || artistKey === keyify(result.seed.artistName)) continue;
-        const match = normalizeScore(item?.match || 0);
-        if (match <= 0) continue;
-        const existing = affinity.get(artistKey) || {
-          artistName: normalizeText(item?.name),
-          score: 0,
-          basedOn: [],
-        };
-        existing.score += (match * seedWeight);
-        if (!existing.basedOn.includes(result.seed.artistName)) existing.basedOn.push(result.seed.artistName);
-        affinity.set(artistKey, existing);
-      }
     }
+  }
 
-    const enrichable = [...affinity.entries()]
-      .sort((a, b) => Number(b[1]?.score || 0) - Number(a[1]?.score || 0))
-      .slice(0, LASTFM_TAG_ENRICH_LIMIT);
-    const tagLists = await Promise.all(enrichable.map(async ([artistKey, entry]) => ({
-      artistKey,
-      topTags: await fetchLastfmArtistTopTags(apiKey, entry.artistName),
-    })));
-    for (const tagEntry of tagLists) {
-      const existing = affinity.get(tagEntry.artistKey);
-      if (!existing) continue;
-      existing.topTags = tagEntry.topTags;
-      affinity.set(tagEntry.artistKey, existing);
-    }
-
-    setTimedCache(lastfmSimilarityCache, cacheKey, [...affinity.entries()], LASTFM_SIMILARITY_CACHE_TTL_MS);
-    return affinity;
+  if (!useListenbrainz) return new Map();
+  try {
+    return await fetchListenbrainzAffinity(seeds, cacheKey);
   } catch (err) {
     ctx?.pushLog?.({
       level: 'warn',
       app: 'recommendations',
-      action: 'lastfm.similar',
-      message: `Last.fm similar artist boost skipped: ${err?.message || 'request failed'}`,
+      action: 'listenbrainz.similar',
+      message: `ListenBrainz similar artist boost skipped: ${err?.message || 'request failed'}`,
     });
     return new Map();
   }
@@ -892,7 +926,7 @@ export function createRecommendationService(ctx) {
     const profile = getUserTasteProfile(db, userPlexId, options);
     const catalog = buildCatalog(db);
     const userState = loadUserState(db, userPlexId);
-    const lastfmSimilarArtists = await fetchLastfmSimilarArtists(ctx, profile);
+    const lastfmSimilarArtists = await fetchSimilarArtistAffinity(ctx, profile);
     const loadConfig = typeof ctx?.loadConfig === 'function' ? ctx.loadConfig : null;
     const config = loadConfig ? (loadConfig() || {}) : {};
     const thresholdRaw = Math.max(1, Math.min(5, Number(config?.discovery?.similarArtistThreshold) || 3));
