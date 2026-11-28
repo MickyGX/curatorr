@@ -33,6 +33,7 @@ import { createJobService } from './services/jobs.js';
 import { rebuildSmartPlaylist } from './routes/api-music.js';
 import { runTautulliDailySync } from './services/tautulli-sync.js';
 import { runPlexHistorySync } from './services/plex-history-sync.js';
+import { runPlexRatingSync } from './services/plex-rating-sync.js';
 import { runLastfmHistorySync } from './services/lastfm-sync.js';
 import { runLastfmHistoryBackfill } from './services/lastfm-backfill.js';
 import { startMusicAssistant, stopMusicAssistant } from './services/music-assistant/index.js';
@@ -646,6 +647,7 @@ const DEFAULT_JOBS_CONFIG = {
   trackAnalysisPipeline: { intervalMinutes: 1440, enabled: false },
   tautulliDailySync:   { intervalMinutes: 1440,  enabled: true },
   plexHistorySync:     { intervalMinutes: 360,   enabled: true },
+  plexRatingSync:      { intervalMinutes: 360,   enabled: true },
   lidarrRetryFailed:   { intervalMinutes: 1440,  enabled: true },
   lastfmTagSync:       { intervalMinutes: 10080, enabled: true },
   lastfmHistorySync:   { intervalMinutes: 60,    enabled: false },
@@ -2291,6 +2293,7 @@ export async function start() {
       },
       tautulliDailySync: (options) => runTautulliDailySync(_routeCtx, options),
       plexHistorySync: (options) => runPlexHistorySync(_routeCtx, options),
+      plexRatingSync: () => runPlexRatingSync(_routeCtx),
       lidarrReviewArtists: async () => {
         await _routeCtx.lidarrService?.markExistingLidarrArtists();
         await _routeCtx.lidarrService?.autoQueueSuggestedArtists({ perUserLimit: 1 });

@@ -26,6 +26,9 @@ import {
   parseTriStateFilter,
   isSkipLimitExcluded,
   listBlendVetoTrackKeys,
+  getUserTrackRatingMap,
+  getAverageTrackRatingMap,
+  matchesTrackRatingFilter,
 } from '../db.js';
 import {
   detectPlaylistArtworkMimeFromBuffer,
@@ -2782,7 +2785,7 @@ function _getUserStatMaps(db, userId) {
     db.prepare('SELECT plex_rating_key, tier, tier_weight, play_count, last_played_at, excluded_from_smart, manually_included FROM track_stats WHERE user_plex_id = ?').all(userId)
       .map((r) => [r.plex_rating_key, r]),
   );
-  return { artistMap, trackMap };
+  return { artistMap, trackMap, ratingMap: getUserTrackRatingMap(db, userId) };
 }
 
 // Blend — average: aggregate numeric scores across all blend users.
@@ -2836,11 +2839,11 @@ function _buildAverageStatMaps(db, userIds) {
       manually_included: 0,
     });
   }
-  return { artistMap, trackMap };
+  return { artistMap, trackMap, ratingMap: getAverageTrackRatingMap(db, userIds) };
 }
 
 // Core filter: given pre-built artist/track maps, apply all rules and return rating keys.
-function _applyFilterRules(db, masterTracks, artistMap, trackMap, rules, config) {
+function _applyFilterRules(db, masterTracks, artistMap, trackMap, rules, config, ratingMap = null) {
   const smartSettings = config.smartPlaylist || {};
   const skipRank   = Number(smartSettings.artistSkipRank   ?? 2);
   const belterRank = Number(smartSettings.artistBelterRank ?? 8);
@@ -2855,6 +2858,7 @@ function _applyFilterRules(db, masterTracks, artistMap, trackMap, rules, config)
 
   const artistTierFilter = parseTriStateFilter(rules.artistTiers);
   const trackTierFilter  = parseTriStateFilter(rules.trackTiers);
+  const ratingFilter = parseTriStateFilter(rules.userRatings);
   const gf = parseTriStateFilter(rules.genres);
   const mf = parseTriStateFilter(rules.moods);
   const acf = parseTriStateFilter(rules.artistCountries);
@@ -2893,6 +2897,7 @@ function _applyFilterRules(db, masterTracks, artistMap, trackMap, rules, config)
     if (trackTierFilter.include && !trackTierFilter.include.has(normTier)) continue;
     if (trackTierFilter.exclude && trackTierFilter.exclude.has(normTier)) continue;
     if (rules.excludeSkipLimited === true && isSkipLimitExcluded(stat)) continue;
+    if (!matchesTrackRatingFilter(ratingMap?.get(t.ratingKey), ratingFilter)) continue;
     if (!matchesLastPlayedRule(stat, rules)) continue;
     if (!matchesPlayCountRule(stat, rules)) continue;
     if (!matchesLibraryAddedRule(t, rules)) continue;
@@ -3046,8 +3051,8 @@ export function buildPlaylistRatingKeysFromRules(db, userId, playlistDef, config
 
   if (blendMode === 'intersection' || blendMode === 'union' || blendMode === 'veto') {
     const perUserSets = blendUsers.map((uid) => {
-      const { artistMap, trackMap } = _getUserStatMaps(db, uid);
-      return new Set(_applyFilterRules(db, masterTracks, artistMap, trackMap, rules, config));
+      const { artistMap, trackMap, ratingMap } = _getUserStatMaps(db, uid);
+      return new Set(_applyFilterRules(db, masterTracks, artistMap, trackMap, rules, config, ratingMap));
     });
 
     if (blendMode === 'intersection') {
@@ -3068,10 +3073,10 @@ export function buildPlaylistRatingKeysFromRules(db, userId, playlistDef, config
   }
 
   // average blend or standard single-user
-  const { artistMap, trackMap } = (blendMode === 'average' && blendUsers)
+  const { artistMap, trackMap, ratingMap } = (blendMode === 'average' && blendUsers)
     ? _buildAverageStatMaps(db, blendUsers)
     : _getUserStatMaps(db, userId);
-  return _applyFilterRules(db, masterTracks, artistMap, trackMap, rules, config);
+  return _applyFilterRules(db, masterTracks, artistMap, trackMap, rules, config, ratingMap);
 }
 
 // ─── Full crescive / curative sync ───────────────────────────────────────────

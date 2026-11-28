@@ -1,5 +1,5 @@
 import crypto from 'crypto';
-import { dedupeMasterArtistNames, getUserPreferences, saveUserPreferences, updateLastfmBackfillCursor, PRESET_VALUES, previewGlobalPlaylist, getAllUserIds, listPlaylistWatchFiles, getMasterTracks, getDistinctLibraryKeys } from '../db.js';
+import { dedupeMasterArtistNames, getUserPreferences, saveUserPreferences, updateLastfmBackfillCursor, PRESET_VALUES, previewGlobalPlaylist, getAllUserIds, listPlaylistWatchFiles, getMasterTracks, getDistinctLibraryKeys, TRACK_RATING_FILTER_VALUES } from '../db.js';
 import { getPlaylistBuilderOptions } from '../services/playlist-builder-options.js';
 import { applyFeaturePresetFilters, applyTrackFiltersWithReport } from '../services/playlists.js';
 import { JOB_DEFS, JOB_GROUPS, buildJobRunSequence, resolveJobAvailability } from '../services/jobs.js';
@@ -44,6 +44,13 @@ function normaliseTriStateInput(value) {
     exclude: Array.isArray(value.exclude) ? value.exclude.filter(Boolean) : [],
     includeMode: value.includeMode === 'all' ? 'all' : 'any',
   };
+}
+
+// Playlist rule userRatings: '1'..'5' stars and 'unrated' only.
+function normaliseRatingTriStateInput(value) {
+  const triState = normaliseTriStateInput(value);
+  const allowed = (list) => [...new Set(list.map(String).filter((v) => TRACK_RATING_FILTER_VALUES.includes(v)))];
+  return { include: allowed(triState.include), exclude: allowed(triState.exclude), includeMode: 'any' };
 }
 
 function buildPlaylistPreviewSnapshot(db, userId, rules, trackFilters, smartSettings, options = {}) {
@@ -2251,6 +2258,7 @@ export function registerSettings(app, ctx) {
     const rules = {
       artistTiers: normaliseTriStateInput(req.body?.artistTiers),
       trackTiers:  normaliseTriStateInput(req.body?.trackTiers),
+      userRatings: normaliseRatingTriStateInput(req.body?.userRatings),
       genres:      normaliseTriStateInput(req.body?.genres),
       moods:       normaliseTriStateInput(req.body?.moods),
       artistCountries: normaliseTriStateInput(req.body?.artistCountries),
@@ -2341,6 +2349,7 @@ export function registerSettings(app, ctx) {
       rules: {
         artistTiers: req.body?.artistTiers !== undefined ? normaliseTriStateInput(req.body?.artistTiers) : existing.rules?.artistTiers || [],
         trackTiers:  req.body?.trackTiers  !== undefined ? normaliseTriStateInput(req.body?.trackTiers)  : existing.rules?.trackTiers  || [],
+        userRatings: req.body?.userRatings !== undefined ? normaliseRatingTriStateInput(req.body?.userRatings) : normaliseRatingTriStateInput(existing.rules?.userRatings),
         genres:      req.body?.genres      !== undefined ? normaliseTriStateInput(req.body?.genres)      : existing.rules?.genres      || [],
         moods:       req.body?.moods       !== undefined ? normaliseTriStateInput(req.body?.moods)       : existing.rules?.moods       || [],
         artistCountries: req.body?.artistCountries !== undefined ? normaliseTriStateInput(req.body?.artistCountries) : existing.rules?.artistCountries || [],

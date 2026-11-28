@@ -119,6 +119,7 @@ import {
   closeSession,
   expireOldSessions,
   resolveUserSmartConfig,
+  setUserTrackRating,
 } from '../db.js';
 import {
   createPlayRecorder,
@@ -654,6 +655,35 @@ export function registerWebhooks(app, ctx) {
           meta: { event, mediaType: metadata.type || '' },
         });
         return res.json({ ok: true, ignored: 'non_track' });
+      }
+      if (event === 'media.rate') {
+        // A listener rated a track (Plexamp like/dislike or stars). Plex Rating Sync
+        // catches anything missed here on its next run.
+        const ratingUser = String(account.title || account.id || '').trim();
+        const ratingKey = String(metadata.ratingKey || '').trim();
+        const rawRating = payload.rating ?? metadata.userRating;
+        const rateConfig = loadConfig();
+        const libraryKey = String(metadata.librarySectionID || '').trim();
+        if (!ratingUser || !ratingKey || rawRating === undefined || rawRating === null || rawRating === ''
+          || (libraryKey && !isPlexLibrarySelected(rateConfig, { libraryKey }))) {
+          pushLog({
+            level: 'info',
+            app: 'webhook',
+            action: 'plex.rate.ignored',
+            message: 'Ignored Plex rating webhook without a user, track, rating or selected library.',
+            meta: { hasUser: Boolean(ratingUser), hasRatingKey: Boolean(ratingKey), payloadKeys: Object.keys(payload), metadataHasUserRating: 'userRating' in metadata, libraryKey },
+          });
+          return res.json({ ok: true, ignored: 'rate_incomplete' });
+        }
+        setUserTrackRating(db, ratingUser, ratingKey, Number(rawRating), Date.now());
+        pushLog({
+          level: 'info',
+          app: 'webhook',
+          action: 'plex.rate',
+          message: `Recorded a Plex rating for ${ratingUser}.`,
+          meta: { userPlexId: ratingUser, plexRatingKey: ratingKey, rating: Number(rawRating), source: payload.rating !== undefined ? 'payload.rating' : 'Metadata.userRating' },
+        });
+        return res.json({ ok: true, rated: true });
       }
       if (!['media.play', 'media.pause', 'media.resume', 'media.stop', 'media.scrobble'].includes(event)) {
         pushLog({

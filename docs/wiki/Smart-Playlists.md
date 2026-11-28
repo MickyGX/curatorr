@@ -36,6 +36,8 @@ Content filters also include **Last played** (played within / not played within 
 
 **Leave out tracks I keep skipping** applies the same skip limit as the smart playlists: a track is left out once you have skipped it that many times in a row, or excluded it on the Tracks page, and comes back if you include it again there. One skip doesn't remove it. This differs from excluding the **Skip** track tier, which only looks at whether the most recent play was a skip. In blends, any blend user who keeps skipping a track rules it out, and the **Veto** mode vetoes repeated skips instead of single skips.
 
+**Your Plex rating** (Plex only) filters on your own star rating in Plex, including Plexamp likes and dislikes. Choose 1★ to 5★ or **Unrated** as include or exclude chips. Unrated is its own choice, so excluding 1★ and 2★ keeps tracks you haven't rated. Ratings come from the **Plex Rating Sync** job, which reads each listener's ratings with the Plex sign-in they used for Curatorr, and from Plex's rating webhook when you rate a track. Listeners who have never signed in to Curatorr with Plex have no ratings until they do. In average blends a track's rating is the mean of the blend users who rated it.
+
 ## Combined playlists
 
 Choose **Combined** as the starting point to build one playlist from two or more of your existing playlists, for example your newest tracks and your most played. Combined playlists are personal only.
