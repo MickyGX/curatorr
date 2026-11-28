@@ -458,6 +458,17 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_lidarr_requests_user_active
   ON lidarr_requests(user_plex_id, artist_name, album_title, status)
   WHERE status IN ('queued', 'processing');
 
+-- Each listener's own media-server rating for a track (Plex userRating, 0-10 = stars x 2).
+-- A track with no row is unrated for that user.
+CREATE TABLE IF NOT EXISTS track_user_ratings (
+  user_plex_id     TEXT NOT NULL,
+  plex_rating_key  TEXT NOT NULL,
+  rating           REAL NOT NULL,
+  rated_at         INTEGER,
+  updated_at       INTEGER NOT NULL DEFAULT (unixepoch('now') * 1000),
+  PRIMARY KEY (user_plex_id, plex_rating_key)
+);
+
 CREATE TABLE IF NOT EXISTS artist_tags (
   artist_name  TEXT NOT NULL PRIMARY KEY,
   tags         TEXT NOT NULL DEFAULT '[]',
@@ -1749,6 +1760,7 @@ export function purgeUserScopedMusicData(db, userIds = []) {
     lidarr_requests: deleteWhereUser('lidarr_requests'),
     user_personal_playlists: deleteWhereUser('user_personal_playlists'),
     playlist_rule_templates: deleteWhereUser('playlist_rule_templates'),
+    track_user_ratings: deleteWhereUser('track_user_ratings'),
   };
 
   const tableCounts = {};
@@ -3253,6 +3265,91 @@ export function saveArtistTags(db, artistName, tags) {
   bumpLibraryDataGeneration(db);
 }
 
+// ─── Per-user track ratings ──────────────────────────────────────────────────
+
+export const TRACK_RATING_FILTER_VALUES = ['unrated', '1', '2', '3', '4', '5'];
+
+// Rating (0-10, Plex scale) -> filter value: '1'..'5' stars, or 'unrated'.
+export function trackRatingFilterValue(rating) {
+  const n = Number(rating);
+  if (!Number.isFinite(n) || n <= 0) return 'unrated';
+  return String(Math.min(5, Math.max(1, Math.round(n / 2))));
+}
+
+// Replace everything stored for a user with the ratings the media server reports now.
+// rows: [{ ratingKey, rating, ratedAt }]; tracks left out become unrated.
+export function replaceUserTrackRatings(db, userPlexId, rows) {
+  const userId = String(userPlexId || '').trim();
+  if (!userId) return 0;
+  const now = Date.now();
+  const insert = db.prepare(`
+    INSERT INTO track_user_ratings (user_plex_id, plex_rating_key, rating, rated_at, updated_at)
+    VALUES (?, ?, ?, ?, ?)
+    ON CONFLICT(user_plex_id, plex_rating_key) DO UPDATE SET
+      rating = excluded.rating, rated_at = excluded.rated_at, updated_at = excluded.updated_at
+  `);
+  let stored = 0;
+  db.transaction(() => {
+    db.prepare('DELETE FROM track_user_ratings WHERE user_plex_id = ?').run(userId);
+    for (const row of Array.isArray(rows) ? rows : []) {
+      const key = String(row?.ratingKey || '').trim();
+      const rating = Number(row?.rating);
+      if (!key || !Number.isFinite(rating) || rating <= 0) continue;
+      insert.run(userId, key, rating, Number(row?.ratedAt || 0) || null, now);
+      stored += 1;
+    }
+  })();
+  return stored;
+}
+
+// One rating change (from a webhook). A rating of 0, negative or null clears it.
+export function setUserTrackRating(db, userPlexId, plexRatingKey, rating, ratedAt = Date.now()) {
+  const userId = String(userPlexId || '').trim();
+  const key = String(plexRatingKey || '').trim();
+  if (!userId || !key) return;
+  const n = Number(rating);
+  if (!Number.isFinite(n) || n <= 0) {
+    db.prepare('DELETE FROM track_user_ratings WHERE user_plex_id = ? AND plex_rating_key = ?').run(userId, key);
+    return;
+  }
+  db.prepare(`
+    INSERT INTO track_user_ratings (user_plex_id, plex_rating_key, rating, rated_at, updated_at)
+    VALUES (?, ?, ?, ?, ?)
+    ON CONFLICT(user_plex_id, plex_rating_key) DO UPDATE SET
+      rating = excluded.rating, rated_at = excluded.rated_at, updated_at = excluded.updated_at
+  `).run(userId, key, n, Number(ratedAt) || null, Date.now());
+}
+
+export function getUserTrackRatingMap(db, userPlexId) {
+  return new Map(
+    db.prepare('SELECT plex_rating_key, rating FROM track_user_ratings WHERE user_plex_id = ?').all(String(userPlexId || ''))
+      .map((r) => [r.plex_rating_key, Number(r.rating)]),
+  );
+}
+
+// Average blend: the mean rating of the blend users who rated each track.
+export function getAverageTrackRatingMap(db, userIds) {
+  const sums = new Map();
+  for (const uid of Array.isArray(userIds) ? userIds : []) {
+    for (const [key, rating] of getUserTrackRatingMap(db, uid)) {
+      const entry = sums.get(key) || { total: 0, count: 0 };
+      entry.total += rating;
+      entry.count += 1;
+      sums.set(key, entry);
+    }
+  }
+  return new Map([...sums].map(([key, { total, count }]) => [key, total / count]));
+}
+
+// Playlist rule userRatings: tri-state over '1'..'5' stars and 'unrated'.
+export function matchesTrackRatingFilter(rating, filter) {
+  if (!filter?.include && !filter?.exclude) return true;
+  const value = trackRatingFilterValue(rating);
+  if (filter.include && !filter.include.has(value)) return false;
+  if (filter.exclude && filter.exclude.has(value)) return false;
+  return true;
+}
+
 export function getArtistTagMap(db) {
   return new Map(
     db.prepare('SELECT artist_name, tags FROM artist_tags').all()
@@ -4698,6 +4795,22 @@ function selectPreviewTracks(tracks = [], { sortBy = 'ratingCount', topNPerArtis
   return selected;
 }
 
+// Personal/global playlist rule excludeSkipLimited: leave out tracks the user keeps skipping.
+// Same test as the smart playlists: skipped up to the user's skip limit (or excluded by hand
+// on the Tracks page), unless the user has manually included the track again.
+export function isSkipLimitExcluded(stat) {
+  return Number(stat?.excluded_from_smart || 0) === 1 && Number(stat?.manually_included || 0) !== 1;
+}
+
+// Blend "veto": track keys this user rules out. Normally any track whose last play was a
+// skip; with excludeSkipLimited on, only tracks skipped up to the user's skip limit.
+export function listBlendVetoTrackKeys(db, userPlexId, rules) {
+  const sql = rules?.excludeSkipLimited === true
+    ? 'SELECT plex_rating_key FROM track_stats WHERE user_plex_id = ? AND excluded_from_smart = 1 AND manually_included != 1'
+    : "SELECT plex_rating_key FROM track_stats WHERE user_plex_id = ? AND tier = 'skip'";
+  return db.prepare(sql).all(userPlexId).map((r) => r.plex_rating_key);
+}
+
 export function previewGlobalPlaylist(db, rules, userIdFilter, smartSettings, filteredMasterTracks) {
   const masterTracks = filteredMasterTracks ?? getMasterTracks(db);
   const albumPopularityMode = normalizeAlbumPopularityMode(rules?.albumPopularityMode);
@@ -4732,6 +4845,9 @@ export function previewGlobalPlaylist(db, rules, userIdFilter, smartSettings, fi
   const maxT = rules?.maxTracks     ? Math.max(1, Number(rules.maxTracks))     : null;
   const maxPerAlbum = rules?.maxTracksPerAlbum ? Math.max(1, Number(rules.maxTracksPerAlbum)) : null;
   const lastPlayedMode = String(rules?.lastPlayedMode || '').trim();
+  const excludeSkipLimited = rules?.excludeSkipLimited === true;
+  const ratingFilter = parseTriStateFilter(rules?.userRatings);
+  const usesRatings = Boolean(ratingFilter.include || ratingFilter.exclude);
 
   function matchesLastPlayedRule(stat) {
     const mode = ['any', 'within', 'notWithin', 'never'].includes(lastPlayedMode) ? lastPlayedMode : 'any';
@@ -4812,7 +4928,7 @@ export function previewGlobalPlaylist(db, rules, userIdFilter, smartSettings, fi
   }
 
   // Returns both the eligible pool and the final output estimate for a given pre-built artistMap + trackMap.
-  function runWithMaps(artistMap, trackMap) {
+  function runWithMaps(artistMap, trackMap, ratingMap = null) {
     const matchedTracks = [];
     for (const t of masterTracks) {
       const score = artistMap.get((t.artistName || '').toLowerCase()) ?? null;
@@ -4825,6 +4941,8 @@ export function previewGlobalPlaylist(db, rules, userIdFilter, smartSettings, fi
       const normTier = rawTier === 'half-decent' ? 'halfDecent' : rawTier === 'curatorr' ? 'unplayed' : rawTier;
       if (trackTierFilter.include && !trackTierFilter.include.has(normTier)) continue;
       if (trackTierFilter.exclude && trackTierFilter.exclude.has(normTier)) continue;
+      if (excludeSkipLimited && isSkipLimitExcluded(stat)) continue;
+      if (usesRatings && !matchesTrackRatingFilter(ratingMap?.get(t.ratingKey), ratingFilter)) continue;
       if (!matchesLastPlayedRule(stat)) continue;
       if (!matchesPlayCountRule(stat)) continue;
       if (!matchesLibraryAddedRule(t, rules)) continue;
@@ -4890,12 +5008,13 @@ export function previewGlobalPlaylist(db, rules, userIdFilter, smartSettings, fi
 
   // Returns the Set of qualifying ratingKeys for a single user (used by blend set ops)
   function runKeysForUser(uid) {
+    const ratingMap = usesRatings ? getUserTrackRatingMap(db, uid) : null;
     const artistMap = new Map(
       db.prepare('SELECT artist_name, ranking_score FROM artist_stats WHERE user_plex_id = ?').all(uid)
         .map((r) => [r.artist_name.toLowerCase(), r.ranking_score]),
     );
     const trackMap = new Map(
-      db.prepare('SELECT plex_rating_key, tier, tier_weight, play_count, last_played_at FROM track_stats WHERE user_plex_id = ?').all(uid)
+      db.prepare('SELECT plex_rating_key, tier, tier_weight, play_count, last_played_at, excluded_from_smart, manually_included FROM track_stats WHERE user_plex_id = ?').all(uid)
         .map((r) => [r.plex_rating_key, r]),
     );
     const matchedTracks = [];
@@ -4909,6 +5028,8 @@ export function previewGlobalPlaylist(db, rules, userIdFilter, smartSettings, fi
       const normTier = rawTier === 'half-decent' ? 'halfDecent' : rawTier === 'curatorr' ? 'unplayed' : rawTier;
       if (trackTierFilter.include && !trackTierFilter.include.has(normTier)) continue;
       if (trackTierFilter.exclude && trackTierFilter.exclude.has(normTier)) continue;
+      if (excludeSkipLimited && isSkipLimitExcluded(stat)) continue;
+      if (usesRatings && !matchesTrackRatingFilter(ratingMap?.get(t.ratingKey), ratingFilter)) continue;
       if (!matchesLastPlayedRule(stat)) continue;
       if (!matchesPlayCountRule(stat)) continue;
       if (!matchesLibraryAddedRule(t, rules)) continue;
@@ -4968,10 +5089,10 @@ export function previewGlobalPlaylist(db, rules, userIdFilter, smartSettings, fi
         .map((r) => [r.artist_name.toLowerCase(), r.ranking_score]),
     );
     const trackMap = new Map(
-      db.prepare('SELECT plex_rating_key, tier, tier_weight, play_count, last_played_at FROM track_stats WHERE user_plex_id = ?').all(uid)
+      db.prepare('SELECT plex_rating_key, tier, tier_weight, play_count, last_played_at, excluded_from_smart, manually_included FROM track_stats WHERE user_plex_id = ?').all(uid)
         .map((r) => [r.plex_rating_key, r]),
     );
-    return runWithMaps(artistMap, trackMap);
+    return runWithMaps(artistMap, trackMap, usesRatings ? getUserTrackRatingMap(db, uid) : null);
   }
 
   // ── Blend preview ──────────────────────────────────────────────────────────
@@ -4988,19 +5109,21 @@ export function previewGlobalPlaylist(db, rules, userIdFilter, smartSettings, fi
           if (!artistGroups.has(key)) artistGroups.set(key, []);
           artistGroups.get(key).push(r.ranking_score);
         });
-      db.prepare('SELECT plex_rating_key, tier, tier_weight, play_count, last_played_at FROM track_stats WHERE user_plex_id = ?').all(uid)
+      db.prepare('SELECT plex_rating_key, tier, tier_weight, play_count, last_played_at, excluded_from_smart, manually_included FROM track_stats WHERE user_plex_id = ?').all(uid)
         .forEach((r) => {
           if (!trackGroups.has(r.plex_rating_key)) trackGroups.set(r.plex_rating_key, {
             weights: [],
             tiers: [],
             playCounts: [],
             lastPlayedAts: [],
+            skipLimited: false,
           });
           const d = trackGroups.get(r.plex_rating_key);
           d.weights.push(r.tier_weight || 0);
           d.tiers.push(r.tier || 'curatorr');
           d.playCounts.push(r.play_count || 0);
           if (Number(r.last_played_at || 0) > 0) d.lastPlayedAts.push(Number(r.last_played_at || 0));
+          if (isSkipLimitExcluded(r)) d.skipLimited = true;
         });
     }
     const avgArtistMap = new Map();
@@ -5019,9 +5142,12 @@ export function previewGlobalPlaylist(db, rules, userIdFilter, smartSettings, fi
           ? Math.round(data.playCounts.reduce((a, b) => a + b, 0) / data.playCounts.length)
           : 0,
         last_played_at: data.lastPlayedAts.length ? Math.max(...data.lastPlayedAts) : 0,
+        // Any blend user who keeps skipping a track rules it out.
+        excluded_from_smart: data.skipLimited ? 1 : 0,
+        manually_included: 0,
       });
     }
-    return { forUser: runWithMaps(avgArtistMap, avgTrackMap), average: null };
+    return { forUser: runWithMaps(avgArtistMap, avgTrackMap, usesRatings ? getAverageTrackRatingMap(db, blendUsers) : null), average: null };
   }
 
   if (blendMode === 'intersection' || blendMode === 'union' || blendMode === 'veto') {
@@ -5036,8 +5162,7 @@ export function previewGlobalPlaylist(db, rules, userIdFilter, smartSettings, fi
       for (const s of perUserSets) for (const k of s) resultKeys.add(k);
       if (blendMode === 'veto') {
         for (const uid of blendUsers) {
-          db.prepare("SELECT plex_rating_key FROM track_stats WHERE user_plex_id = ? AND tier = 'skip'").all(uid)
-            .forEach((r) => resultKeys.delete(r.plex_rating_key));
+          for (const key of listBlendVetoTrackKeys(db, uid, rules)) resultKeys.delete(key);
         }
       }
     }

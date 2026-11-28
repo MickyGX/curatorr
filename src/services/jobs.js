@@ -62,6 +62,11 @@ export const JOB_DEFS = {
     description: 'Reads Plex\'s own play history and adds plays Curatorr never saw, such as tracks played offline in Plexamp and reported to Plex when it reconnects. Plex history has no listen time, so these count as full plays. Scheduled runs check the last 7 days; use Backfill to look further back. Plays Curatorr already has are never added twice.',
     defaultIntervalMinutes: 360,
   },
+  plexRatingSync: {
+    label: 'Plex Rating Sync',
+    description: 'Reads each listener\'s own track ratings from Plex, including Plexamp likes and dislikes, for the Rating filter on playlists. Uses the Plex sign-in of each user, so users who have never signed in to Curatorr with Plex are skipped. Rating changes also arrive straight away through the Plex webhook.',
+    defaultIntervalMinutes: 360,
+  },
   lastfmTagSync: {
     label: 'Last.fm Tag Sync',
     description: 'Fetches genre/mood tags from Last.fm for every artist in your library and stores them for use in global playlist filters.',
@@ -117,7 +122,7 @@ export const JOB_GROUPS = [
     key: 'metadata',
     label: 'Track metadata and analysis',
     description: 'Adds release dates, tags, loudness and audio features used by playlist filters and ordering.',
-    jobs: ['trackEnrichmentSync', 'lastfmTagSync', 'trackFeatureImportSync', 'trackPlexLoudnessSync', 'trackAnalysisPipeline'],
+    jobs: ['trackEnrichmentSync', 'lastfmTagSync', 'trackFeatureImportSync', 'trackPlexLoudnessSync', 'plexRatingSync', 'trackAnalysisPipeline'],
   },
   {
     key: 'discovery',
@@ -152,6 +157,7 @@ export function resolveJobAvailability(config = {}) {
     lastfmHistoryBackfill: hasLastfm ? '' : 'No Last.fm API key is set.',
     trackPlexLoudnessSync: isPlex ? '' : 'Only available with Plex.',
     plexHistorySync: isPlex ? '' : 'Only available with Plex.',
+    plexRatingSync: isPlex ? '' : 'Only available with Plex.',
     playlistWatchFolder: hasWatchFolder ? '' : 'The playlist watch folder is turned off.',
   };
   return Object.fromEntries(Object.keys(JOB_DEFS).map((jobId) => [jobId, reasons[jobId] || '']));

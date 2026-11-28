@@ -2638,6 +2638,34 @@ describe('security guards', () => {
     }
   });
 
+  it('records Plex rating webhooks as the listener\'s track rating', async () => {
+    const client = createClient();
+    const user = `plex-rater-${Date.now()}`;
+    const ratingKey = `plex-rated-${Date.now()}`;
+    const send = (extra) => client.request(`/webhook/plex?key=${encodeURIComponent(webhookKey)}`, {
+      method: 'POST',
+      body: buildPlexWebhookForm({
+        event: 'media.rate',
+        Account: { title: user },
+        Metadata: { type: 'track', ratingKey, title: 'Rated Song', grandparentTitle: 'Rated Artist' },
+        ...extra,
+      }),
+    });
+
+    const rated = await send({ rating: 8 });
+    assert.equal(rated.status, 200);
+    assert.equal(rated.json?.rated, true);
+    const row = readDbRow('SELECT rating FROM track_user_ratings WHERE user_plex_id = ? AND plex_rating_key = ?', user, ratingKey);
+    assert.equal(row?.rating, 8);
+
+    const cleared = await send({ rating: -1 });
+    assert.equal(cleared.json?.rated, true);
+    assert.equal(readDbRow('SELECT rating FROM track_user_ratings WHERE user_plex_id = ? AND plex_rating_key = ?', user, ratingKey), undefined);
+
+    const incomplete = await send({});
+    assert.equal(incomplete.json?.ignored, 'rate_incomplete');
+  });
+
   it('records Plex multipart webhooks as play events', async () => {
     const client = createClient();
     const user = `plex-user-${Date.now()}`;

@@ -5146,6 +5146,7 @@
         decades: normaliseUiTriState(rules.decades),
         artistTiers: normaliseUiTriState(rules.artistTiers),
         trackTiers: normaliseUiTriState(rules.trackTiers),
+        userRatings: normaliseUiTriState(rules.userRatings),
         featurePreset: wizardNormalizeStarterPreset(rules.featurePreset),
         bpmMin: rules.bpmMin != null ? rules.bpmMin : null,
         bpmMax: rules.bpmMax != null ? rules.bpmMax : null,
@@ -5175,6 +5176,7 @@
         lastPlayedDays: rules.lastPlayedDays != null ? Number(rules.lastPlayedDays) : null,
         playCountMin: rules.playCountMin != null ? Number(rules.playCountMin) : null,
         playCountMax: rules.playCountMax != null ? Number(rules.playCountMax) : null,
+        excludeSkipLimited: rules.excludeSkipLimited === true,
         libraryAddedMode: String(rules.libraryAddedMode || 'any'),
         libraryAddedDays: rules.libraryAddedDays != null ? Number(rules.libraryAddedDays) : null,
         releaseYearMin: rules.releaseYearMin != null ? Number(rules.releaseYearMin) : null,
@@ -5994,6 +5996,7 @@
         activeAdvancedSection: 'include',
         artistTiers: { include: [], exclude: [] },
         trackTiers: { include: [], exclude: [] },
+        userRatings: { include: [], exclude: [] },
         featurePreset: 'none',
         bpmMin: null, bpmMax: null,
         energyMin: null, energyMax: null,
@@ -6024,6 +6027,7 @@
         lastPlayedDays: null,
         playCountMin: null,
         playCountMax: null,
+        excludeSkipLimited: false,
         libraryAddedMode: 'any',
         libraryAddedDays: null,
         releaseYearMin: null,
@@ -6114,6 +6118,7 @@
       return {
         artistTiers: normaliseUiTriState(ws.artistTiers),
         trackTiers:  normaliseUiTriState(ws.trackTiers),
+        userRatings: normaliseUiTriState(ws.userRatings),
         genres:      normaliseUiTriState(ws.genres),
         moods:       normaliseUiTriState(ws.moods),
         artistCountries: normaliseUiTriState(ws.artistCountries),
@@ -6161,6 +6166,7 @@
           : null,
         playCountMin: ws.playCountMin != null ? ws.playCountMin : null,
         playCountMax: ws.playCountMax != null ? ws.playCountMax : null,
+        excludeSkipLimited: ws.excludeSkipLimited === true,
         libraryAddedMode: ws.libraryAddedMode || 'any',
         libraryAddedDays: (ws.libraryAddedMode === 'within' || ws.libraryAddedMode === 'notWithin')
           ? (ws.libraryAddedDays || null)
@@ -6488,10 +6494,12 @@
       state.seasonalKeywordsMode = 'any';
       state.artistTiers = { include: [], exclude: [], includeMode: 'any' };
       state.trackTiers = { include: [], exclude: [], includeMode: 'any' };
+      state.userRatings = { include: [], exclude: [], includeMode: 'any' };
       state.lastPlayedMode = 'any';
       state.lastPlayedDays = null;
       state.playCountMin = null;
       state.playCountMax = null;
+      state.excludeSkipLimited = false;
       state.libraryAddedMode = 'any';
       state.libraryAddedDays = null;
       state.releaseYearMin = null;
@@ -7229,6 +7237,15 @@
             '</label>' +
           '</div>' +
         '</div>' +
+        '<div class="spm-filter-section" style="margin-top:14px">' +
+          '<div class="spm-filter-label">Skipped tracks</div>' +
+          '<label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer">' +
+            '<input type="checkbox" id="wiz-exclude-skip-limited" style="margin-top:3px"' + (_wizardState.excludeSkipLimited ? ' checked' : '') + ' />' +
+            '<span>Leave out tracks I keep skipping' +
+              '<span class="spm-wizard-subsection-copy" style="display:block;margin-top:2px">Uses your skip limit from the smart playlists, so one skip doesn\'t remove a track but repeated skips do. Tracks you excluded on the Tracks page are left out too. The Skip track tier below means skipped last time it played.</span>' +
+            '</span>' +
+          '</label>' +
+        '</div>' +
         '<div class="spm-wizard-subsection spm-wizard-accordion' + (tiersOpen ? ' is-open' : '') + '" data-accordion-kind="tiers">' +
           '<button type="button" class="spm-wizard-accordion-toggle" data-accordion-toggle="tiers">' +
             '<span class="spm-wizard-subsection-title">Artist and track tiers</span>' +
@@ -7239,6 +7256,9 @@
               renderTierPills([['belter','Belter'],['decent','Decent'],['halfDecent','Half-Decent'],['skip','Skip'],['unranked','Unranked']], _wizardState.artistTiers, 'artist-tier', 'Artist tier') +
               renderTierPills([['belter','Belter'],['decent','Decent'],['halfDecent','Half-Decent'],['skip','Skip'],['unplayed','Unplayed']], _wizardState.trackTiers, 'track-tier', 'Track tier') +
             '</div>' +
+            (_msType === 'jellyfin' || _msType === 'emby' ? '' :
+              renderTierPills([['5','5★'],['4','4★'],['3','3★'],['2','2★'],['1','1★'],['unrated','Unrated']], _wizardState.userRatings, 'user-rating', 'Your Plex rating') +
+              '<div class="spm-wizard-subsection-copy" style="margin-top:4px">Your own star rating in Plex, including Plexamp likes and dislikes. Unrated tracks are their own choice, so excluding 1★ and 2★ keeps unrated tracks. Ratings sync from Plex every few hours and when you rate a track; users who have never signed in to Curatorr with Plex have no ratings yet.</div>') +
           '</div>' +
         '</div>' +
         '<div class="spm-wizard-subsection spm-wizard-accordion" style="margin-top:18px" data-accordion-kind="seasonal">' +
@@ -7567,6 +7587,9 @@
       var trackTierState = normaliseUiTriState(ws.trackTiers);
       if (artistTierState.include.length || artistTierState.exclude.length) html += row('Curatorr artist tiers', chipList(artistTierState));
       if (trackTierState.include.length || trackTierState.exclude.length) html += row('Curatorr track tiers', chipList(trackTierState));
+      var ratingState = normaliseUiTriState(ws.userRatings);
+      var ratingLabel = function(v) { return v === 'unrated' ? 'Unrated' : v + '★'; };
+      if (ratingState.include.length || ratingState.exclude.length) html += row('Your Plex rating', chipList({ include: ratingState.include.map(ratingLabel), exclude: ratingState.exclude.map(ratingLabel) }));
       var hasGenre = (ws.genres && (ws.genres.include.length || ws.genres.exclude.length));
       var hasMood  = (ws.moods  && (ws.moods.include.length  || ws.moods.exclude.length));
       var hasArtistCountry = (ws.artistCountries && (ws.artistCountries.include.length || ws.artistCountries.exclude.length));
@@ -7599,6 +7622,7 @@
             : ('At most ' + escH(String(ws.playCountMax)) + ' plays'));
         html += row('Play count', playCountLabel);
       }
+      if (ws.excludeSkipLimited) html += row('Skipped tracks', 'Leave out tracks I keep skipping');
       if (ws.libraryAddedMode && ws.libraryAddedMode !== 'any') {
         html += row('Added to library', (ws.libraryAddedMode === 'within' ? 'Added within last ' : 'Not added within last ') + escH(String(ws.libraryAddedDays || '')) + ' days');
       }
@@ -7697,7 +7721,7 @@
         if (window._wizGetBlendUsers) _wizardState.blendUsers = window._wizGetBlendUsers();
         wizardSyncSuggestedName(_wizardState, false);
       } else if (step === 2) {
-        ['genre','mood','artist-countries','album-genres','album-styles','album-moods','tag','decade','seasonal-genre','seasonal-keyword','artist-tier','track-tier'].forEach(function(kind) {
+        ['genre','mood','artist-countries','album-genres','album-styles','album-moods','tag','decade','seasonal-genre','seasonal-keyword','artist-tier','track-tier','user-rating'].forEach(function(kind) {
           var inc = [], exc = [];
           var seen = new Set();
           var selectedModeBtn = document.querySelector('[data-match-mode-kind="' + kind + '"].is-selected');
@@ -7722,8 +7746,9 @@
             _wizardState[modeKey] = selectedMode;
             return;
           }
-          if (kind === 'artist-tier' || kind === 'track-tier') {
-            var tierKey = kind === 'artist-tier' ? 'artistTiers' : 'trackTiers';
+          if (kind === 'artist-tier' || kind === 'track-tier' || kind === 'user-rating') {
+            if (kind === 'user-rating' && !document.getElementById('wiz-chips-user-rating')) return;
+            var tierKey = kind === 'artist-tier' ? 'artistTiers' : kind === 'track-tier' ? 'trackTiers' : 'userRatings';
             var prevTier = normaliseUiTriState(_wizardState[tierKey]);
             prevTier.include.forEach(function(value) {
               if (!seen.has(value) && inc.indexOf(value) === -1) inc.push(value);
@@ -7773,6 +7798,8 @@
           var n = parseInt(el.value, 10);
           _wizardState['playCount' + suffix] = Number.isFinite(n) && n >= 0 ? n : null;
         });
+        var skipLimitedEl = document.getElementById('wiz-exclude-skip-limited');
+        if (skipLimitedEl) _wizardState.excludeSkipLimited = skipLimitedEl.checked;
         _wizardState.libraryAddedMode = document.getElementById('wiz-library-added-mode')
           ? (document.getElementById('wiz-library-added-mode').value || 'any')
           : 'any';
@@ -8308,6 +8335,13 @@
           };
           lastPlayedDaysEl.addEventListener('change', lastPlayedDaysHandler);
           lastPlayedDaysEl.addEventListener('input', lastPlayedDaysHandler);
+        }
+        var skipLimitedToggle = document.getElementById('wiz-exclude-skip-limited');
+        if (skipLimitedToggle) {
+          skipLimitedToggle.addEventListener('change', function() {
+            wizardSaveStateFromStep(2);
+            setTimeout(wizardRunPreview, 50);
+          });
         }
         ['wiz-play-count-min', 'wiz-play-count-max'].forEach(function(id) {
           var el = document.getElementById(id);

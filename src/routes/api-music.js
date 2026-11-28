@@ -80,6 +80,7 @@ import {
   classifyTier,
   clearImportedPlaylistRefreshDue,
   markImportedPlaylistsRefreshDue,
+  TRACK_RATING_FILTER_VALUES,
 } from '../db.js';
 import { paginateRolledHistory } from '../history-rollup.js';
 import { buildSpotifyTrackLookups, isImportedPlaylistSourceType, normalizeImportMatchText, pickSpotifyTrackMatch } from '../services/import-matching.js';
@@ -234,6 +235,13 @@ function normaliseTriStateInput(value) {
   };
 }
 
+// Playlist rule userRatings: '1'..'5' stars and 'unrated' only.
+function normaliseRatingTriStateInput(value) {
+  const triState = normaliseTriStateInput(value);
+  const allowed = (list) => [...new Set(list.map(String).filter((v) => TRACK_RATING_FILTER_VALUES.includes(v)))];
+  return { include: allowed(triState.include), exclude: allowed(triState.exclude), includeMode: 'any' };
+}
+
 function normaliseTrackFiltersInput(value) {
   if (!value || typeof value !== 'object') return null;
   const includeFolders = Array.isArray(value.includeFolders) ? value.includeFolders.map(String).filter(Boolean) : [];
@@ -300,6 +308,7 @@ function buildPlaylistFeatureRules(payload = {}) {
     lastPlayedDays: parseNullablePlaylistDayCount(payload.lastPlayedDays),
     playCountMin: parseNullablePlaylistPlayCount(payload.playCountMin),
     playCountMax: parseNullablePlaylistPlayCount(payload.playCountMax),
+    excludeSkipLimited: payload.excludeSkipLimited === true || payload.excludeSkipLimited === 'true' || payload.excludeSkipLimited === '1',
     libraryAddedMode,
     libraryAddedDays: parseNullablePlaylistDayCount(payload.libraryAddedDays),
     releaseYearMin: parseNullablePlaylistNumber(payload.releaseYearMin),
@@ -552,6 +561,7 @@ function inferImportedWizardPrefill(db, userPlexId, playlist) {
     decades: { include: topDecades, exclude: [], includeMode: 'any' },
     artistTiers: { include: [], exclude: [], includeMode: 'any' },
     trackTiers: { include: [], exclude: [], includeMode: 'any' },
+    userRatings: { include: [], exclude: [], includeMode: 'any' },
     featurePreset,
     bpmMin: bpmRange.min,
     bpmMax: bpmRange.max,
@@ -7328,6 +7338,7 @@ export function registerApiMusic(app, ctx) {
     const rules = {
       artistTiers:     normaliseTriStateInput(req.body?.artistTiers),
       trackTiers:      normaliseTriStateInput(req.body?.trackTiers),
+      userRatings:     normaliseRatingTriStateInput(req.body?.userRatings),
       genres:          normaliseTriStateInput(req.body?.genres),
       moods:           normaliseTriStateInput(req.body?.moods),
       artistCountries: normaliseTriStateInput(req.body?.artistCountries),
@@ -7441,6 +7452,7 @@ export function registerApiMusic(app, ctx) {
     const rules = {
       artistTiers:     normaliseTriStateInput(req.body?.artistTiers),
       trackTiers:      normaliseTriStateInput(req.body?.trackTiers),
+      userRatings:     normaliseRatingTriStateInput(req.body?.userRatings),
       genres:          normaliseTriStateInput(req.body?.genres),
       moods:           normaliseTriStateInput(req.body?.moods),
       artistCountries: normaliseTriStateInput(req.body?.artistCountries),
