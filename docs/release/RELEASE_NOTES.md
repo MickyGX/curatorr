@@ -1,5 +1,15 @@
 # Release Notes
 
+## v0.1.116 (2026-11-28)
+
+- Prepared for Last.fm's change on 1 December 2026, when Last.fm API keys start needing a Last.fm Pro subscription. If Last.fm rejects your key, Curatorr now says so on the Discover page and in the job logs, and pauses Last.fm calls for 30 minutes instead of retrying on every run.
+- Fixed Last.fm Tag Sync erasing every artist's stored tags when Last.fm returns an error, and fixed synced Loved and Top Tracks playlists being emptied by a Last.fm error.
+- Added a free ListenBrainz fallback for discovery. With no working Last.fm key, Trending Artists, Trending Tracks, Because You Like and the Artist Pipeline's similar-artist suggestions use ListenBrainz instead. It is on by default and can be turned off in **Settings → Discovery**.
+- Added **Leave out tracks I keep skipping** to the playlist builder. It uses the same skip limit as the smart playlists, so one skip no longer removes a track, and it also leaves out tracks you excluded on the Tracks page.
+- Added a **Your Plex rating** filter to the playlist builder: include or exclude 1★ to 5★ or Unrated, using each listener's own Plex ratings, including Plexamp likes and dislikes. A new **Plex Rating Sync** job reads the ratings, and rating changes arrive straight away through the Plex webhook.
+- Added regression coverage for Last.fm errors, the ListenBrainz fallback, the skip-limit rule, rating filters and the rating sync.
+- Thanks to @mrain1p (#205) and @drchino (#203, #204) for the reports.
+
 ## v0.1.115 (2026-11-14)
 
 - Fixed the Daily Mix bringing back the same favourite songs every other day. The mix only remembered yesterday's tracks, so your most-played favourites returned as soon as they had sat out one day. Curatorr now keeps a history of each day's mix and leaves a favourite out for 7 days after it appears, so far more of your favourites get a turn.
