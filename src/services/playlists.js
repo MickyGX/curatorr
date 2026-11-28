@@ -1,5 +1,6 @@
 import { execFile } from 'node:child_process';
 import fs from 'node:fs/promises';
+import { lastfmRequest } from './lastfm-api.js';
 import {
   getUserPersonalPlaylist,
   getUserPlaylist,
@@ -4602,22 +4603,20 @@ export function createPlaylistService(ctx) {
           ctx.pushLog({ level: 'warn', app: 'playlist', action: 'lastfm.station', message: `Last.fm ${stationKey} sync skipped for ${userId}: no API key configured in Discovery settings` });
           continue;
         }
-        let label, apiUrl;
+        let label, params;
         if (stationKey === 'loved') {
           label = 'Loved';
-          apiUrl = `https://ws.audioscrobbler.com/2.0/?method=user.getLovedTracks&user=${encodeURIComponent(prefs.lastfmUsername)}&api_key=${encodeURIComponent(apiKey)}&format=json&limit=500`;
+          params = { method: 'user.getLovedTracks', user: prefs.lastfmUsername, limit: 500 };
         } else {
           const period = stationKey.slice('topTracks:'.length);
           label = `Top Tracks (${TOP_TRACKS_PERIOD_LABELS[period] || period})`;
-          apiUrl = `https://ws.audioscrobbler.com/2.0/?method=user.getTopTracks&user=${encodeURIComponent(prefs.lastfmUsername)}&period=${encodeURIComponent(period)}&api_key=${encodeURIComponent(apiKey)}&format=json&limit=500`;
+          params = { method: 'user.getTopTracks', user: prefs.lastfmUsername, period, limit: 500 };
         }
         const playlistKey = `lastfm:${stationKey}`;
         if (shouldSkipGeneratedPlaylistSync(db, userId, playlistKey, options)) continue;
         const playlistTitle = buildGeneratedPlaylistTitle(config, 'lastfm-station', playlistKey, userId, `Last.fm ${label}`);
         try {
-          const res = await fetch(apiUrl);
-          if (!res.ok) throw new Error(`Last.fm API HTTP ${res.status}`);
-          const data = await res.json();
+          const data = await lastfmRequest(apiKey, params, { timeoutMs: 20000 });
           const rawTracks = stationKey === 'loved'
             ? (data?.lovedtracks?.track || [])
             : (data?.toptracks?.track || []);

@@ -3,6 +3,8 @@
 import fs from 'fs';
 import path from 'path';
 import { replacePlexPlaylistItems } from '../services/playlists.js';
+import { lastfmRequest, getLastfmKeyRejection, isLastfmKeyRejected } from '../services/lastfm-api.js';
+import { fetchListenbrainzTrending, fetchListenbrainzSimilarArtists, isListenbrainzFallbackEnabled } from '../services/listenbrainz-discovery.js';
 import { getMusicAssistantNowPlaying } from '../services/music-assistant/index.js';
 import crypto from 'node:crypto';
 import Database from 'better-sqlite3';
@@ -900,20 +902,8 @@ async function lookupDeezerArtistArtUrl(artistName) {
 
 async function lookupLastfmArtistArtUrl(artistName, apiKey) {
   if (!apiKey) return '';
-  const infoUrl = new URL('https://ws.audioscrobbler.com/2.0/');
-  infoUrl.searchParams.set('method', 'artist.getinfo');
-  infoUrl.searchParams.set('artist', artistName);
-  infoUrl.searchParams.set('api_key', apiKey);
-  infoUrl.searchParams.set('format', 'json');
-  const infoRes = await fetch(infoUrl.toString(), {
-    headers: {
-      Accept: 'application/json',
-      'User-Agent': 'Curatorr/1.0',
-    },
-    signal: AbortSignal.timeout(12000),
-  });
-  if (!infoRes.ok) return '';
-  const infoJson = await infoRes.json();
+  const infoJson = await lastfmRequest(apiKey, { method: 'artist.getinfo', artist: artistName }, { timeoutMs: 12000 }).catch(() => null);
+  if (!infoJson) return '';
   const images = Array.isArray(infoJson?.artist?.image) ? infoJson.artist.image : [];
   const remoteThumb =
     images.find((img) => String(img?.size || '').toLowerCase() === 'extralarge')?.['#text']
@@ -1601,16 +1591,17 @@ export function registerApiMusic(app, ctx) {
     let items = [];
     if (sourceKey === 'loved' || sourceKey.startsWith('topTracks:')) {
       if (!apiKey) throw Object.assign(new Error('Last.fm API key is not configured.'), { status: 400 });
-      const url = new URL('https://ws.audioscrobbler.com/2.0/');
-      url.searchParams.set('method', sourceKey === 'loved' ? 'user.getLovedTracks' : 'user.getTopTracks');
-      url.searchParams.set('user', lastfmUsername);
-      url.searchParams.set('api_key', apiKey);
-      url.searchParams.set('format', 'json');
-      url.searchParams.set('limit', '500');
-      if (sourceKey.startsWith('topTracks:')) {
-        url.searchParams.set('period', sourceKey.slice('topTracks:'.length));
+      let data;
+      try {
+        data = await lastfmRequest(apiKey, {
+          method: sourceKey === 'loved' ? 'user.getLovedTracks' : 'user.getTopTracks',
+          user: lastfmUsername,
+          limit: 500,
+          period: sourceKey.startsWith('topTracks:') ? sourceKey.slice('topTracks:'.length) : undefined,
+        }, { timeoutMs: 20000 });
+      } catch (err) {
+        throw Object.assign(new Error(err.message), { status: 502 });
       }
-      const data = await fetchJson(url.toString());
       const rawTracks = sourceKey === 'loved'
         ? (Array.isArray(data?.lovedtracks?.track) ? data.lovedtracks.track : [])
         : (Array.isArray(data?.toptracks?.track) ? data.toptracks.track : []);
@@ -7177,88 +7168,113 @@ export function registerApiMusic(app, ctx) {
     return res.redirect(302, fallbackLocation);
   });
 
+  // Discover rows use Last.fm first. ListenBrainz takes over when the Last.fm key is
+  // missing, rejected or failing, unless the admin has turned the fallback off.
+  function resolveDiscoverySources(config) {
+    const disc = config.discovery || {};
+    const lastfmKey = String(disc.lastfmApiKey || '').trim();
+    return {
+      disc,
+      lastfmKey,
+      lastfmRejection: lastfmKey ? getLastfmKeyRejection(lastfmKey) : '',
+      useListenbrainz: isListenbrainzFallbackEnabled(config),
+    };
+  }
+
+  function lastfmFailureMessage(err) {
+    return isLastfmKeyRejected(err) ? err.message : 'Last.fm upstream error.';
+  }
+
   app.get('/api/discovery/trending', requireUser, async (req, res) => {
     const config = loadConfig();
-    const disc = config.discovery || {};
-    if (!disc.lastfmApiKey) return res.status(403).json({ ok: false, error: 'Discovery not configured.' });
+    const { disc, lastfmKey, lastfmRejection, useListenbrainz } = resolveDiscoverySources(config);
+    if (!lastfmKey && !useListenbrainz) return res.status(403).json({ ok: false, error: 'Discovery not configured.' });
     const type = req.query.type === 'tracks' ? 'tracks' : 'artists';
-    if (type === 'artists' && !disc.showTrendingArtists) return res.json({ ok: true, items: [] });
-    if (type === 'tracks'  && !disc.showTrendingTracks)  return res.json({ ok: true, items: [] });
-    const method = type === 'artists' ? 'geo.getTopArtists' : 'geo.getTopTracks';
-    const url = new URL('https://ws.audioscrobbler.com/2.0/');
-    url.searchParams.set('method', method);
-    url.searchParams.set('country', disc.region || 'united states');
-    url.searchParams.set('limit', '20');
-    url.searchParams.set('api_key', disc.lastfmApiKey);
-    url.searchParams.set('format', 'json');
-    try {
-      const r = await fetch(url.toString(), { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(20000) });
-      if (!r.ok) return res.status(502).json({ ok: false, error: 'Last.fm upstream error.' });
-      const data = await r.json();
-      let rawItems;
-      if (type === 'artists') {
-        rawItems = (data?.topartists?.artist || []).map((a) => ({
-          name: a.name,
-          listeners: Number(a.listeners || 0),
-        }));
-      } else {
-        rawItems = (data?.tracks?.track || []).map((t) => ({
-          name: t.name,
-          artistName: t.artist?.name || '',
-          listeners: Number(t.listeners || 0),
-        }));
+    if (type === 'artists' && !(disc.showTrendingArtists ?? true)) return res.json({ ok: true, items: [] });
+    if (type === 'tracks'  && !(disc.showTrendingTracks ?? true))  return res.json({ ok: true, items: [] });
+    const withImages = (rawItems) => rawItems.map((item) => ({
+      ...item,
+      image: buildDiscoveryArtistArtUrl(item.artistName || item.name),
+    }));
+
+    let failure = lastfmRejection;
+    if (lastfmKey && !lastfmRejection) {
+      try {
+        const data = await lastfmRequest(lastfmKey, {
+          method: type === 'artists' ? 'geo.getTopArtists' : 'geo.getTopTracks',
+          country: disc.region || 'united states',
+          limit: 20,
+        }, { timeoutMs: 20000 });
+        const rawItems = type === 'artists'
+          ? (data?.topartists?.artist || []).map((a) => ({ name: a.name, listeners: Number(a.listeners || 0) }))
+          : (data?.tracks?.track || []).map((t) => ({ name: t.name, artistName: t.artist?.name || '', listeners: Number(t.listeners || 0) }));
+        return res.json({ ok: true, items: withImages(rawItems), source: 'lastfm' });
+      } catch (err) {
+        failure = lastfmFailureMessage(err);
       }
-      const items = rawItems.map((item) => ({
-        ...item,
-        image: buildDiscoveryArtistArtUrl(item.artistName || item.name),
-      }));
-      return res.json({ ok: true, items });
-    } catch (err) {
-      return res.status(502).json({ ok: false, error: 'Failed to fetch from Last.fm.' });
     }
+
+    if (useListenbrainz) {
+      try {
+        const rawItems = await fetchListenbrainzTrending(type, { count: 20 });
+        return res.json({ ok: true, items: withImages(rawItems), source: 'listenbrainz' });
+      } catch (_err) {
+        failure = failure || 'Could not load trending data from ListenBrainz.';
+      }
+    }
+    return res.status(502).json({ ok: false, error: failure || 'Failed to fetch trending data.' });
   });
 
   app.get('/api/discovery/similar', requireUser, async (req, res) => {
     const config = loadConfig();
-    const disc = config.discovery || {};
-    if (!disc.lastfmApiKey) return res.status(403).json({ ok: false, error: 'Discovery not configured.' });
-    if (!disc.showSimilarArtists) return res.json({ ok: true, items: [], basedOn: [] });
+    const { disc, lastfmKey, lastfmRejection, useListenbrainz } = resolveDiscoverySources(config);
+    if (!lastfmKey && !useListenbrainz) return res.status(403).json({ ok: false, error: 'Discovery not configured.' });
+    if (!(disc.showSimilarArtists ?? true)) return res.json({ ok: true, items: [], basedOn: [] });
     const userPlexId = resolveSuggestionUserId(req);
     const seedArtists = getTopArtists(db, userPlexId, 3).map((r) => r.artist_name).filter(Boolean);
     if (!seedArtists.length) return res.json({ ok: true, items: [], basedOn: [] });
-    try {
-      const calls = seedArtists.map((artist) => {
-        const u = new URL('https://ws.audioscrobbler.com/2.0/');
-        u.searchParams.set('method', 'artist.getSimilar');
-        u.searchParams.set('artist', artist);
-        u.searchParams.set('limit', '10');
-        u.searchParams.set('api_key', disc.lastfmApiKey);
-        u.searchParams.set('format', 'json');
-        return fetch(u.toString(), { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(20000) })
-          .then((r) => r.ok ? r.json() : null).catch(() => null);
-      });
-      const results = await Promise.all(calls);
-      const seedSet = new Set(seedArtists.map((a) => a.toLowerCase()));
+
+    const seedSet = new Set(seedArtists.map((a) => a.toLowerCase()));
+    const mergeSimilar = (lists) => {
       const seen = new Set();
       const items = [];
-      for (const result of results) {
-        for (const a of (result?.similarartists?.artist || [])) {
+      for (const list of lists) {
+        for (const a of list) {
           const key = String(a.name || '').toLowerCase();
           if (!key || seedSet.has(key) || seen.has(key)) continue;
           seen.add(key);
-          items.push({
-            name: a.name,
-            match: Number(a.match || 0),
-            image: buildDiscoveryArtistArtUrl(a.name),
-          });
+          items.push({ name: a.name, match: Number(a.match || 0), image: buildDiscoveryArtistArtUrl(a.name) });
         }
       }
       items.sort((a, b) => b.match - a.match);
-      const top20 = items.slice(0, 20);
-      return res.json({ ok: true, items: top20, basedOn: seedArtists });
-    } catch (err) {
-      return res.status(502).json({ ok: false, error: 'Failed to fetch similar artists.' });
+      return items.slice(0, 20);
+    };
+
+    let failure = lastfmRejection;
+    if (lastfmKey && !lastfmRejection) {
+      const results = await Promise.all(seedArtists.map((artist) => lastfmRequest(lastfmKey, {
+        method: 'artist.getSimilar',
+        artist,
+        limit: 10,
+      }, { timeoutMs: 20000 }).catch((err) => ({ error: err }))));
+      const ok = results.filter((r) => !r?.error);
+      if (ok.length) {
+        const items = mergeSimilar(ok.map((r) => r?.similarartists?.artist || []));
+        return res.json({ ok: true, items, basedOn: seedArtists, source: 'lastfm' });
+      }
+      failure = lastfmFailureMessage(results[0]?.error);
     }
+
+    if (useListenbrainz) {
+      try {
+        const results = await fetchListenbrainzSimilarArtists(seedArtists, { perSeedLimit: 10 });
+        const items = mergeSimilar(results.map((r) => r.items));
+        return res.json({ ok: true, items, basedOn: results.map((r) => r.seed), source: 'listenbrainz' });
+      } catch (_err) {
+        failure = failure || 'Could not load similar artists from ListenBrainz.';
+      }
+    }
+    return res.status(502).json({ ok: false, error: failure || 'Failed to fetch similar artists.' });
   });
 
   // ── Personal playlists ────────────────────────────────────────────────────

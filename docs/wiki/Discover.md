@@ -15,7 +15,7 @@ These rows replace the older documentation's separate **Added For You** view.
 - **Trending Artists** and **Trending Tracks** use Last.fm's current charts.
 - **Because You Like…** uses artists related to your listening profile. Its heading names the seed artist.
 
-These panels need the shared Last.fm API key in **Settings → Discovery**, where administrators can choose which panels are shown. The account used for your personal Last.fm history is configured separately in [User Profile](User-Profile.md).
+These panels use the shared Last.fm API key in **Settings → Discovery**, where administrators can choose which panels are shown. Since 1 December 2026 the key must belong to a Last.fm Pro account. Without a working key, the panels use ListenBrainz instead (worldwide charts rather than regional ones) and are labelled "via ListenBrainz". See [Integrations](Integrations.md#listenbrainz-fallback-for-discovery). The account used for your personal Last.fm history is configured separately in [User Profile](User-Profile.md).
 
 ## Manual Discovery
 

@@ -19,8 +19,8 @@ import {
   updateLastfmBackfillCursor,
   getLastfmUsers,
 } from '../db.js';
+import { lastfmRequest, isLastfmKeyRejected } from './lastfm-api.js';
 
-const LASTFM_API_BASE    = 'https://ws.audioscrobbler.com/2.0/';
 const DEDUP_FORWARD_MS   = 90_000;
 const DEDUP_FALLBACK_MS  = 15 * 60_000;
 const PAGE_SIZE          = 200;
@@ -64,20 +64,13 @@ function lookupKnownTrackDuration(db, plexRatingKey) {
 }
 
 async function fetchPage(username, apiKey, toTs, page) {
-  const url = new URL(LASTFM_API_BASE);
-  url.searchParams.set('method', 'user.getRecentTracks');
-  url.searchParams.set('user', username);
-  url.searchParams.set('api_key', apiKey);
-  url.searchParams.set('format', 'json');
-  url.searchParams.set('limit', String(PAGE_SIZE));
-  url.searchParams.set('page', String(page));
-  if (toTs != null) url.searchParams.set('to', String(toTs));
-  const r = await fetch(url.toString(), {
-    headers: { Accept: 'application/json', 'User-Agent': 'Curatorr/1.0' },
-    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-  });
-  if (!r.ok) throw new Error(`Last.fm API returned HTTP ${r.status}`);
-  return r.json();
+  return lastfmRequest(apiKey, {
+    method: 'user.getRecentTracks',
+    user: username,
+    limit: PAGE_SIZE,
+    page,
+    to: toTs != null ? toTs : undefined,
+  }, { timeoutMs: REQUEST_TIMEOUT_MS });
 }
 
 async function backfillUser(ctx, { userPlexId, lastfmUsername, cursor, watermark, apiKey, smartSettings, songSkipLimit }) {
@@ -225,6 +218,10 @@ export async function runLastfmHistoryBackfillForUser(ctx, userPlexId) {
     pushLog({ level: 'info', app: 'lastfm-backfill', action: 'backfill.complete', message: summary });
     return { inserted: result.inserted, skipped: result.skipped, message: summary };
   } catch (err) {
+    if (isLastfmKeyRejected(err)) {
+      pushLog({ level: 'error', app: 'lastfm-backfill', action: 'backfill.key_rejected', message: `Last.fm Backfill stopped: ${safeMessage(err)}` });
+      return { inserted: 0, skipped: 0, message: safeMessage(err) };
+    }
     pushLog({ level: 'error', app: 'lastfm-backfill', action: 'backfill.user.error', message: `Backfill failed for ${lastfmUsername}: ${safeMessage(err)}` });
     return { inserted: 0, skipped: 0 };
   }
@@ -272,6 +269,10 @@ export async function runLastfmHistoryBackfill(ctx) {
       if (result.oldestDate && (!oldestReached || result.oldestDate < oldestReached)) oldestReached = result.oldestDate;
     } catch (err) {
       allDone = false;
+      if (isLastfmKeyRejected(err)) {
+        pushLog({ level: 'error', app: 'lastfm-backfill', action: 'backfill.key_rejected', message: `Last.fm Backfill stopped: ${safeMessage(err)}` });
+        return { inserted: totalInserted, skipped: totalSkipped, message: safeMessage(err) };
+      }
       pushLog({ level: 'error', app: 'lastfm-backfill', action: 'backfill.user.error', message: `Backfill failed for ${lastfmUsername}: ${safeMessage(err)}` });
     }
   }

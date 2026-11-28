@@ -19,8 +19,8 @@ import {
   updateArtistStats,
   resolveUserSmartConfig,
 } from '../db.js';
+import { lastfmRequest, isLastfmKeyRejected } from './lastfm-api.js';
 
-const LASTFM_API_BASE = 'https://ws.audioscrobbler.com/2.0/';
 const DEDUP_FORWARD_MS  = 90_000;        // allow 90s after scrobble time
 const DEDUP_FALLBACK_MS = 15 * 60_000;  // fallback lookback when duration unknown
 const PAGE_SIZE = 200;           // Last.fm max results per page
@@ -78,20 +78,13 @@ function lookupKnownTrackDuration(db, plexRatingKey) {
 // ─── Last.fm API ─────────────────────────────────────────────────────────────
 
 async function fetchRecentTracks(username, apiKey, fromTs, page) {
-  const url = new URL(LASTFM_API_BASE);
-  url.searchParams.set('method', 'user.getRecentTracks');
-  url.searchParams.set('user', username);
-  url.searchParams.set('api_key', apiKey);
-  url.searchParams.set('format', 'json');
-  url.searchParams.set('limit', String(PAGE_SIZE));
-  url.searchParams.set('page', String(page));
-  if (fromTs > 0) url.searchParams.set('from', String(fromTs));
-  const r = await fetch(url.toString(), {
-    headers: { Accept: 'application/json', 'User-Agent': 'Curatorr/1.0' },
-    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-  });
-  if (!r.ok) throw new Error(`Last.fm API returned HTTP ${r.status}`);
-  return r.json();
+  return lastfmRequest(apiKey, {
+    method: 'user.getRecentTracks',
+    user: username,
+    limit: PAGE_SIZE,
+    page,
+    from: fromTs > 0 ? fromTs : undefined,
+  }, { timeoutMs: REQUEST_TIMEOUT_MS });
 }
 
 // ─── Per-user sync ────────────────────────────────────────────────────────────
@@ -246,6 +239,10 @@ export async function runLastfmHistorySync(ctx) {
       totalInserted += inserted;
       totalSkipped  += skipped;
     } catch (err) {
+      if (isLastfmKeyRejected(err)) {
+        pushLog({ level: 'error', app: 'lastfm-sync', action: 'sync.key_rejected', message: `Last.fm History Sync stopped: ${safeMessage(err)}` });
+        return { inserted: totalInserted, skipped: totalSkipped };
+      }
       pushLog({
         level: 'error', app: 'lastfm-sync', action: 'sync.user.error',
         message: `Last.fm sync failed for ${lastfmUsername}: ${safeMessage(err)}`,

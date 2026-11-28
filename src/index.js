@@ -659,7 +659,7 @@ const DEFAULT_CONFIG = {
   tautulli: { url: '', localUrl: '', remoteUrl: '', apiKey: '', enableHistoryRepair: false },
   lidarr: { url: '', localUrl: '', remoteUrl: '', apiKey: '', ...DEFAULT_LIDARR_AUTOMATION_SETTINGS },
   smartPlaylist: { ...DEFAULT_SMART_PLAYLIST_SETTINGS },
-  discovery: { lastfmApiKey: '', region: 'united states', showTrendingArtists: true, showTrendingTracks: true, showSimilarArtists: true },
+  discovery: { lastfmApiKey: '', region: 'united states', listenbrainzFallback: true, showTrendingArtists: true, showTrendingTracks: true, showSimilarArtists: true },
   filters: { mustIncludeArtists: [], neverIncludeArtists: [] },
   analysis: {
     featuresImportPath: '/app/data/track-features.json',

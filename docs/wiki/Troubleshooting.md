@@ -106,7 +106,18 @@ Check analysis coverage, active content filters, and output caps in the playlist
 
 ## Artist suggestions are missing
 
-Look in **Discover → Artist Pipeline**, then run or schedule **Artist Pipeline Rebuild**. Last.fm suggestions require the shared Discovery API key. Check personal artist filters and Lidarr configuration if acquisition actions are absent.
+Look in **Discover → Artist Pipeline**, then run or schedule **Artist Pipeline Rebuild**. External similar-artist suggestions come from Last.fm when the Discovery key works, otherwise from ListenBrainz unless that fallback is turned off in **Settings → Discovery**. Check personal artist filters and Lidarr configuration if acquisition actions are absent.
+
+## Last.fm key not accepted
+
+Since 1 December 2026, Last.fm API keys need a Last.fm Pro subscription, and keys on free accounts stop working. When that happens the Last.fm jobs log "Last.fm did not accept the API key" and stop. The Discover carousels and Artist Pipeline switch to ListenBrainz (labelled "via ListenBrainz"); if the ListenBrainz fallback is turned off, the carousels show the rejection message instead.
+
+- Subscribe the account that owns the key to Last.fm Pro, or enter a key from an account that has Pro, in **Settings → Discovery**.
+- Save the Discovery settings. Curatorr pauses Last.fm calls for 30 minutes after a rejection, and saving clears that pause.
+- Recommended, Mix, Library and Neighbours imports don't use the key and keep working.
+- History Sync, Backfill, Tag Sync and Loved/Top Tracks imports have no ListenBrainz fallback and need a working key.
+
+See [Integrations](Integrations.md#shared-lastfm-api-key).
 
 ## Session/login checks
 

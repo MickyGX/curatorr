@@ -2853,7 +2853,7 @@
               <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
               <div class="settings-card">
                 <div class="settings-card-title">Last.fm Integration</div>
-                <div class="settings-card-sub">Powers the Trending Artists, Trending Tracks, and Similar Artists carousels on the Discover page. Get a free API key at <a href="https://www.last.fm/api/account/create" target="_blank" rel="noopener">last.fm/api</a>. Leave blank to hide all carousels.</div>
+                <div class="settings-card-sub">Powers the Trending Artists, Trending Tracks, and Similar Artists carousels on the Discover page. Get an API key at <a href="https://www.last.fm/api/account/create" target="_blank" rel="noopener">last.fm/api</a>. Since 1 December 2026 the key must belong to a Last.fm Pro account.</div>
                 <label class="field">
                   <span>API Key</span>
                   <input type="text" name="lastfmApiKey" value="<%= config.discovery?.lastfmApiKey || '' %>" placeholder="Your Last.fm API key" autocomplete="off" />
@@ -2868,6 +2868,13 @@
                   </select>
                   <small class="settings-card-sub" style="margin-top:4px;display:block">Used for Last.fm regional charts on Discover.</small>
                 </label>
+                <input type="hidden" name="listenbrainzFallback" value="" />
+                <label class="settings-toggle">
+                  <input type="checkbox" name="listenbrainzFallback" value="1" <%= config.discovery?.listenbrainzFallback !== false ? 'checked' : '' %> />
+                  <span class="settings-toggle-slider" aria-hidden="true"></span>
+                  <span class="settings-toggle-text">Use ListenBrainz when Last.fm is unavailable</span>
+                </label>
+                <small class="settings-card-sub" style="margin-top:4px;display:block">With no key, or when Last.fm rejects the key, the carousels and the Artist Pipeline use free ListenBrainz data instead. ListenBrainz charts are worldwide, not per country. Turn this off and leave the key blank to hide the carousels.</small>
               </div>
               <div class="settings-card">
                 <div class="settings-card-title">Visible Carousels</div>
@@ -2893,7 +2900,7 @@
               </div>
               <div class="settings-card">
                 <div class="settings-card-title">Artist Pipeline Discovery</div>
-                <div class="settings-card-sub">Controls which Last.fm similar artists are surfaced in the Artist Pipeline for potential library additions. Requires a Last.fm API key.</div>
+                <div class="settings-card-sub">Controls which similar artists from Last.fm (or ListenBrainz, when Last.fm is unavailable) are surfaced in the Artist Pipeline for potential library additions.</div>
                 <%
                   const _simMinRole = String(config.discovery?.similarArtistMinRole || 'power-user').trim().toLowerCase();
                   const _simRoleOptions = [

@@ -8544,3 +8544,87 @@ describe('overview now playing', () => {
     await writeConfig(restored);
   });
 });
+
+describe('discovery ListenBrainz fallback', () => {
+  const lbArtists = { payload: { artists: [{ artist_name: 'LB Artist', listen_count: 4200 }] } };
+
+  async function withDiscovery(discovery, handler, run) {
+    const { clearLastfmKeyRejection } = await import('../services/lastfm-api.js');
+    const { clearListenbrainzDiscoveryCaches } = await import('../services/listenbrainz-discovery.js');
+    clearLastfmKeyRejection();
+    clearListenbrainzDiscoveryCaches();
+    const originalConfig = await readConfig();
+    const originalFetch = global.fetch;
+    const external = [];
+    global.fetch = async (url, options = {}) => {
+      const target = String(url || '');
+      if (target.startsWith(baseUrl)) return originalFetch(url, options);
+      const parsed = new URL(target);
+      external.push(parsed);
+      const { status = 200, body } = handler(parsed);
+      return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+    };
+    try {
+      await writeConfig({ ...originalConfig, discovery: { region: 'united kingdom', showTrendingArtists: true, showTrendingTracks: true, showSimilarArtists: true, ...discovery } });
+      const { client } = await login('testadmin', 'TestPassword1!');
+      await run(client, external);
+    } finally {
+      global.fetch = originalFetch;
+      await writeConfig(originalConfig);
+      clearLastfmKeyRejection();
+      clearListenbrainzDiscoveryCaches();
+    }
+  }
+
+  it('uses ListenBrainz charts when no Last.fm key is set', async () => {
+    await withDiscovery({ lastfmApiKey: '' }, () => ({ body: lbArtists }), async (client, external) => {
+      const res = await client.request('/api/discovery/trending?type=artists', { headers: { Accept: 'application/json' } });
+      assert.equal(res.status, 200);
+      assert.equal(res.json.source, 'listenbrainz');
+      assert.equal(res.json.items[0].name, 'LB Artist');
+      assert.equal(res.json.items[0].listens, 4200);
+      assert.ok(external.every((url) => url.hostname === 'api.listenbrainz.org'));
+    });
+  });
+
+  it('falls back to ListenBrainz when Last.fm rejects the key', async () => {
+    const handler = (url) => (url.hostname === 'ws.audioscrobbler.com'
+      ? { status: 403, body: { error: 10, message: 'Invalid API key' } }
+      : { body: lbArtists });
+    await withDiscovery({ lastfmApiKey: 'free-account-key' }, handler, async (client, external) => {
+      const first = await client.request('/api/discovery/trending?type=artists', { headers: { Accept: 'application/json' } });
+      assert.equal(first.json.source, 'listenbrainz');
+      const second = await client.request('/api/discovery/trending?type=artists', { headers: { Accept: 'application/json' } });
+      assert.equal(second.json.source, 'listenbrainz');
+      assert.equal(external.filter((url) => url.hostname === 'ws.audioscrobbler.com').length, 1, 'rejected key is not retried');
+    });
+  });
+
+  it('prefers Last.fm when the key works', async () => {
+    const handler = (url) => (url.hostname === 'ws.audioscrobbler.com'
+      ? { body: { topartists: { artist: [{ name: 'Lastfm Artist', listeners: '900' }] } } }
+      : { body: lbArtists });
+    await withDiscovery({ lastfmApiKey: 'pro-key' }, handler, async (client) => {
+      const res = await client.request('/api/discovery/trending?type=artists', { headers: { Accept: 'application/json' } });
+      assert.equal(res.json.source, 'lastfm');
+      assert.equal(res.json.items[0].name, 'Lastfm Artist');
+    });
+  });
+
+  it('shows the rejection message when the fallback is off', async () => {
+    const handler = () => ({ status: 403, body: { error: 10, message: 'Invalid API key' } });
+    await withDiscovery({ lastfmApiKey: 'free-account-key', listenbrainzFallback: false }, handler, async (client) => {
+      const res = await client.request('/api/discovery/trending?type=artists', { headers: { Accept: 'application/json' } });
+      assert.equal(res.status, 502);
+      assert.match(res.json.error, /Last\.fm Pro/);
+    });
+  });
+
+  it('reports discovery as not configured with no key and the fallback off', async () => {
+    await withDiscovery({ lastfmApiKey: '', listenbrainzFallback: false }, () => ({ body: {} }), async (client, external) => {
+      const res = await client.request('/api/discovery/trending?type=artists', { headers: { Accept: 'application/json' } });
+      assert.equal(res.status, 403);
+      assert.equal(external.length, 0);
+    });
+  });
+});
