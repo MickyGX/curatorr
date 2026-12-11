@@ -88,6 +88,7 @@ import { paginateRolledHistory } from '../history-rollup.js';
 import { buildSpotifyTrackLookups, isImportedPlaylistSourceType, normalizeImportMatchText, pickSpotifyTrackMatch } from '../services/import-matching.js';
 import { promoteCompletedRequestsFromLidarr, resolveLibraryAlbumMatch } from '../services/album-reconciliation.js';
 import { isTidalMixId } from '../services/tidal.js';
+import { cleanYouTubeChannelName, resolveYouTubeTrackIdentity } from '../services/youtube.js';
 import { applyFeaturePresetFilters, applyTrackFiltersWithReport, isCombinedPersonalPlaylistKey, normalizeCombinedPlaylistRules, previewCombinedPlaylist } from '../services/playlists.js';
 import {
   buildM3uPathLookups,
@@ -1902,6 +1903,12 @@ export function registerApiMusic(app, ctx) {
     const artistCandidates = new Set();
     if (channelTitle) artistCandidates.add(channelTitle);
     if (rawTitle) titleCandidates.add(rawTitle);
+    // "Artist - Topic" / "ArtistVEVO" channels and "Song (Official Video)" titles, cleaned.
+    const cleanedChannel = cleanYouTubeChannelName(channelTitle).name;
+    if (cleanedChannel) artistCandidates.add(cleanedChannel);
+    const identity = resolveYouTubeTrackIdentity({ title: item?.title || '', channelName: channelTitle });
+    if (identity.artistName) artistCandidates.add(identity.artistName);
+    if (identity.title) titleCandidates.add(identity.title);
     const separators = [' - ', ' – ', ' — ', ' | ', ': '];
     separators.forEach((separator) => {
       const index = rawTitle.indexOf(separator);
@@ -2161,13 +2168,20 @@ export function registerApiMusic(app, ctx) {
         });
         return;
       }
+      // YouTube has no artist field: take the artist and title from the video title and a
+      // cleaned channel name, so missing tracks can be sent to Lidarr under a real artist.
+      const identity = resolveYouTubeTrackIdentity({
+        title: item?.title || '',
+        channelName: (Array.isArray(item?.artists) && item.artists[0]?.name) || '',
+      });
+      const identityArtists = [...new Set([identity.artistName, identity.channelName].filter(Boolean))];
       if (ratingKey) {
         duplicateMatches.push({
           sourceTrackId: String(item?.id || '').trim(),
           position: Number(item?.position || 0),
-          title: String(item?.title || '').trim(),
-          artistName: String((Array.isArray(item?.artists) && item.artists[0]?.name) || '').trim(),
-          artists: (Array.isArray(item?.artists) ? item.artists : []).map((artist) => String(artist?.name || '').trim()).filter(Boolean),
+          title: identity.title || String(item?.title || '').trim(),
+          artistName: identity.artistName,
+          artists: identityArtists,
           albumTitle: '',
           durationMs: Number(item?.durationMs || 0),
         });
@@ -2176,9 +2190,9 @@ export function registerApiMusic(app, ctx) {
       unmatched.push({
         sourceTrackId: String(item?.id || '').trim(),
         position: Number(item?.position || 0),
-        title: String(item?.title || '').trim(),
-        artistName: String((Array.isArray(item?.artists) && item.artists[0]?.name) || '').trim(),
-        artists: (Array.isArray(item?.artists) ? item.artists : []).map((artist) => String(artist?.name || '').trim()).filter(Boolean),
+        title: identity.title || String(item?.title || '').trim(),
+        artistName: identity.artistName,
+        artists: identityArtists,
         albumTitle: '',
         albumType: '',
         albumImageUrl: String(item?.album?.imageUrl || '').trim(),
@@ -6319,6 +6333,33 @@ export function registerApiMusic(app, ctx) {
     });
   });
 
+  // Artist to send to Lidarr for a missing track. Rows from YouTube imports made before
+  // v0.1.117 hold the raw channel name and video title, so they are re-read here.
+  function resolveUnmatchedLidarrArtist(row, playlist) {
+    const artistName = String(row.artistName || (Array.isArray(row.artists) ? row.artists[0] : '') || '').trim();
+    if (String(playlist?.sourceType || '').trim() !== 'youtube-playlist') return artistName;
+    return resolveYouTubeTrackIdentity({ title: row.title || '', channelName: artistName }).artistName || artistName;
+  }
+
+  function groupUnmatchedRowsByArtist(rows, playlist) {
+    const artistGroups = new Map();
+    let skippedNoArtist = 0;
+    rows.forEach((row) => {
+      const artistName = resolveUnmatchedLidarrArtist(row, playlist);
+      if (!artistName) { skippedNoArtist += 1; return; }
+      const key = artistName.toLowerCase();
+      if (!artistGroups.has(key)) artistGroups.set(key, { artistName, rows: [] });
+      artistGroups.get(key).rows.push(row);
+    });
+    return { artistGroups: new Map([...artistGroups.values()].map((group) => [group.artistName, group.rows])), skippedNoArtist };
+  }
+
+  function describeSkippedNoArtist(count) {
+    return count
+      ? ` ${count.toLocaleString()} track${count === 1 ? ' was' : 's were'} skipped because no artist could be found for ${count === 1 ? 'it' : 'them'}.`
+      : '';
+  }
+
   app.post('/api/music/playlists/imported-unmatched/lidarr-seed', requireUser, (req, res) => {
     const userPlexId = resolveCanonicalUserId(req);
     const playlistKey = String(req.body?.playlistKey || '').trim();
@@ -6338,13 +6379,7 @@ export function registerApiMusic(app, ctx) {
     const selectedRows = rows.filter((row) => row.selected);
     if (!selectedRows.length) return res.status(400).json({ error: 'No selected missing tracks to send to Lidarr.' });
 
-    const artistGroups = new Map();
-    selectedRows.forEach((row) => {
-      const artistName = String(row.artistName || (Array.isArray(row.artists) ? row.artists[0] : '') || '').trim();
-      if (!artistName) return;
-      if (!artistGroups.has(artistName)) artistGroups.set(artistName, []);
-      artistGroups.get(artistName).push(row);
-    });
+    const { artistGroups, skippedNoArtist } = groupUnmatchedRowsByArtist(selectedRows, playlist);
 
     const now = Date.now();
     let queuedArtists = 0;
@@ -6403,9 +6438,11 @@ export function registerApiMusic(app, ctx) {
       rows: updatedRows,
       queuedArtists,
       preservedArtists,
-      message: queuedArtists
+      skippedNoArtist,
+      message: (queuedArtists
         ? `Queued ${queuedArtists.toLocaleString()} artist${queuedArtists === 1 ? '' : 's'} for Lidarr review.`
-        : `Updated ${preservedArtists.toLocaleString()} artist${preservedArtists === 1 ? '' : 's'} already in the Lidarr pipeline.`,
+        : `Updated ${preservedArtists.toLocaleString()} artist${preservedArtists === 1 ? '' : 's'} already in the Lidarr pipeline.`)
+        + describeSkippedNoArtist(skippedNoArtist),
     });
   });
 
@@ -6428,13 +6465,7 @@ export function registerApiMusic(app, ctx) {
     const selectedRows = rows.filter((row) => row.selected);
     if (!selectedRows.length) return res.status(400).json({ error: 'No selected missing tracks to add to the Lidarr queue.' });
 
-    const artistGroups = new Map();
-    selectedRows.forEach((row) => {
-      const artistName = String(row.artistName || (Array.isArray(row.artists) ? row.artists[0] : '') || '').trim();
-      if (!artistName) return;
-      if (!artistGroups.has(artistName)) artistGroups.set(artistName, []);
-      artistGroups.get(artistName).push(row);
-    });
+    const { artistGroups, skippedNoArtist } = groupUnmatchedRowsByArtist(selectedRows, playlist);
 
     const now = Date.now();
     const requests = [];
@@ -6505,11 +6536,27 @@ export function registerApiMusic(app, ctx) {
       }
     }
 
+    // Rows with no artist stay selected so the user can see which ones were not sent.
+    const queuedRowIds = [...artistGroups.values()].flat().map((row) => Number(row.id || 0)).filter(Boolean);
     setImportedPlaylistUnmatchedSelection(db, userPlexId, playlistKey, {
-      ids: selectedRows.map((row) => Number(row.id || 0)).filter(Boolean),
+      ids: queuedRowIds,
       selected: false,
     });
     const updatedRows = listImportedPlaylistUnmatched(db, userPlexId, playlistKey);
+
+    // Hand the new requests to Lidarr now instead of waiting for the next queue job run.
+    if (requests.length) {
+      lidarrService.processQueuedRequests({ userPlexId, limit: Math.min(50, requests.length) }).catch(() => {});
+    }
+
+    const queuedSummary = queuedAlbumRequests > 0 && queuedArtistFallbacks > 0
+      ? `${queuedAlbumRequests.toLocaleString()} album request${queuedAlbumRequests === 1 ? '' : 's'} and ${queuedArtistFallbacks.toLocaleString()} artist request${queuedArtistFallbacks === 1 ? '' : 's'}`
+      : (queuedAlbumRequests > 0
+        ? `${queuedAlbumRequests.toLocaleString()} album request${queuedAlbumRequests === 1 ? '' : 's'}`
+        : `${queuedArtistFallbacks.toLocaleString()} artist request${queuedArtistFallbacks === 1 ? '' : 's'}`);
+    const message = requests.length
+      ? `Added ${queuedSummary} to the Lidarr queue. Track their progress under Discover → Recently Requested.${describeSkippedNoArtist(skippedNoArtist)}`
+      : `Nothing was added to the Lidarr queue.${describeSkippedNoArtist(skippedNoArtist)}`;
 
     return res.json({
       ok: true,
@@ -6520,12 +6567,9 @@ export function registerApiMusic(app, ctx) {
       queuedArtists: requests.length,
       queuedAlbumRequests,
       queuedArtistFallbacks,
+      skippedNoArtist,
       requestIds: requests.map((request) => request?.id).filter(Boolean),
-      message: queuedAlbumRequests > 0 && queuedArtistFallbacks > 0
-        ? `Queued ${queuedAlbumRequests.toLocaleString()} album request${queuedAlbumRequests === 1 ? '' : 's'} and ${queuedArtistFallbacks.toLocaleString()} artist fallback${queuedArtistFallbacks === 1 ? '' : 's'} in Lidarr.`
-        : (queuedAlbumRequests > 0
-          ? `Queued ${queuedAlbumRequests.toLocaleString()} album request${queuedAlbumRequests === 1 ? '' : 's'} in Lidarr.`
-          : `Queued ${queuedArtistFallbacks.toLocaleString()} artist fallback${queuedArtistFallbacks === 1 ? '' : 's'} in Lidarr.`),
+      message,
     });
   });
 
