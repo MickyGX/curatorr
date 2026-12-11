@@ -6758,7 +6758,7 @@ export function registerApiMusic(app, ctx) {
         ? `${queuedAlbumRequests.toLocaleString()} album request${queuedAlbumRequests === 1 ? '' : 's'}`
         : `${queuedArtistFallbacks.toLocaleString()} artist request${queuedArtistFallbacks === 1 ? '' : 's'}`);
     return requests.length
-      ? `Added ${queuedSummary} to the Lidarr queue. Track their progress under Missing → Lidarr Requests.${describeSkippedNoArtist(skippedNoArtist)}`
+      ? `Added ${queuedSummary} to the Lidarr queue. Track their progress on the Lidarr Requests page.${describeSkippedNoArtist(skippedNoArtist)}`
       : `Nothing was added to the Lidarr queue.${describeSkippedNoArtist(skippedNoArtist)}`;
   }
 

@@ -1,8 +1,8 @@
-// Missing page: two tabs.
-//   Missing Tracks  — every imported playlist's missing tracks with their Lidarr status
-//                     (GET /api/music/missing-tracks).
-//   Lidarr Requests — every open Lidarr request, including failed ones
-//                     (GET /api/music/lidarr/requests).
+// Drives two pages that share src/views/missing-tracks.ejs; each page has one of the tables.
+//   /missing-tracks  — every imported playlist's missing tracks with their Lidarr status
+//                      (GET /api/music/missing-tracks).
+//   /lidarr-requests — every open Lidarr request, including failed ones
+//                      (GET /api/music/lidarr/requests).
 // Both tables follow the layout of the Tracks and History tables.
 (function () {
   'use strict';
@@ -187,77 +187,11 @@
     });
   }
 
-  // ── Missing Tracks tab ────────────────────────────────────────────────────
+  // ── Missing Tracks page ────────────────────────────────────────────────────
 
-  var mt = {
-    lidarrEnabled: false,
-    playlistKey: '',
-    playlists: [],
-    filter: document.getElementById('missingPlaylistFilter'),
-    queue: document.getElementById('missingBulkQueue'),
-    retry: document.getElementById('missingBulkRetry'),
-    force: document.getElementById('missingBulkForce'),
-    rematch: document.getElementById('missingRematchAll'),
-    note: document.getElementById('missingLidarrNote'),
-  };
   var missingList = document.getElementById('missingList');
-
-  var missing = createTable({
-    list: missingList,
-    head: missingList.closest('.cur-mt-table').querySelector('.cur-mt-head'),
-    countLabel: document.getElementById('missingCountLabel'),
-    search: document.getElementById('missingSearch'),
-    stateFilter: document.getElementById('missingStateFilter'),
-    selectAll: document.getElementById('missingSelectAll'),
-    selectionLabel: document.getElementById('missingSelectionLabel'),
-    moreWrap: document.getElementById('missingMoreWrap'),
-    more: document.getElementById('missingShowMore'),
-    groups: STATE_GROUPS,
-    allLabel: 'All statuses',
-    noun: 'missing',
-    emptyText: 'No missing tracks. Every track in your imported playlists is in your library.',
-    defaultSort: 'status',
-    idOf: function (row) { return Number(row.id); },
-    extraFilter: function (row) { return !mt.playlistKey || row.playlistKey === mt.playlistKey; },
-    searchText: function (row) {
-      return [row.title, row.lidarrArtist, row.artistName, row.albumTitle, row.playlistTitle].map(text).join(' ');
-    },
-    sortValue: function (row, key) {
-      if (key === 'title') return text(row.title);
-      if (key === 'artist') return text(row.lidarrArtist || row.artistName);
-      if (key === 'album') return text(row.albumTitle);
-      if (key === 'playlist') return text(row.playlistTitle);
-      return (STATE_ORDER[stateOf(row)] ?? 9) * 1e6 + Number(row.position || 0);
-    },
-    renderRow: function (row, checked) {
-      var id = Number(row.id);
-      var artist = row.lidarrArtist || row.artistName || 'Unknown artist';
-      return '<div class="cur-mt-row' + (stateOf(row) === 'failed' ? ' cur-mt-row--failed' : '') + '">' +
-        '<input type="checkbox" data-select-id="' + id + '" aria-label="Select ' + esc(row.title || 'track') + '"' + (checked ? ' checked' : '') + ' />' +
-        '<span class="cur-mt-text cur-mt-text--strong" title="' + esc(row.title || '') + '">' + esc(row.title || 'Untitled track') + '</span>' +
-        '<span class="cur-mt-text" title="' + esc(artist) + '">' + esc(artist) + '</span>' +
-        '<span class="cur-mt-text" title="' + esc(row.albumTitle || '') + '">' + (row.albumTitle ? esc(row.albumTitle) : '<span class="cur-pl-cell-empty">—</span>') + '</span>' +
-        '<span class="cur-mt-text" title="' + esc(row.playlistTitle || '') + '">' + esc(row.playlistTitle || '') + '</span>' +
-        statusCell(row.lidarr) +
-        '<span class="cur-tr-col-actions">' + L.actionButtons(row.lidarr, { disabled: !mt.lidarrEnabled }) + '</span>' +
-      '</div>';
-    },
-    onSelection: function (table) {
-      var rows = table.selectedItems();
-      var queueable = rows.filter(function (row) { return row.lidarr && row.lidarr.canQueue; }).length;
-      var retry = uniqueRequestIds(rows, 'canRetry').length;
-      var force = uniqueRequestIds(rows, 'canForceSearch').length;
-      var allowed = mt.lidarrEnabled && !table.busy;
-      mt.queue.textContent = queueable ? 'Add ' + queueable.toLocaleString() + ' to Lidarr queue' : 'Add to Lidarr queue';
-      mt.retry.textContent = retry ? 'Retry ' + retry.toLocaleString() : 'Retry';
-      mt.force.textContent = force ? 'Force search ' + force.toLocaleString() : 'Force search';
-      mt.queue.disabled = !allowed || !queueable;
-      mt.retry.disabled = !allowed || !retry;
-      mt.force.disabled = !allowed || !force;
-      mt.rematch.disabled = table.busy || !table.items.length;
-    },
-  });
-
+  var missing = null;
+  var mt = {};
   function renderPlaylistFilter() {
     mt.filter.innerHTML = '<option value="">All playlists (' + mt.playlists.length.toLocaleString() + ')</option>' + mt.playlists.map(function (p) {
       return '<option value="' + esc(p.playlistKey) + '"' + (p.playlistKey === mt.playlistKey ? ' selected' : '') + '>' +
@@ -266,6 +200,7 @@
   }
 
   function loadMissing() {
+    if (!missing) return Promise.resolve();
     return fetch('/api/music/missing-tracks')
       .then(function (res) { return res.json(); })
       .then(function (data) {
@@ -285,38 +220,109 @@
       });
   }
 
-  mt.filter.addEventListener('change', function () {
-    mt.playlistKey = mt.filter.value || '';
-    missing.limit = PAGE_SIZE;
-    missing.render();
-  });
-  mt.queue.addEventListener('click', function () {
-    var rowIds = missing.selectedItems().filter(function (row) { return row.lidarr && row.lidarr.canQueue; }).map(function (row) { return Number(row.id); });
-    if (!rowIds.length) return;
-    runBusy(missing, mt.queue, function () {
-      return L.postJson('/api/music/missing-tracks/lidarr-queue', { rowIds: rowIds }, CSRF).then(function (data) {
-        rowIds.forEach(function (id) { missing.selected.delete(id); });
-        return data;
-      });
-    }, reloadAll);
-  });
-  mt.retry.addEventListener('click', function () {
-    var ids = uniqueRequestIds(missing.selectedItems(), 'canRetry');
-    if (ids.length) runBusy(missing, mt.retry, function () { return L.runBulk(ids, 'retry', CSRF); }, reloadAll);
-  });
-  mt.force.addEventListener('click', function () {
-    var ids = uniqueRequestIds(missing.selectedItems(), 'canForceSearch');
-    if (ids.length) runBusy(missing, mt.force, function () { return L.runBulk(ids, 'force-search', CSRF); }, reloadAll);
-  });
-  mt.rematch.addEventListener('click', function () {
-    runBusy(missing, mt.rematch, function () {
-      toast('Looking for missing tracks in your library. This can take a while with many playlists.');
-      return L.postJson('/api/music/missing-tracks/rematch', {}, CSRF);
-    }, reloadAll);
-  });
-  L.bindActions(missingList, CSRF, function () { reloadAll(); });
+  if (missingList) {
+    mt = {
+      lidarrEnabled: false,
+      playlistKey: '',
+      playlists: [],
+      filter: document.getElementById('missingPlaylistFilter'),
+      queue: document.getElementById('missingBulkQueue'),
+      retry: document.getElementById('missingBulkRetry'),
+      force: document.getElementById('missingBulkForce'),
+      rematch: document.getElementById('missingRematchAll'),
+      note: document.getElementById('missingLidarrNote'),
+    };
 
-  // ── Lidarr Requests tab ───────────────────────────────────────────────────
+    missing = createTable({
+      list: missingList,
+      head: missingList.closest('.cur-mt-table').querySelector('.cur-mt-head'),
+      countLabel: document.getElementById('missingCountLabel'),
+      search: document.getElementById('missingSearch'),
+      stateFilter: document.getElementById('missingStateFilter'),
+      selectAll: document.getElementById('missingSelectAll'),
+      selectionLabel: document.getElementById('missingSelectionLabel'),
+      moreWrap: document.getElementById('missingMoreWrap'),
+      more: document.getElementById('missingShowMore'),
+      groups: STATE_GROUPS,
+      allLabel: 'All statuses',
+      noun: 'missing',
+      emptyText: 'No missing tracks. Every track in your imported playlists is in your library.',
+      defaultSort: 'status',
+      idOf: function (row) { return Number(row.id); },
+      extraFilter: function (row) { return !mt.playlistKey || row.playlistKey === mt.playlistKey; },
+      searchText: function (row) {
+        return [row.title, row.lidarrArtist, row.artistName, row.albumTitle, row.playlistTitle].map(text).join(' ');
+      },
+      sortValue: function (row, key) {
+        if (key === 'title') return text(row.title);
+        if (key === 'artist') return text(row.lidarrArtist || row.artistName);
+        if (key === 'album') return text(row.albumTitle);
+        if (key === 'playlist') return text(row.playlistTitle);
+        return (STATE_ORDER[stateOf(row)] ?? 9) * 1e6 + Number(row.position || 0);
+      },
+      renderRow: function (row, checked) {
+        var id = Number(row.id);
+        var artist = row.lidarrArtist || row.artistName || 'Unknown artist';
+        return '<div class="cur-mt-row' + (stateOf(row) === 'failed' ? ' cur-mt-row--failed' : '') + '">' +
+          '<input type="checkbox" data-select-id="' + id + '" aria-label="Select ' + esc(row.title || 'track') + '"' + (checked ? ' checked' : '') + ' />' +
+          '<span class="cur-mt-text cur-mt-text--strong" title="' + esc(row.title || '') + '">' + esc(row.title || 'Untitled track') + '</span>' +
+          '<span class="cur-mt-text" title="' + esc(artist) + '">' + esc(artist) + '</span>' +
+          '<span class="cur-mt-text" title="' + esc(row.albumTitle || '') + '">' + (row.albumTitle ? esc(row.albumTitle) : '<span class="cur-pl-cell-empty">—</span>') + '</span>' +
+          '<span class="cur-mt-text" title="' + esc(row.playlistTitle || '') + '">' + esc(row.playlistTitle || '') + '</span>' +
+          statusCell(row.lidarr) +
+          '<span class="cur-tr-col-actions">' + L.actionButtons(row.lidarr, { disabled: !mt.lidarrEnabled }) + '</span>' +
+        '</div>';
+      },
+      onSelection: function (table) {
+        var rows = table.selectedItems();
+        var queueable = rows.filter(function (row) { return row.lidarr && row.lidarr.canQueue; }).length;
+        var retry = uniqueRequestIds(rows, 'canRetry').length;
+        var force = uniqueRequestIds(rows, 'canForceSearch').length;
+        var allowed = mt.lidarrEnabled && !table.busy;
+        mt.queue.textContent = queueable ? 'Add ' + queueable.toLocaleString() + ' to Lidarr queue' : 'Add to Lidarr queue';
+        mt.retry.textContent = retry ? 'Retry ' + retry.toLocaleString() : 'Retry';
+        mt.force.textContent = force ? 'Force search ' + force.toLocaleString() : 'Force search';
+        mt.queue.disabled = !allowed || !queueable;
+        mt.retry.disabled = !allowed || !retry;
+        mt.force.disabled = !allowed || !force;
+        mt.rematch.disabled = table.busy || !table.items.length;
+      },
+    });
+
+    mt.filter.addEventListener('change', function () {
+      mt.playlistKey = mt.filter.value || '';
+      missing.limit = PAGE_SIZE;
+      missing.render();
+    });
+    mt.queue.addEventListener('click', function () {
+      var rowIds = missing.selectedItems().filter(function (row) { return row.lidarr && row.lidarr.canQueue; }).map(function (row) { return Number(row.id); });
+      if (!rowIds.length) return;
+      runBusy(missing, mt.queue, function () {
+        return L.postJson('/api/music/missing-tracks/lidarr-queue', { rowIds: rowIds }, CSRF).then(function (data) {
+          rowIds.forEach(function (id) { missing.selected.delete(id); });
+          return data;
+        });
+      }, reloadAll);
+    });
+    mt.retry.addEventListener('click', function () {
+      var ids = uniqueRequestIds(missing.selectedItems(), 'canRetry');
+      if (ids.length) runBusy(missing, mt.retry, function () { return L.runBulk(ids, 'retry', CSRF); }, reloadAll);
+    });
+    mt.force.addEventListener('click', function () {
+      var ids = uniqueRequestIds(missing.selectedItems(), 'canForceSearch');
+      if (ids.length) runBusy(missing, mt.force, function () { return L.runBulk(ids, 'force-search', CSRF); }, reloadAll);
+    });
+    mt.rematch.addEventListener('click', function () {
+      runBusy(missing, mt.rematch, function () {
+        toast('Looking for missing tracks in your library. This can take a while with many playlists.');
+        return L.postJson('/api/music/missing-tracks/rematch', {}, CSRF);
+      }, reloadAll);
+    });
+    L.bindActions(missingList, CSRF, function () { reloadAll(); });
+
+  }
+
+  // ── Lidarr Requests page ───────────────────────────────────────────────────
 
   var requestsList = document.getElementById('requestsList');
   var requests = null;
@@ -429,44 +435,9 @@
       });
   }
 
-  // An action on one tab can change the other (a retried request changes its tracks' status).
   function reloadAll() {
     return Promise.all([loadMissing(), loadRequests()]);
   }
-
-  // ── Tabs (same behaviour as Settings: click, arrow keys, #hash) ───────────
-
-  var tabButtons = Array.prototype.slice.call(root.querySelectorAll('.settings-tab-btn[data-tab]'));
-  function showTab(name, focus) {
-    var found = tabButtons.some(function (b) { return b.getAttribute('data-tab') === name; });
-    if (!found) name = 'tracks';
-    tabButtons.forEach(function (btn) {
-      var active = btn.getAttribute('data-tab') === name;
-      btn.classList.toggle('is-active', active);
-      btn.setAttribute('aria-selected', active ? 'true' : 'false');
-      btn.tabIndex = active ? 0 : -1;
-      if (active && focus) btn.focus();
-    });
-    root.querySelectorAll('.settings-tab-panel[data-tab]').forEach(function (panel) {
-      panel.classList.toggle('is-active', panel.getAttribute('data-tab') === name);
-    });
-  }
-  tabButtons.forEach(function (btn, index) {
-    btn.addEventListener('click', function () {
-      var name = btn.getAttribute('data-tab');
-      showTab(name);
-      history.replaceState(null, '', name === 'tracks' ? location.pathname : '#' + name);
-    });
-    btn.addEventListener('keydown', function (event) {
-      if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
-      event.preventDefault();
-      var next = tabButtons[(index + (event.key === 'ArrowRight' ? 1 : tabButtons.length - 1)) % tabButtons.length];
-      showTab(next.getAttribute('data-tab'), true);
-      next.click();
-    });
-  });
-  showTab((location.hash || '').replace('#', '') || 'tracks');
-  window.addEventListener('hashchange', function () { showTab((location.hash || '').replace('#', '') || 'tracks'); });
 
   reloadAll();
 })();

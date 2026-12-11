@@ -12,7 +12,7 @@ These rows replace the older documentation's separate **Added For You** view.
 
 ## Lidarr Requests
 
-Open Lidarr requests, including failed ones, are listed on the **Missing** page under the **Lidarr Requests** tab. See [Playlist Imports](Playlist-Imports.md#lidarr-requests-tab).
+Open Lidarr requests, including failed ones, are listed on the **Requests** page in the sidebar. See [Playlist Imports](Playlist-Imports.md#lidarr-requests-page).
 
 ## Trending and similar music
 

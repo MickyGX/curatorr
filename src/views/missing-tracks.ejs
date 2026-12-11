@@ -1,3 +1,4 @@
+<% const _mode = locals.pageMode === 'requests' ? 'requests' : 'tracks'; %>
 <%- include('partials/head', { pageTitle: title || 'Missing Tracks — Curatorr', extraCss: extraCss || ['/styles-layout.css', '/styles-curatorr.css'] }) %>
 <body class="dash-body">
   <style>
@@ -18,7 +19,7 @@
         <div><div class="dash-title">Curatorr</div></div>
       </div>
       <div class="dash-nav">
-        <%- include('partials/nav-categories', { navActivePage: 'missing-tracks', role: role }) %>
+        <%- include('partials/nav-categories', { navActivePage: _mode === 'requests' ? 'lidarr-requests' : 'missing-tracks', role: role }) %>
       </div>
       <%- include('partials/user-menu') %>
     </aside>
@@ -29,9 +30,9 @@
           <img class="toggle-icon" src="/icons/sidebar-toggle.svg" alt="" />
         </button>
         <div class="main-window-title">
-          <img class="main-window-icon" src="/icons/downloading-soon.svg" alt="" />
+          <img class="main-window-icon" src="/icons/<%= _mode === 'requests' ? 'download' : 'downloading-soon' %>.svg" alt="" />
           <span class="main-window-app">Curatorr</span>
-          <span class="main-window-rest">| Missing</span>
+          <span class="main-window-rest">| <%= _mode === 'requests' ? 'Lidarr Requests' : 'Missing' %></span>
         </div>
         <div class="main-window-spacer"></div>
         <div class="main-window-status">
@@ -45,23 +46,10 @@
         data-lidarr-configured="<%= lidarrConfigured ? '1' : '' %>">
         <%- include('partials/plex-banner') %>
 
-        <div class="settings-tabs cur-mt-tabs" role="tablist" aria-label="Missing tabs">
-          <button class="settings-tab-btn is-active" type="button" role="tab" id="missingTabBtnTracks" data-tab="tracks" aria-selected="true" aria-controls="missingTabTracks">
-            <img class="settings-tab-icon" src="/icons/downloading-soon.svg" alt="" />
-            <span class="settings-tab-text">Missing Tracks</span>
-          </button>
-          <% if (lidarrConfigured) { %>
-          <button class="settings-tab-btn" type="button" role="tab" id="missingTabBtnRequests" data-tab="requests" aria-selected="false" aria-controls="missingTabRequests" tabindex="-1">
-            <img class="settings-tab-icon" src="/icons/lidarr.svg" alt="" />
-            <span class="settings-tab-text">Lidarr Requests</span>
-          </button>
-          <% } %>
-        </div>
-
+        <% if (_mode === 'tracks') { %>
         <!-- Missing tracks -->
-        <div class="settings-tab-panel is-active" id="missingTabTracks" role="tabpanel" aria-labelledby="missingTabBtnTracks" data-tab="tracks">
-          <div class="dash-panel">
-            <div class="cur-panel">
+        <div>
+          <div class="cur-panel">
               <div class="cur-panel-header">
                 <h3 class="cur-panel-title">Missing tracks</h3>
                 <div class="cur-panel-actions" style="gap:8px">
@@ -120,14 +108,14 @@
                 </div>
               </div>
             </div>
-          </div>
         </div>
 
-        <% if (lidarrConfigured) { %>
+        <% } else if (!lidarrConfigured) { %>
+        <div class="cur-panel"><div class="cur-panel-body"><div class="cur-empty">Lidarr is not set up. An administrator can connect it in Settings.</div></div></div>
+        <% } else { %>
         <!-- Lidarr requests -->
-        <div class="settings-tab-panel" id="missingTabRequests" role="tabpanel" aria-labelledby="missingTabBtnRequests" data-tab="requests">
-          <div class="dash-panel">
-            <div class="cur-panel">
+        <div>
+          <div class="cur-panel">
               <div class="cur-panel-header">
                 <h3 class="cur-panel-title">Lidarr requests</h3>
                 <div class="cur-panel-actions" style="gap:8px">
@@ -177,7 +165,6 @@
                 </div>
               </div>
             </div>
-          </div>
         </div>
         <% } %>
       </div>

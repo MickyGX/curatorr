@@ -1,5 +1,5 @@
 // Lidarr request status badges and actions, shared by the Playlists page, the Missing Tracks
-// page and the Missing page tabs. The server describes each state (see
+// page and the Missing and Lidarr Requests pages. The server describes each state (see
 // src/services/missing-tracks.js); this file only renders it and calls the action routes.
 (function () {
   'use strict';
