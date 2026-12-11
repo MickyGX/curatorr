@@ -83,6 +83,18 @@ function normalizeTitle(value) {
   return String(value || '').trim().toLowerCase();
 }
 
+function looseArtistKey(value) {
+  return String(value || '')
+    .trim()
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/&/g, ' and ')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .replace(/^the\s+|,\s*the$|\s+the$/g, '')
+    .replace(/\s+/g, '');
+}
+
 function normalizeSourceKind(value) {
   return String(value || '').trim().toLowerCase() === 'automatic' ? 'automatic' : 'manual';
 }
@@ -677,9 +689,16 @@ export function createLidarrService(ctx) {
       const byForeignId = results.find((item) => normalizeTitle(item?.foreignArtistId) === targetForeignId);
       if (byForeignId) return byForeignId;
     }
-    return results.find((item) => normalizeTitle(item?.artistName) === target)
-      || results.find((item) => normalizeTitle(item?.sortName) === target)
-      || results[0]
+    const exact = results.find((item) => normalizeTitle(item?.artistName) === target)
+      || results.find((item) => normalizeTitle(item?.sortName) === target);
+    if (exact) return exact;
+    // Lidarr's lookup is a fuzzy search, so its first result for a name it does not know
+    // (a YouTube channel, a typo) is some other artist. Accept a result only if its name is
+    // the same apart from case, accents, punctuation and a leading "The".
+    const loose = looseArtistKey(artistName);
+    if (!loose) return null;
+    return results.find((item) => looseArtistKey(item?.artistName) === loose)
+      || results.find((item) => looseArtistKey(item?.sortName) === loose)
       || null;
   }
 

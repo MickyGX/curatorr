@@ -16,6 +16,98 @@ function buildThumbUrl(thumbnails = {}) {
   return '';
 }
 
+// ── Artist and title from a YouTube video ─────────────────────────────────────
+// YouTube has no artist field. The uploader's channel is often not a clean artist name
+// ("Artist - Topic", "ArtistVEVO", "Artist Official") or not the artist at all (labels and
+// fan channels), while the video title is usually "Artist - Title (Official Video)". These
+// helpers turn a video into an artist and title that Lidarr and the library matcher can use.
+
+const VIDEO_NOISE_RE = /\b(?:official|music\s+video|video|audio|lyrics?|visuali[sz]er|hd|hq|4k|mv|m\/v|explicit|clean)\b/i;
+const TITLE_SEPARATORS = [' - ', ' – ', ' — ', ' | '];
+const TRAILING_VERSION_RE = /^(?:live|remaster(?:ed)?|acoustic|demo|official|lyrics?|audio|video|visuali[sz]er|unplugged|session|cover|remix)\b/i;
+
+export function cleanYouTubeChannelName(value) {
+  let name = trimText(value);
+  let topic = false;
+  if (/\s*-\s*topic$/i.test(name)) {
+    topic = true;
+    name = name.replace(/\s*-\s*topic$/i, '');
+  }
+  let vevo = false;
+  if (/vevo$/i.test(name) && name.length > 4) {
+    vevo = true;
+    name = name.replace(/\s*vevo$/i, '');
+  }
+  name = name
+    .replace(/\s*[-|]?\s*official(?:\s+(?:artist\s+)?(?:channel|music))?$/i, '')
+    .trim();
+  // "TaylorSwiftVEVO" -> "Taylor Swift"
+  if (vevo && !/\s/.test(name)) name = name.replace(/([a-z])([A-Z])/g, '$1 $2');
+  return { name: name.trim(), topic };
+}
+
+export function cleanYouTubeVideoTitle(value) {
+  let title = trimText(value);
+  // Drop bracketed noise: (Official Video), [Official Audio], (Lyrics), 【MV】
+  title = title.replace(/[([【]([^)\]】]*)[)\]】]/g, (whole, inner) => (VIDEO_NOISE_RE.test(inner) ? ' ' : whole));
+  // Drop trailing unbracketed noise: "| Official Video", "- Official Audio"
+  title = title.replace(/\s*[-|–—]\s*(?:official\s+)?(?:music\s+)?(?:video|audio|lyric(?:s)?\s+video|visuali[sz]er)\s*$/i, '');
+  return title
+    .replace(/[“”"]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function stripFeaturedArtists(value) {
+  return trimText(value)
+    .replace(/\s*[([]\s*(?:feat\.?|ft\.?|featuring)\s[^)\]]*[)\]]/ig, '')
+    .replace(/\s+(?:feat\.?|ft\.?|featuring)\s.*$/i, '')
+    .trim();
+}
+
+function sameName(a, b) {
+  const norm = (value) => trimText(value).toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '');
+  return Boolean(norm(a)) && norm(a) === norm(b);
+}
+
+// Returns { artistName, title, channelName, artistSource } where artistSource says whether the
+// artist came from the video title or the channel.
+export function resolveYouTubeTrackIdentity({ title = '', channelName = '' } = {}) {
+  const channel = cleanYouTubeChannelName(channelName);
+  const cleanedTitle = cleanYouTubeVideoTitle(title);
+  let artistName = channel.name;
+  let trackTitle = cleanedTitle;
+  let artistSource = 'channel';
+
+  const separator = TITLE_SEPARATORS.find((sep) => cleanedTitle.indexOf(sep) > 0);
+  if (separator) {
+    const index = cleanedTitle.indexOf(separator);
+    const left = cleanedTitle.slice(0, index).trim();
+    const right = cleanedTitle.slice(index + separator.length).trim();
+    if (left && right) {
+      if (channel.topic && !sameName(left, channel.name)) {
+        // Auto-generated "Topic" uploads are titled with the song alone, so " - " belongs to
+        // the song ("Song - Remastered 2011").
+        trackTitle = TRAILING_VERSION_RE.test(right) ? left : cleanedTitle;
+      } else if (TRAILING_VERSION_RE.test(right) && channel.name && !sameName(left, channel.name)) {
+        // "Song - Live at Wembley" on the artist's own channel.
+        trackTitle = left;
+      } else {
+        artistName = left;
+        trackTitle = right;
+        artistSource = 'title';
+      }
+    }
+  }
+
+  return {
+    artistName: stripFeaturedArtists(artistName),
+    title: trackTitle,
+    channelName: channel.name,
+    artistSource,
+  };
+}
+
 export function parseYouTubePlaylistReference(value) {
   const raw = trimText(value);
   if (!raw) return null;
