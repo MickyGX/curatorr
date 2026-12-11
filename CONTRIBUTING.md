@@ -24,7 +24,7 @@ Library size helps too. Some problems only appear with very large libraries or m
 
 ## Security issues
 
-Please don't report security problems in a public issue. Use **Report a vulnerability** on the repository's [Security tab](https://github.com/MickyGX/curatorr/security) so the details stay private until a fix is released.
+Please don't report security problems in a public issue. Use **Report a vulnerability** on the repository's [Security tab](https://github.com/MickyGX/curatorr/security) so the details stay private until a fix is released. See the [security policy](SECURITY.md) for what to include.
 
 ## Before you start on code
 

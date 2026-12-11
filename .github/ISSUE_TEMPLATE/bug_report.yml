@@ -1,0 +1,80 @@
+name: Bug report
+description: Something in Curatorr isn't working as it should
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a bug. For questions or setup help, [GitHub Discussions](https://github.com/MickyGX/curatorr/discussions) or [Discord](https://discord.gg/TvrxJWD4PK) is usually quicker.
+
+        **Security problems:** please don't report them here. See the [security policy](https://github.com/MickyGX/curatorr/security/policy).
+  - type: input
+    id: version
+    attributes:
+      label: Curatorr version
+      description: Shown at the top right of every page.
+      placeholder: v0.1.117
+    validations:
+      required: true
+  - type: dropdown
+    id: media-server
+    attributes:
+      label: Media server
+      options:
+        - Plex
+        - Jellyfin
+        - Emby
+    validations:
+      required: true
+  - type: input
+    id: media-server-version
+    attributes:
+      label: Media server version
+      placeholder: e.g. Plex 1.41.3, Jellyfin 10.11
+  - type: dropdown
+    id: install
+    attributes:
+      label: How do you run Curatorr?
+      options:
+        - Docker
+        - Docker Compose
+        - Unraid
+        - Windows desktop app
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What did you see, and what did you expect to happen instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Go to ...
+        2. Click ...
+        3. See ...
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: |
+        Admins can find the system log under **Settings → Logs**, and each job's runs under **Settings → Jobs**. Remove tokens, API keys and email addresses before pasting.
+      render: shell
+  - type: input
+    id: library-size
+    attributes:
+      label: Library size
+      description: Roughly how many tracks and playlists. Some problems only show up on large libraries.
+      placeholder: e.g. 40,000 tracks, 120 playlists
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else?
+      description: Screenshots, example tracks (artist, title, album, file path), or anything else that helps.

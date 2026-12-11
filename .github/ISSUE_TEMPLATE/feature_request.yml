@@ -1,0 +1,42 @@
+name: Feature request
+description: Suggest an idea or improvement for Curatorr
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the suggestion. For a rough idea you'd like to talk through first, [GitHub Discussions](https://github.com/MickyGX/curatorr/discussions) or [Discord](https://discord.gg/TvrxJWD4PK) is a good place to start.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: Describe the problem or the thing you can't do today, rather than a specific solution.
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: What would you like Curatorr to do?
+      description: How you imagine it working. Mockups or examples from other apps are welcome.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Anything you've tried instead?
+      description: Workarounds you use now, or other ways it could work.
+  - type: dropdown
+    id: media-server
+    attributes:
+      label: Which media server do you use?
+      multiple: true
+      options:
+        - Plex
+        - Jellyfin
+        - Emby
+  - type: checkboxes
+    id: contribute
+    attributes:
+      label: Contributing
+      options:
+        - label: I'd like to work on this myself (see [Contributing](https://github.com/MickyGX/curatorr/blob/main/CONTRIBUTING.md))

@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Questions and setup help
+    url: https://github.com/MickyGX/curatorr/discussions
+    about: Ask questions and share ideas in GitHub Discussions.
+  - name: Discord
+    url: https://discord.gg/TvrxJWD4PK
+    about: Chat with other Curatorr users.
+  - name: Report a security problem
+    url: https://github.com/MickyGX/curatorr/security/advisories/new
+    about: Report security problems privately, not in a public issue.
