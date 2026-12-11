@@ -1,5 +1,11 @@
 # Release Notes
 
+## v0.1.118 (2026-12-11)
+
+- **Security:** Updated the web server's dependencies to fix one critical and several denial-of-service vulnerabilities reported by Docker Hub's image scan. The critical one (proxy-addr) could let someone fake their IP address when Curatorr runs behind a reverse proxy with `TRUST_PROXY` turned on. The others could let anyone who can reach Curatorr slow it down or stop it responding.
+- **Security:** Removed npm from the Docker image. Curatorr now starts with `node src/index.js` directly, so the outdated packages bundled inside npm are no longer in the image. The image now scans with no known vulnerabilities, and Curatorr shuts down cleanly when the container stops.
+- Added a license file, a contributing guide, a code of conduct, a security policy, and issue and pull request templates. Security problems can now be reported privately through GitHub.
+
 ## v0.1.117 (2026-12-11)
 
 - Fixed the Master Track Cache refresh failing on large Plex music libraries. Curatorr now fetches tracks in pages of 1,000, retries a page when Plex drops the connection or returns a server error, and splits large database lookups so they stay within SQLite's limits.
