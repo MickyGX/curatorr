@@ -30,7 +30,7 @@ The **Missing from source** section preserves unmatched entries for review. Sele
 
 Each missing track shows where it is in Lidarr (**Not requested**, **Queued**, **Searching in Lidarr**, **Failed** with the reason, **Downloaded**), with **Retry** and **Force search** where they apply. **Rematch now** looks for the playlist's missing tracks in your library again without re-reading the source; use it after Lidarr has downloaded them and your media server has scanned them.
 
-**Add to Lidarr queue** hands the requests to Lidarr straight away; follow them under **Discover → Lidarr Requests**. A request that would go over your role's weekly Lidarr limit waits in the queue until the limit resets. Tracks with no artist are not sent, stay selected, and are counted in the result message.
+**Add to Lidarr queue** hands the requests to Lidarr straight away; follow them under **Missing → Lidarr Requests**. A request that would go over your role's weekly Lidarr limit waits in the queue until the limit resets. Tracks with no artist are not sent, stay selected, and are counted in the result message.
 
 YouTube has no artist field, so Curatorr takes the artist from the video title ("Artist - Title (Official Video)") or, failing that, from the channel name with " - Topic", "VEVO" and "Official" removed. Lidarr gets a request only when its search finds an artist with that name; Curatorr no longer falls back to Lidarr's first search result. YouTube imports made before v0.1.117 are re-read the same way when you queue their missing tracks.
 
@@ -96,11 +96,31 @@ Changing the owner affects newly imported files only. Existing playlists stay wi
 
 **Refresh import** on a watch-folder playlist rereads the file if it is still there, and otherwise rematches the copy Curatorr stored at the last import.
 
-## Missing Tracks page
+## Missing page
 
-**Missing** in the sidebar lists the missing tracks from all your imported playlists in one place, with the same Lidarr status. Search, filter by status or playlist, and group by artist or playlist. Select tracks to add them to the Lidarr queue, retry failed requests or force a search in bulk. **Rematch all** looks for every missing track in your library again.
+**Missing** in the sidebar has two tabs. Open the second one directly with `/missing-tracks#requests`.
+
+### Missing Tracks tab
+
+Lists the missing tracks from all your imported playlists in one table, with the same Lidarr status. Search, sort by any column, and filter by status or playlist. Select tracks to add them to the Lidarr queue, retry failed requests or force a search in bulk. **Rematch all** looks for every missing track in your library again.
 
 A track is shown with the latest request for the same artist and album, or for the same artist if the album is unknown.
+
+### Lidarr Requests tab
+
+**Lidarr Requests** lists every request that has not reached your library yet, including ones that failed. The tab appears when Lidarr is set up. Each request shows its status:
+
+| Status | Meaning |
+|---|---|
+| **Queued** | Waiting to be sent to Lidarr |
+| **Waiting for weekly limit** | Your role's weekly Lidarr limit is used up; the request goes ahead when it resets |
+| **Sending to Lidarr** | Being added right now |
+| **Failed** | Lidarr could not process it. The reason is shown underneath, for example when Lidarr has no artist with that name |
+| **Searching in Lidarr** | The album is monitored and Lidarr is looking for a download |
+| **Not monitored in Lidarr** | The album was unmonitored in Lidarr; **Force search** monitors it again |
+| **Artist added to Lidarr** | The artist was added but no album was picked |
+
+Search, sort by any column, or filter by status. Each request has **Retry**, **Force search** (start an album search in Lidarr now) or **Remove** where they apply, and you can select several requests to act on them together. **Remove** only removes the request from Curatorr; Lidarr is not changed.
 
 ## Convert an import to a smart playlist
 

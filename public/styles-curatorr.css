@@ -9479,61 +9479,63 @@ html[data-square-corners="1"] .blend-compat-score-wrap {
   outline-offset: 2px;
 }
 
-/* ── Lidarr status badges and missing-track / request lists ─────────────────── */
-.cur-lidarr-badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 2px 8px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 1.5;
-  white-space: nowrap;
-  border: 1px solid currentColor;
-  background: color-mix(in srgb, currentColor 14%, transparent);
-}
-.cur-lidarr-badge--muted { color: var(--muted); }
-.cur-lidarr-badge--info { color: var(--sky); }
-.cur-lidarr-badge--warn { color: var(--amber); }
-.cur-lidarr-badge--error { color: var(--coral); }
-.cur-lidarr-badge--ok { color: var(--pill); }
-.cur-lidarr-detail { display: block; margin-top: 2px; font-size: 11px; color: var(--muted); overflow-wrap: anywhere; }
+/* ── Lidarr status and the Missing page tables ─────────────────────────────── */
+/* Badges use .cur-badge. Tables follow the Tracks and History tables. */
+.cur-lidarr-detail { display: block; margin-top: 2px; font-size: 11px; color: rgba(255,255,255,.45); overflow-wrap: anywhere; }
 .cur-lidarr-status-cell { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; }
 .cur-lidarr-actions { display: inline-flex; flex-wrap: wrap; gap: 6px; }
-.cur-lidarr-action { min-height: 30px; }
 .imported-missing-row__lidarr { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 4px; }
 .imported-missing-row__lidarr .cur-lidarr-detail { flex-basis: 100%; margin-top: 0; }
+.imported-missing-row__lidarr .btn { font-size: 10px; padding: 3px 8px; }
 
-
-.cur-lidarr-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0; }
-.cur-lidarr-toolbar .cur-lidarr-spacer { flex: 1 1 auto; }
-.cur-lidarr-filter { display: inline-flex; flex-wrap: wrap; gap: 6px; }
-.cur-lidarr-filter button[aria-pressed="true"] { border-color: var(--teal); color: var(--teal); }
-.cur-lidarr-search { min-width: 200px; flex: 0 1 280px; }
-.cur-lidarr-list { display: flex; flex-direction: column; border-top: 1px solid var(--outline); }
-.cur-lidarr-group { border-bottom: 1px solid var(--outline); padding: 8px 0; }
-.cur-lidarr-group__head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
-.cur-lidarr-group__title { font-weight: 700; display: flex; align-items: center; gap: 8px; min-width: 0; }
-.cur-lidarr-group__meta { color: var(--muted); font-size: 12px; }
-.cur-lidarr-item {
+.cur-mt-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 0 10px; }
+.cur-mt-toolbar .cur-mt-spacer { flex: 1 1 auto; }
+.cur-mt-toolbar .btn { font-size: 11px; }
+.cur-mt-note { font-size: 12px; color: rgba(255,255,255,.55); padding: 0 0 8px; }
+.cur-mt-shell { width: 100%; min-width: 0; overflow-x: auto; overflow-y: hidden; }
+.cur-mt-table { min-width: 1100px; }
+.cur-mt-head,
+.cur-mt-row {
   display: grid;
-  grid-template-columns: 28px minmax(0, 2fr) minmax(0, 1.4fr) minmax(160px, 1.4fr) auto;
-  gap: 10px;
+  grid-template-columns: 28px minmax(220px, 1.4fr) minmax(160px, 1fr) minmax(180px, 1fr) minmax(140px, .8fr) 190px 196px;
   align-items: center;
-  padding: 6px 0 6px 4px;
-  font-size: 13px;
+  gap: 10px;
 }
-.cur-lidarr-item + .cur-lidarr-item { border-top: 1px dashed var(--outline); }
-.cur-lidarr-item__title { font-weight: 600; overflow-wrap: anywhere; }
-.cur-lidarr-item__sub { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
-.cur-lidarr-item input[type="checkbox"] { width: 18px; height: 18px; }
-.cur-lidarr-summary { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 8px; }
-.cur-lidarr-empty { color: var(--muted); padding: 18px 0; }
-.cur-lidarr-requests .cur-lidarr-item { grid-template-columns: 28px minmax(0, 1.6fr) minmax(0, 1.4fr) minmax(160px, 1.6fr) auto; }
+.cur-mt-table--requests .cur-mt-head,
+.cur-mt-table--requests .cur-mt-row {
+  grid-template-columns: 28px minmax(180px, 1.1fr) minmax(200px, 1.3fr) 96px 110px minmax(200px, 1.1fr) 196px;
+}
+.cur-mt-head { border-bottom: 1px solid rgba(255,255,255,.08); padding: 0 12px 10px; margin-bottom: 2px; }
+/* Header and body reserve the same scrollbar gutter so their columns stay aligned. */
+.cur-mt-head { overflow: hidden; scrollbar-gutter: stable; }
+.cur-mt-body {
+  max-height: min(66vh, 760px);
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255,255,255,.18) transparent;
+}
+.cur-mt-row { padding: 3px 12px; min-height: 38px; border-radius: 6px; transition: background .15s; }
+.cur-mt-row:hover { background: rgba(255,255,255,.05); }
+.cur-mt-row--failed { background: rgba(239,68,68,.06); }
+.cur-mt-row--failed:hover { background: rgba(239,68,68,.1); }
+.cur-mt-row input[type="checkbox"],
+.cur-mt-head input[type="checkbox"] { width: 16px; height: 16px; margin: 0; }
+.cur-mt-text { font-size: 12px; color: rgba(255,255,255,.72); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.cur-mt-text--strong { font-weight: 500; color: rgba(255,255,255,.9); }
+.cur-mt-sub { display: block; font-size: 11px; color: rgba(255,255,255,.45); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cur-mt-more { display: flex; justify-content: center; padding: 14px 12px 8px; }
+.cur-mt-tabs { margin-top: 0; }
 
-@media (max-width: 760px) {
-  .cur-lidarr-item,
-  .cur-lidarr-requests .cur-lidarr-item { grid-template-columns: 28px minmax(0, 1fr); }
-  .cur-lidarr-item > :nth-child(n+3) { grid-column: 2; }
-  .cur-lidarr-action { min-height: 44px; }
+[data-theme="day"] .cur-lidarr-detail,
+[data-theme="day"] .cur-mt-sub,
+[data-theme="day"] .cur-mt-note { color: rgba(11,21,30,.5); }
+[data-theme="day"] .cur-mt-head { border-bottom-color: rgba(0,0,0,.1); }
+[data-theme="day"] .cur-mt-row:hover { background: rgba(0,0,0,.04); }
+[data-theme="day"] .cur-mt-text { color: rgba(11,21,30,.72); }
+[data-theme="day"] .cur-mt-text--strong { color: rgba(11,21,30,.9); }
+
+@media (max-width: 768px) {
+  .cur-mt-toolbar .btn { min-height: 40px; }
 }

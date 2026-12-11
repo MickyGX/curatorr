@@ -207,37 +207,6 @@
           </div>
         </section>
 
-        <% if (_lidarrAutomationEligible) { %>
-        <section class="plex-module cur-discover-module cur-lidarr-requests" id="lidarrRequestsRoot" data-csrf="<%= csrfToken %>">
-          <div class="plex-topbar">
-            <h3 class="plex-title">Lidarr Requests</h3>
-            <div class="plex-topbar-actions">
-              <span class="plex-topbar-meta" id="lidarrRequestsStatus" aria-live="polite"></span>
-              <a class="btn btn-sm btn-ghost" href="/missing-tracks">Missing tracks</a>
-              <button class="btn btn-sm btn-ghost" type="button" id="lidarrRequestsReload">Refresh</button>
-            </div>
-          </div>
-          <div class="plex-panel">
-            <div class="cur-lidarr-toolbar">
-              <div class="cur-lidarr-filter" id="lidarrRequestsFilter" role="group" aria-label="Filter requests">
-                <button class="btn btn-sm btn-ghost" type="button" data-filter="all" aria-pressed="true">All open</button>
-                <button class="btn btn-sm btn-ghost" type="button" data-filter="waiting" aria-pressed="false">Waiting</button>
-                <button class="btn btn-sm btn-ghost" type="button" data-filter="searching" aria-pressed="false">Searching</button>
-                <button class="btn btn-sm btn-ghost" type="button" data-filter="failed" aria-pressed="false">Failed</button>
-              </div>
-              <span class="cur-lidarr-spacer"></span>
-              <span class="cur-lidarr-group__meta" id="lidarrRequestsSelection"></span>
-              <button class="btn btn-sm btn-ghost" type="button" id="lidarrRequestsRetry" disabled>Retry</button>
-              <button class="btn btn-sm btn-ghost" type="button" id="lidarrRequestsForce" disabled>Force search</button>
-              <button class="btn btn-sm btn-ghost" type="button" id="lidarrRequestsRemove" disabled>Remove</button>
-            </div>
-            <div class="cur-lidarr-list" id="lidarrRequestsList">
-              <div class="cur-lidarr-empty">Loading Lidarr requests…</div>
-            </div>
-          </div>
-        </section>
-        <% } %>
-
         <% if (_disc.showTrendingArtists || _disc.showTrendingTracks || _disc.showSimilarArtists) { %>
 
           <% if (_disc.showTrendingArtists) { %>
@@ -480,8 +449,6 @@
     </section>
   </div>
 
-  <script src="/lidarr-status.js?v=<%= assetVersion %>"></script>
-  <script src="/lidarr-requests.js?v=<%= assetVersion %>"></script>
   <script src="/sidebar.js?v=<%= assetVersion %>"></script>
   <script src="/user-menu.js?v=<%= assetVersion %>"></script>
   <script src="/version-badge.js?v=<%= assetVersion %>"></script>

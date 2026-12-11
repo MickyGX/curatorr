@@ -1,17 +1,18 @@
 // Lidarr request status badges and actions, shared by the Playlists page, the Missing Tracks
-// page and Discover → Lidarr Requests. The server describes each state (see
+// page and the Missing page tabs. The server describes each state (see
 // src/services/missing-tracks.js); this file only renders it and calls the action routes.
 (function () {
   'use strict';
 
+  // Uses the app's existing .cur-badge colours (as on the Tracks page).
   var TONES = {
-    not_requested: 'muted',
-    queued: 'info',
+    not_requested: 'neutral',
+    queued: 'decent',
     waiting_quota: 'warn',
-    processing: 'info',
-    failed: 'error',
-    searching: 'info',
-    artist_added: 'muted',
+    processing: 'decent',
+    failed: 'skip',
+    searching: 'decent',
+    artist_added: 'neutral',
     downloaded: 'ok',
   };
 
@@ -38,10 +39,10 @@
 
   function badge(lidarr) {
     var state = (lidarr && lidarr.state) || 'not_requested';
-    var tone = TONES[state] || 'muted';
+    var tone = TONES[state] || 'neutral';
     var label = (lidarr && lidarr.label) || 'Not requested';
     var detail = (lidarr && lidarr.detail) || '';
-    return '<span class="cur-lidarr-badge cur-lidarr-badge--' + tone + '" data-lidarr-state="' + esc(state) + '"' +
+    return '<span class="cur-badge cur-badge--' + tone + '" data-lidarr-state="' + esc(state) + '"' +
       (detail ? ' title="' + esc(detail) + '"' : '') + '>' + esc(label) + '</span>';
   }
 

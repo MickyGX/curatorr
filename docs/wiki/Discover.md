@@ -12,19 +12,7 @@ These rows replace the older documentation's separate **Added For You** view.
 
 ## Lidarr Requests
 
-**Lidarr Requests** lists every request that has not reached your library yet, including ones that failed. It appears when Lidarr automation is enabled for your account. Each request shows its status:
-
-| Status | Meaning |
-|---|---|
-| **Queued** | Waiting to be sent to Lidarr |
-| **Waiting for weekly limit** | Your role's weekly Lidarr limit is used up; the request goes ahead when it resets |
-| **Sending to Lidarr** | Being added right now |
-| **Failed** | Lidarr could not process it. The reason is shown underneath, for example when Lidarr has no artist with that name |
-| **Searching in Lidarr** | The album is monitored and Lidarr is looking for a download |
-| **Not monitored in Lidarr** | The album was unmonitored in Lidarr; **Force search** monitors it again |
-| **Artist added to Lidarr** | The artist was added but no album was picked |
-
-Filter by **Waiting**, **Searching** or **Failed**. Each request has **Retry**, **Force search** (start an album search in Lidarr now) or **Remove** where they apply, and you can select several requests to act on them together. **Remove** only removes the request from Curatorr; Lidarr is not changed.
+Open Lidarr requests, including failed ones, are listed on the **Missing** page under the **Lidarr Requests** tab. See [Playlist Imports](Playlist-Imports.md#lidarr-requests-tab).
 
 ## Trending and similar music
 
