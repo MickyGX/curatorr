@@ -10,6 +10,10 @@ Discover brings together recent acquisitions, external music discovery, manual r
 
 These rows replace the older documentation's separate **Added For You** view.
 
+## Lidarr Requests
+
+Open Lidarr requests, including failed ones, are listed on the **Requests** page in the sidebar. See [Playlist Imports](Playlist-Imports.md#lidarr-requests-page).
+
 ## Trending and similar music
 
 - **Trending Artists** and **Trending Tracks** use Last.fm's current charts.

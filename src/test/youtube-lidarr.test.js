@@ -123,7 +123,7 @@ describe('Queueing missing YouTube tracks for Lidarr', () => {
     assert.deepEqual(queued.sort(), ['ODESZA', 'Seal']);
     assert.equal(res.body.skippedNoArtist, 1);
     assert.match(res.body.message, /1 track was skipped/);
-    assert.match(res.body.message, /Recently Requested/);
+    assert.match(res.body.message, /Lidarr Requests/);
     assert.equal(processed, 1, 'new requests are handed to Lidarr straight away');
     const rows = listImportedPlaylistUnmatched(db, userId, playlistKey);
     assert.deepEqual(rows.filter((row) => row.selected).map((row) => row.title), ['Untitled']);

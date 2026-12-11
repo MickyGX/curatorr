@@ -9478,3 +9478,67 @@ html[data-square-corners="1"] .blend-compat-score-wrap {
   outline: 2px solid rgba(var(--brand-rgb), .8);
   outline-offset: 2px;
 }
+
+/* ── Lidarr status and the Missing page tables ─────────────────────────────── */
+/* Badges use .cur-badge. Tables follow the Tracks and History tables. */
+.cur-lidarr-detail { display: block; margin-top: 2px; font-size: 11px; color: rgba(255,255,255,.45); overflow-wrap: anywhere; }
+.cur-lidarr-status-cell { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; }
+.cur-lidarr-actions { display: inline-flex; flex-wrap: nowrap; gap: 6px; }
+.cur-mt-row .cur-tr-col-actions { display: flex; justify-content: flex-end; flex-wrap: nowrap; gap: 6px; min-width: 0; }
+.cur-mt-row .cur-tr-col-actions .btn { min-width: 0; font-size: 10px; padding: 4px 8px; white-space: nowrap; }
+.cur-mt-head .cur-tr-head-label { text-align: right; }
+.imported-missing-row__lidarr { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 4px; }
+.imported-missing-row__lidarr .cur-lidarr-detail { flex-basis: 100%; margin-top: 0; }
+.imported-missing-row__lidarr .btn { font-size: 10px; padding: 3px 8px; }
+
+.cur-mt-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 0 10px; }
+.cur-mt-toolbar .cur-mt-spacer { flex: 1 1 auto; }
+.cur-mt-toolbar .btn { font-size: 11px; }
+.cur-mt-note { font-size: 12px; color: rgba(255,255,255,.55); padding: 0 0 8px; }
+.cur-mt-shell { width: 100%; min-width: 0; overflow-x: auto; overflow-y: hidden; }
+.cur-mt-table { min-width: 940px; }
+.cur-mt-head,
+.cur-mt-row {
+  display: grid;
+  grid-template-columns: 24px minmax(170px, 1.5fr) minmax(110px, 1fr) minmax(130px, 1.1fr) minmax(100px, .8fr) 160px 168px;
+  align-items: center;
+  gap: 10px;
+}
+.cur-mt-table--requests .cur-mt-head,
+.cur-mt-table--requests .cur-mt-row {
+  grid-template-columns: 24px minmax(150px, 1fr) minmax(170px, 1.4fr) 84px 100px minmax(180px, 1.2fr) 168px;
+}
+.cur-mt-head { border-bottom: 1px solid rgba(255,255,255,.08); padding: 0 12px 10px; margin-bottom: 2px; }
+/* Header and body reserve the same scrollbar gutter so their columns stay aligned. */
+.cur-mt-head { overflow: hidden; scrollbar-gutter: stable; }
+.cur-mt-body {
+  max-height: min(66vh, 760px);
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255,255,255,.18) transparent;
+}
+.cur-mt-row { padding: 3px 12px; min-height: 38px; border-radius: 6px; transition: background .15s; }
+.cur-mt-row:hover { background: rgba(255,255,255,.05); }
+.cur-mt-row--failed { background: rgba(239,68,68,.06); }
+.cur-mt-row--failed:hover { background: rgba(239,68,68,.1); }
+.cur-mt-row input[type="checkbox"],
+.cur-mt-head input[type="checkbox"] { width: 16px; height: 16px; margin: 0; }
+.cur-mt-text { font-size: 12px; color: rgba(255,255,255,.72); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.cur-mt-text--strong { font-weight: 500; color: rgba(255,255,255,.9); }
+.cur-mt-sub { display: block; font-size: 11px; color: rgba(255,255,255,.45); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cur-mt-more { display: flex; justify-content: center; padding: 14px 12px 8px; }
+.cur-mt-more[hidden] { display: none; }
+
+[data-theme="day"] .cur-lidarr-detail,
+[data-theme="day"] .cur-mt-sub,
+[data-theme="day"] .cur-mt-note { color: rgba(11,21,30,.5); }
+[data-theme="day"] .cur-mt-head { border-bottom-color: rgba(0,0,0,.1); }
+[data-theme="day"] .cur-mt-row:hover { background: rgba(0,0,0,.04); }
+[data-theme="day"] .cur-mt-text { color: rgba(11,21,30,.72); }
+[data-theme="day"] .cur-mt-text--strong { color: rgba(11,21,30,.9); }
+
+@media (max-width: 768px) {
+  .cur-mt-toolbar .btn { min-height: 40px; }
+}
