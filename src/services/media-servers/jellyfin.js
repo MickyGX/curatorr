@@ -7,6 +7,8 @@
 // Moods: Jellyfin has no native mood field. moods is always [] for now.
 // Tags (item.Tags) could be mapped to moods in a future enhancement.
 
+import { mediaBrowserAuthHeaders, mediaBrowserClientHeaders } from './mediabrowser-auth.js';
+
 const PAGE_SIZE = 1000;
 
 function buildUrl(baseUrl, path) {
@@ -18,10 +20,7 @@ function buildUrl(baseUrl, path) {
 }
 
 function authHeaders(apiKey) {
-  return {
-    'X-Emby-Token': String(apiKey || ''),
-    Accept: 'application/json',
-  };
+  return mediaBrowserAuthHeaders(apiKey, { Accept: 'application/json' });
 }
 
 function extractMusicbrainzUuid(value) {
@@ -70,12 +69,8 @@ export async function authenticate(url, username, password) {
   const u = buildUrl(url, 'Users/AuthenticateByName');
   const res = await fetch(u.toString(), {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Accept: 'application/json',
-      // Jellyfin requires a minimal authorization header to call this endpoint
-      'X-Emby-Authorization': 'MediaBrowser Client="Curatorr", Device="Server", DeviceId="curatorr-setup", Version="1.0"',
-    },
+    // Signing in still has to identify the client, in the header Jellyfin and Emby read.
+    headers: mediaBrowserClientHeaders({ 'Content-Type': 'application/json', Accept: 'application/json' }),
     body: JSON.stringify({ Username: username, Pw: password }),
   });
   if (!res.ok) throw new Error(`Jellyfin authentication failed (HTTP ${res.status})`);

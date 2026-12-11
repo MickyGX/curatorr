@@ -36,6 +36,7 @@ import {
   getStoredPlaylistArtworkInfo,
   savePlaylistArtworkBuffer,
 } from './playlist-artwork.js';
+import { mediaBrowserAuthHeaders } from './media-servers/mediabrowser-auth.js';
 
 const execFileAsync = (file, args, options = {}) => new Promise((resolve, reject) => {
   execFile(file, args, {
@@ -3461,7 +3462,7 @@ export function createPlaylistService(ctx) {
       playlistUrl.searchParams.set('StartIndex', String(offset));
       playlistUrl.searchParams.set('Limit', String(pageSize));
       const response = await fetch(playlistUrl.toString(), {
-        headers: { 'X-Emby-Token': apiKey, Accept: 'application/json' },
+        headers: mediaBrowserAuthHeaders(apiKey, { Accept: 'application/json' }),
       });
       if (!response.ok) break;
       const json = await response.json();
@@ -3516,7 +3517,7 @@ export function createPlaylistService(ctx) {
       if (remoteUserId) deleteUrl.searchParams.set('UserId', remoteUserId);
       await fetch(deleteUrl.toString(), {
         method: 'DELETE',
-        headers: { 'X-Emby-Token': apiKey, Accept: 'application/json' },
+        headers: mediaBrowserAuthHeaders(apiKey, { Accept: 'application/json' }),
       }).catch(() => {});
       return;
     }

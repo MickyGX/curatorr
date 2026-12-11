@@ -63,6 +63,8 @@ In `Settings -> Jellyfin`:
 
 Jellyfin does not use Tautulli inside Curatorr.
 
+Curatorr sends the `Authorization: MediaBrowser …` header, so it works when legacy authorization is turned off in Jellyfin (`EnableLegacyAuthorization` set to `false` in `system.xml`, the default in newer releases). Before v0.1.117, Curatorr needed legacy authorization turned on: with it off, user lists, Jellyfin sign-in and listening history all failed.
+
 ## Emby
 
 Emby is supported as a primary Curatorr media server.

@@ -105,6 +105,7 @@ import {
   createPlaylistWatchFolderService,
   normalizePlaylistWatchConfig,
 } from '../services/playlist-watch-folder.js';
+import { mediaBrowserAuthHeaders } from '../services/media-servers/mediabrowser-auth.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const DISCOVERY_ART_CACHE_TTL_MS = 6 * 60 * 60 * 1000;
@@ -4860,7 +4861,7 @@ export function registerApiMusic(app, ctx) {
           jellyfinUserId = cachedUser.id;
         } else {
           const usersRes = await fetch(new URL('/Users', msUrl).toString(), {
-            headers: { 'X-Emby-Token': apiKey, Accept: 'application/json' },
+            headers: mediaBrowserAuthHeaders(apiKey, { Accept: 'application/json' }),
             signal: AbortSignal.timeout(8000),
           });
           const usersList = usersRes.ok ? ((await usersRes.json()) || []) : [];
@@ -4878,7 +4879,7 @@ export function registerApiMusic(app, ctx) {
         itemsUrl.searchParams.set('Limit', String(limit));
 
         const r = await fetch(itemsUrl.toString(), {
-          headers: { 'X-Emby-Token': apiKey, Accept: 'application/json' },
+          headers: mediaBrowserAuthHeaders(apiKey, { Accept: 'application/json' }),
           signal: AbortSignal.timeout(15000),
         });
         if (!r.ok) return res.status(502).json({ error: `${msType} returned ${r.status}` });
@@ -6652,7 +6653,7 @@ export function registerApiMusic(app, ctx) {
       try {
         const imgUrl = new URL(`/Items/${encodeURIComponent(key)}/Images/Primary`, url);
         imgUrl.searchParams.set('maxWidth', '600');
-        const ir = await fetch(imgUrl.toString(), { headers: { 'X-Emby-Token': apiKey }, signal: AbortSignal.timeout(8000) });
+        const ir = await fetch(imgUrl.toString(), { headers: mediaBrowserAuthHeaders(apiKey), signal: AbortSignal.timeout(8000) });
         if (!ir.ok) return res.status(404).end();
         const buf = await ir.arrayBuffer();
         res.set('Content-Type', ir.headers.get('Content-Type') || 'image/jpeg');
@@ -6708,7 +6709,7 @@ export function registerApiMusic(app, ctx) {
           searchUrl.searchParams.set('SearchTerm', artistName);
           searchUrl.searchParams.set('Recursive', 'true');
           searchUrl.searchParams.set('Limit', '5');
-          const searchRes = await fetch(searchUrl.toString(), { headers: { 'X-Emby-Token': apiKey }, signal: AbortSignal.timeout(8000) });
+          const searchRes = await fetch(searchUrl.toString(), { headers: mediaBrowserAuthHeaders(apiKey), signal: AbortSignal.timeout(8000) });
           if (searchRes.ok) {
             const searchJson = await searchRes.json();
             const artists = Array.isArray(searchJson?.Items) ? searchJson.Items : [];
@@ -6716,7 +6717,7 @@ export function registerApiMusic(app, ctx) {
             if (match?.Id) {
               const imgUrl = new URL(`/Items/${encodeURIComponent(match.Id)}/Images/Primary`, msUrl);
               imgUrl.searchParams.set('maxWidth', '600');
-              const ir = await fetch(imgUrl.toString(), { headers: { 'X-Emby-Token': apiKey }, signal: AbortSignal.timeout(8000) });
+              const ir = await fetch(imgUrl.toString(), { headers: mediaBrowserAuthHeaders(apiKey), signal: AbortSignal.timeout(8000) });
               if (ir.ok) {
                 const buf = await ir.arrayBuffer();
                 return sendThumbImage(res, cacheKey, ir.headers.get('Content-Type') || 'image/jpeg', Buffer.from(buf));
@@ -6728,7 +6729,7 @@ export function registerApiMusic(app, ctx) {
           if (trackRow?.rating_key) {
             const imgUrl = new URL(`/Items/${encodeURIComponent(trackRow.rating_key)}/Images/Primary`, msUrl);
             imgUrl.searchParams.set('maxWidth', '600');
-            const ir = await fetch(imgUrl.toString(), { headers: { 'X-Emby-Token': apiKey }, signal: AbortSignal.timeout(8000) });
+            const ir = await fetch(imgUrl.toString(), { headers: mediaBrowserAuthHeaders(apiKey), signal: AbortSignal.timeout(8000) });
             if (ir.ok) {
               const buf = await ir.arrayBuffer();
               return sendThumbImage(res, cacheKey, ir.headers.get('Content-Type') || 'image/jpeg', Buffer.from(buf));
@@ -6959,7 +6960,7 @@ export function registerApiMusic(app, ctx) {
           if (trackRow?.rating_key) {
             const imgUrl = new URL(`/Items/${encodeURIComponent(trackRow.rating_key)}/Images/Primary`, msUrl);
             imgUrl.searchParams.set('maxWidth', '600');
-            const ir = await fetch(imgUrl.toString(), { headers: { 'X-Emby-Token': apiKey }, signal: AbortSignal.timeout(8000) });
+            const ir = await fetch(imgUrl.toString(), { headers: mediaBrowserAuthHeaders(apiKey), signal: AbortSignal.timeout(8000) });
             if (ir.ok) {
               const buf = await ir.arrayBuffer();
               return sendThumbImage(res, cacheKey, ir.headers.get('Content-Type') || 'image/jpeg', Buffer.from(buf));
