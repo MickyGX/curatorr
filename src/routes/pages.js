@@ -39,6 +39,7 @@ import { resolveLibraryAlbumMatch } from '../services/album-reconciliation.js';
 import { IMPORTED_PLAYLIST_SOURCE_TYPES, isImportedPlaylistSourceType } from '../services/import-matching.js';
 import * as jellyfinAdapter from '../services/media-servers/jellyfin.js';
 import * as embyAdapter from '../services/media-servers/emby.js';
+import { mediaBrowserAuthHeaders } from '../services/media-servers/mediabrowser-auth.js';
 
 // Returns the DB filter key for a user:
 // - local admin accounts can inspect global activity
@@ -1142,7 +1143,7 @@ async function attachPlaylistArtwork(cards, config, fetchPlexPlaylistsForToken, 
         batchUrl.searchParams.set('Ids', playlistIds.join(','));
         batchUrl.searchParams.set('Fields', 'ImageTags');
         const batchRes = await fetch(batchUrl.toString(), {
-          headers: { 'X-Emby-Token': msApiKey },
+          headers: mediaBrowserAuthHeaders(msApiKey),
           signal: AbortSignal.timeout(6000),
         });
         if (batchRes.ok) {

@@ -1,5 +1,7 @@
 // Plex API proxy routes — library browsing, playlist management, user list
 
+import { mediaBrowserAuthHeaders } from '../services/media-servers/mediabrowser-auth.js';
+
 const ART_CACHE_TTL_MS = 60 * 60 * 1000; // 1 hour
 const ART_CACHE_MAX = 500;               // ~500 album/artist thumbnails at most
 const artCache = new Map();              // path → { ct, buf, expiresAt }
@@ -177,7 +179,7 @@ export function registerApiPlex(app, ctx) {
         imgUrl.searchParams.set('maxWidth', '600');
         if (tag) imgUrl.searchParams.set('tag', tag);
         const upstream = await fetch(imgUrl.toString(), {
-          headers: { 'X-Emby-Token': apiKey },
+          headers: mediaBrowserAuthHeaders(apiKey),
           signal: AbortSignal.timeout(8000),
         });
         if (!upstream.ok) return res.status(404).end();
@@ -303,7 +305,7 @@ export function registerApiPlex(app, ctx) {
       const base = String(url).replace(/\/+$/, '');
       const artUrl = `${base}/Items/${encodeURIComponent(itemId)}/Images/Primary`;
       const upstream = await fetch(artUrl, {
-        headers: { 'X-Emby-Token': apiKey, Accept: 'image/*,*/*' },
+        headers: mediaBrowserAuthHeaders(apiKey, { Accept: 'image/*,*/*' }),
         signal: AbortSignal.timeout(8000),
       });
       if (!upstream.ok) return res.status(upstream.status).end();
