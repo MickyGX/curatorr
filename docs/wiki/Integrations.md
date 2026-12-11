@@ -375,8 +375,10 @@ Sidecar mode should normally use:
 Curatorr also ships with an export helper so external analyzers can work from Curatorr's library data:
 
 ```bash
-npm run features:export-template
+node scripts/export-track-feature-template.mjs
 ```
+
+In Docker, run it inside the container with `docker exec -w /app curatorr node scripts/export-track-feature-template.mjs`.
 
 Important behavior:
 

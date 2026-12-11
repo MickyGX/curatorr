@@ -17,7 +17,12 @@ ENV NODE_ENV=production \
 RUN apk add --no-cache python3 make g++ su-exec wget tzdata
 
 COPY package.json package-lock.json ./
-RUN npm ci --omit=dev
+# npm is only needed to install dependencies. Removing it afterwards keeps its
+# bundled packages (tar, glob, minimatch), and their CVEs, out of the image.
+RUN npm ci --omit=dev \
+  && npm cache clean --force \
+  && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+    /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
 
 COPY . .
 RUN mkdir -p /app/data /app/config /app/public/icons/custom && chown -R node:node /app
@@ -28,4 +33,4 @@ RUN chmod +x /usr/local/bin/docker-entrypoint.sh
 EXPOSE 7676
 
 ENTRYPOINT ["docker-entrypoint.sh"]
-CMD ["npm", "start"]
+CMD ["node", "src/index.js"]
