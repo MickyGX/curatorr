@@ -1317,6 +1317,7 @@
     </div>
   </div>
 
+  <script src="/lidarr-status.js?v=<%= assetVersion %>"></script>
   <script src="/sidebar.js?v=<%= assetVersion %>"></script>
   <script src="/user-menu.js?v=<%= assetVersion %>"></script>
   <script src="/version-badge.js?v=<%= assetVersion %>"></script>
@@ -1974,6 +1975,8 @@
             '<div class="imported-missing-inline__meta">' + missingCount.toLocaleString() + ' missing</div>' +
           '</div>' +
           '<div class="imported-missing-inline__actions">' +
+            '<a class="btn btn-sm btn-ghost" href="/missing-tracks" title="Missing tracks from all your imported playlists">All missing tracks</a>' +
+            '<button class="btn btn-sm btn-ghost" type="button" onclick="rematchImportedMissing(this)" title="Look for these tracks in your library again">Rematch now</button>' +
             '<button class="btn btn-sm btn-ghost" type="button" onclick="setAllImportedMissingSelected(true)">Select all</button>' +
             '<button class="btn btn-sm btn-ghost" type="button" onclick="setAllImportedMissingSelected(false)">Clear</button>' +
             (lidarrEnabled ? '<button class="btn btn-sm btn-ghost" type="button" onclick="queueImportedMissingForLidarrReview()" ' + (selectedCount <= 0 ? 'disabled' : '') + '>' + escHtml(reviewButtonLabel) + '</button>' : '') +
@@ -3712,9 +3715,18 @@
         ? escHtml(albumTitle)
         : '<span class="cur-pl-cell-empty">—</span>';
 
+      var lidarrHtml = '';
+      if (row.lidarr && LIDARR_CONFIGURED && window.CuratorrLidarr) {
+        lidarrHtml = '<span class="imported-missing-row__lidarr">' +
+          window.CuratorrLidarr.badge(row.lidarr) +
+          window.CuratorrLidarr.actionButtons(row.lidarr, { disabled: !LIDARR_AUTOMATION_ELIGIBLE }) +
+          window.CuratorrLidarr.detailLine(row.lidarr) +
+        '</span>';
+      }
+
       return '<div class="cur-pl-row imported-missing-row">' +
         '<span class="cur-pl-col-num">' + displayIndex + '</span>' +
-        '<span class="cur-pl-col-track"><span class="cur-pl-track-name"><span class="cur-track-titletext">' + escHtml(title) + '</span></span></span>' +
+        '<span class="cur-pl-col-track"><span class="cur-pl-track-name"><span class="cur-track-titletext">' + escHtml(title) + '</span></span>' + lidarrHtml + '</span>' +
         '<span class="cur-pl-col-album">' + albumHtml + '</span>' +
         '<span class="cur-pl-col-artist">' + escHtml(artistText) + '</span>' +
         '<span class="cur-pl-col-dur">' + fmtDuration(Number(row.durationMs || 0)) + '</span>' +
@@ -3749,6 +3761,57 @@
         });
     }
 
+    // Selection and queue responses carry plain rows; keep each row's Lidarr status until the
+    // next status load replaces it.
+    function mergeImportedMissingStatus(rows) {
+      var previous = new Map((_importedMissingState.rows || []).map(function(row) { return [Number(row.id || 0), row]; }));
+      return (Array.isArray(rows) ? rows : []).map(function(row) {
+        var old = previous.get(Number(row.id || 0));
+        return old && old.lidarr && !row.lidarr ? Object.assign({}, row, { lidarr: old.lidarr, lidarrArtist: old.lidarrArtist }) : row;
+      });
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+      var list = document.getElementById('trackList');
+      if (list && window.CuratorrLidarr) {
+        window.CuratorrLidarr.bindActions(list, CSRF, function() { reloadImportedMissingStatus(); });
+      }
+    });
+
+    function reloadImportedMissingStatus() {
+      var playlistKey = _currentPlexKey;
+      if (!playlistKey) return;
+      fetch('/api/music/playlists/imported-unmatched?playlistKey=' + encodeURIComponent(playlistKey))
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+          if (!data.ok || _currentPlexKey !== playlistKey) return;
+          _importedMissingState.rows = Array.isArray(data.rows) ? data.rows : [];
+          _importedMissingState.selectedCount = Number(data.selectedCount || 0);
+          _importedMissingState.missingCount = Number(data.missingCount || 0);
+          renderFiltered();
+        })
+        .catch(function() {});
+    }
+
+    function rematchImportedMissing(button) {
+      var playlistKey = _currentPlexKey;
+      if (!playlistKey || !window.CuratorrLidarr) return;
+      if (button) button.disabled = true;
+      _importedMissingState.actionMessage = 'Looking for the missing tracks in your library…';
+      renderFiltered();
+      window.CuratorrLidarr.postJson('/api/music/missing-tracks/rematch', { playlistKeys: [playlistKey] }, CSRF)
+        .then(function(data) {
+          if (_currentPlexKey !== playlistKey) return;
+          _importedMissingState.actionMessage = String(data.message || '').trim();
+          if (Number(data.restored || 0) > 0) reloadTracks();
+          reloadImportedMissingStatus();
+        })
+        .catch(function(err) {
+          _importedMissingState.actionMessage = 'Could not rematch: ' + err.message;
+          renderFiltered();
+        });
+    }
+
     function syncImportedMissingSelection(payload) {
       if (!_currentPlexKey) return;
       fetch('/api/music/playlists/imported-unmatched/selection', {
@@ -3760,7 +3823,7 @@
         .then(function(data) {
           if (!data.ok) throw new Error(data.error || 'Failed to update selection.');
           if (_currentPlexKey !== String(data.playlistKey || '')) return;
-          _importedMissingState.rows = Array.isArray(data.rows) ? data.rows : [];
+          _importedMissingState.rows = mergeImportedMissingStatus(data.rows);
           _importedMissingState.selectedCount = Number(data.selectedCount || 0);
           _importedMissingState.missingCount = Number(data.missingCount || 0);
           _importedMissingState.actionMessage = '';
@@ -3823,11 +3886,12 @@
         .then(function(r) { return r.json(); })
         .then(function(data) {
           if (!data.ok) throw new Error(data.error || 'Failed to add selected artists to the Lidarr queue.');
-          _importedMissingState.rows = Array.isArray(data.rows) ? data.rows : [];
+          _importedMissingState.rows = mergeImportedMissingStatus(data.rows);
           _importedMissingState.selectedCount = Number(data.selectedCount || 0);
           _importedMissingState.missingCount = Number(data.missingCount || 0);
           _importedMissingState.actionMessage = String(data.message || '').trim();
           renderFiltered();
+          reloadImportedMissingStatus();
         })
         .catch(function(err) {
           _importedMissingState.actionMessage = 'Could not add selected artists to the Lidarr queue: ' + err.message;

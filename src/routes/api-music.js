@@ -89,6 +89,13 @@ import { buildSpotifyTrackLookups, isImportedPlaylistSourceType, normalizeImport
 import { promoteCompletedRequestsFromLidarr, resolveLibraryAlbumMatch } from '../services/album-reconciliation.js';
 import { isTidalMixId } from '../services/tidal.js';
 import { cleanYouTubeChannelName, resolveYouTubeTrackIdentity } from '../services/youtube.js';
+import {
+  attachMissingTrackStatus,
+  buildLidarrRequestIndex,
+  describeLidarrRequestState,
+  findRequestForMissingTrack,
+  summarizeMissingTrackStates,
+} from '../services/missing-tracks.js';
 import { applyFeaturePresetFilters, applyTrackFiltersWithReport, isCombinedPersonalPlaylistKey, normalizeCombinedPlaylistRules, previewCombinedPlaylist } from '../services/playlists.js';
 import {
   buildM3uPathLookups,
@@ -3542,20 +3549,25 @@ export function registerApiMusic(app, ctx) {
 
   app.get('/api/music/lidarr/requests', requireUser, async (req, res) => {
     const userPlexId = resolveQueryUserId(req);
+    // Playlist imports file requests under the canonical user id, Discover under the
+    // play-history id; show both.
+    const userIds = [...new Set([userPlexId, resolveCanonicalUserId(req)].filter(Boolean))];
+    const seen = new Set();
+    const requests = userIds
+      .flatMap((id) => listLidarrRequests(db, id, { statuses: ['queued', 'processing', 'completed', 'failed'], limit: 250 }))
+      .filter((request) => (seen.has(request.id) ? false : seen.add(request.id)));
     const buckets = splitDiscoverRequestBuckets(
       await promoteCompletedRequestsFromLidarr(
-        enrichDiscoverRequests(
-          db,
-          userPlexId,
-          listLidarrRequests(db, userPlexId, { statuses: ['queued', 'processing', 'completed', 'failed'], limit: 250 }),
-        ),
+        enrichDiscoverRequests(db, userPlexId, requests),
         lidarrService,
       ),
     );
+    const withState = (request) => ({ ...request, lidarr: describeLidarrRequestState(request) });
     return res.json({
       ok: true,
-      queued: buckets.queue,
-      history: buckets.history,
+      lidarrEnabled: canUseLidarrActions(req),
+      queued: buckets.queue.map(withState),
+      history: buckets.history.map(withState),
     });
   });
 
@@ -3638,18 +3650,22 @@ export function registerApiMusic(app, ctx) {
     return res.json({ ok: true, request: removed });
   });
 
-  app.post('/api/music/lidarr/requests/:id/retry', requireUser, async (req, res) => {
-    const userPlexId = resolveQueryUserId(req);
-    if (!canUserAccessLidarrAutomation(loadConfig(), req.session?.user)) {
-      return res.status(403).json({ error: 'Lidarr automation is not enabled for this account.' });
+  // ── Lidarr request actions, shared by the single and bulk routes ─────────────
+
+  // A request can be filed under the canonical user id (playlist imports) or the play-history
+  // id (Discover); look under both.
+  function getLidarrRequestForUser(req, requestId) {
+    const ids = [...new Set([resolveQueryUserId(req), resolveCanonicalUserId(req)].filter(Boolean))];
+    for (const id of ids) {
+      const found = getLidarrRequest(db, requestId, id);
+      if (found) return found;
     }
-    if (!lidarrService?.isConfigured()) {
-      return res.status(400).json({ error: 'Lidarr is not configured.' });
-    }
-    const existing = getLidarrRequest(db, req.params.id, userPlexId);
-    if (!existing) return res.status(404).json({ error: 'Request not found.' });
+    return null;
+  }
+
+  function retryLidarrRequestRecord(existing) {
     if (!['failed', 'completed'].includes(String(existing.status || '').trim().toLowerCase())) {
-      return res.status(400).json({ error: 'Only failed or completed requests can be retried.' });
+      return { ok: false, status: 400, error: 'Only failed or completed requests can be retried.' };
     }
     updateLidarrRequest(db, existing.id, {
       status: 'queued',
@@ -3659,76 +3675,60 @@ export function registerApiMusic(app, ctx) {
         ...(existing.detail || {}),
         retried: true,
         retriedAt: Date.now(),
+        lastError: '',
+        lastErrorCode: '',
       },
     }, existing.userPlexId);
-    lidarrService.processQueuedRequests({ userPlexId: existing.userPlexId, limit: 1 }).catch(() => {});
-    return res.json({ ok: true, request: getLidarrRequest(db, existing.id, existing.userPlexId) });
-  });
+    return { ok: true, request: getLidarrRequest(db, existing.id, existing.userPlexId) };
+  }
 
-  app.post('/api/music/lidarr/requests/:id/force-search', requireUser, async (req, res) => {
-    const userPlexId = resolveQueryUserId(req);
-    if (!canUserAccessLidarrAutomation(loadConfig(), req.session?.user)) {
-      return res.status(403).json({ error: 'Lidarr automation is not enabled for this account.' });
-    }
-    if (!lidarrService?.isConfigured()) {
-      return res.status(400).json({ error: 'Lidarr is not configured.' });
-    }
-    const existing = getLidarrRequest(db, req.params.id, userPlexId);
-    if (!existing) return res.status(404).json({ error: 'Request not found.' });
+  async function forceSearchLidarrRequestRecord(existing) {
     const albumId = Number(existing.lidarrAlbumId || existing.detail?.albumId || 0) || 0;
-    if (!albumId) return res.status(400).json({ error: 'This request does not have a Lidarr album id yet.' });
-
-    try {
-      const album = await lidarrService.getAlbum(albumId, { timeoutMs: 12000 });
-      if (!album) return res.status(404).json({ error: 'Album not found in Lidarr.' });
-      if (!album.monitored) {
-        await lidarrService.setAlbumMonitoredAndVerify(albumId, true);
-      }
-      const command = await lidarrService.triggerAlbumSearch([albumId]);
-      const now = Date.now();
-      const updated = updateLidarrRequest(db, existing.id, {
-        status: 'completed',
-        processedAt: existing.processedAt || now,
-        updatedAt: now,
-        detail: {
-          ...(existing.detail || {}),
-          forcedManualSearch: true,
-          forcedManualSearchAt: now,
-          forcedSearchCommandId: Number(command?.id || 0) || null,
-          searchCommandId: Number(command?.id || existing.detail?.searchCommandId || 0) || null,
-          lastManualSearchStatus: 'queued',
-          monitoredConfirmed: true,
-          monitoredConfirmedAt: now,
-          lastError: '',
-          lastErrorCode: '',
-        },
-      }, existing.userPlexId);
-
-      const existingProgress = getLidarrArtistProgress(db, existing.userPlexId, existing.artistName);
-      saveLidarrArtistProgress(db, existing.userPlexId, {
-        artistName: existing.artistName,
-        lidarrArtistId: existingProgress?.lidarrArtistId ?? existing.lidarrArtistId ?? null,
-        currentStage: 'search_queued',
-        albumsAddedCount: Number(existingProgress?.albumsAddedCount || 0),
-        highestObservedRank: Number(existingProgress?.highestObservedRank || 0),
-        lastAlbumAddedAt: existingProgress?.lastAlbumAddedAt ?? null,
-        nextReviewAt: now + DAY_MS,
-        lastManualSearchAt: now,
-        lastManualSearchStatus: 'queued',
-        updatedAt: now,
-      });
-
-      const responseRequest = enrichDiscoverRequests(db, existing.userPlexId, [updated])[0] || updated;
-      return res.json({ ok: true, request: responseRequest, command });
-    } catch (err) {
-      return res.status(500).json({ error: safeMessage(err) });
+    if (!albumId) return { ok: false, status: 400, error: 'This request does not have a Lidarr album yet.' };
+    const album = await lidarrService.getAlbum(albumId, { timeoutMs: 12000 });
+    if (!album) return { ok: false, status: 404, error: 'Album not found in Lidarr.' };
+    if (!album.monitored) {
+      await lidarrService.setAlbumMonitoredAndVerify(albumId, true);
     }
-  });
+    const command = await lidarrService.triggerAlbumSearch([albumId]);
+    const now = Date.now();
+    const updated = updateLidarrRequest(db, existing.id, {
+      status: 'completed',
+      processedAt: existing.processedAt || now,
+      updatedAt: now,
+      detail: {
+        ...(existing.detail || {}),
+        forcedManualSearch: true,
+        forcedManualSearchAt: now,
+        forcedSearchCommandId: Number(command?.id || 0) || null,
+        searchCommandId: Number(command?.id || existing.detail?.searchCommandId || 0) || null,
+        lastManualSearchStatus: 'queued',
+        monitoredConfirmed: true,
+        monitoredConfirmedAt: now,
+        lastError: '',
+        lastErrorCode: '',
+      },
+    }, existing.userPlexId);
 
-  app.post('/api/music/lidarr/requests/:id/delete', requireUser, (req, res) => {
-    const userPlexId = resolveQueryUserId(req);
-    const existing = getLidarrRequest(db, req.params.id, userPlexId);
-    if (!existing) return res.status(404).json({ error: 'Request not found.' });
+    const existingProgress = getLidarrArtistProgress(db, existing.userPlexId, existing.artistName);
+    saveLidarrArtistProgress(db, existing.userPlexId, {
+      artistName: existing.artistName,
+      lidarrArtistId: existingProgress?.lidarrArtistId ?? existing.lidarrArtistId ?? null,
+      currentStage: 'search_queued',
+      albumsAddedCount: Number(existingProgress?.albumsAddedCount || 0),
+      highestObservedRank: Number(existingProgress?.highestObservedRank || 0),
+      lastAlbumAddedAt: existingProgress?.lastAlbumAddedAt ?? null,
+      nextReviewAt: now + DAY_MS,
+      lastManualSearchAt: now,
+      lastManualSearchStatus: 'queued',
+      updatedAt: now,
+    });
+
+    const responseRequest = enrichDiscoverRequests(db, existing.userPlexId, [updated])[0] || updated;
+    return { ok: true, request: responseRequest, command };
+  }
+
+  function deleteLidarrRequestRecord(existing) {
     const removed = updateLidarrRequest(db, existing.id, {
       status: 'removed',
       processedAt: Date.now(),
@@ -3753,7 +3753,94 @@ export function registerApiMusic(app, ctx) {
         },
       });
     }
-    return res.json({ ok: true, request: removed });
+    return { ok: true, request: removed };
+  }
+
+  function lidarrActionGate(req, res) {
+    if (!canUserAccessLidarrAutomation(loadConfig(), req.session?.user)) {
+      res.status(403).json({ error: 'Lidarr automation is not enabled for this account.' });
+      return false;
+    }
+    if (!lidarrService?.isConfigured()) {
+      res.status(400).json({ error: 'Lidarr is not configured.' });
+      return false;
+    }
+    return true;
+  }
+
+  app.post('/api/music/lidarr/requests/:id/retry', requireUser, async (req, res) => {
+    if (!lidarrActionGate(req, res)) return;
+    const existing = getLidarrRequestForUser(req, req.params.id);
+    if (!existing) return res.status(404).json({ error: 'Request not found.' });
+    const result = retryLidarrRequestRecord(existing);
+    if (!result.ok) return res.status(result.status || 400).json({ error: result.error });
+    lidarrService.processQueuedRequests({ userPlexId: existing.userPlexId, limit: 1 }).catch(() => {});
+    return res.json({ ok: true, request: result.request });
+  });
+
+  app.post('/api/music/lidarr/requests/:id/force-search', requireUser, async (req, res) => {
+    if (!lidarrActionGate(req, res)) return;
+    const existing = getLidarrRequestForUser(req, req.params.id);
+    if (!existing) return res.status(404).json({ error: 'Request not found.' });
+    try {
+      const result = await forceSearchLidarrRequestRecord(existing);
+      if (!result.ok) return res.status(result.status || 400).json({ error: result.error });
+      return res.json({ ok: true, request: result.request, command: result.command });
+    } catch (err) {
+      return res.status(500).json({ error: safeMessage(err) });
+    }
+  });
+
+  app.post('/api/music/lidarr/requests/:id/delete', requireUser, (req, res) => {
+    const existing = getLidarrRequestForUser(req, req.params.id);
+    if (!existing) return res.status(404).json({ error: 'Request not found.' });
+    return res.json(deleteLidarrRequestRecord(existing));
+  });
+
+  // Retry, force search or remove several requests at once.
+  app.post('/api/music/lidarr/requests/bulk', requireUser, async (req, res) => {
+    const action = String(req.body?.action || '').trim();
+    if (!['retry', 'force-search', 'remove'].includes(action)) {
+      return res.status(400).json({ error: 'action must be retry, force-search or remove.' });
+    }
+    if (action !== 'remove' && !lidarrActionGate(req, res)) return;
+    const ids = [...new Set((Array.isArray(req.body?.ids) ? req.body.ids : []).map((id) => Number(id) || 0).filter(Boolean))].slice(0, 200);
+    if (!ids.length) return res.status(400).json({ error: 'No requests were given.' });
+    const results = [];
+    const retriedUsers = new Map();
+    for (const id of ids) {
+      const existing = getLidarrRequestForUser(req, id);
+      if (!existing) { results.push({ id, ok: false, error: 'Request not found.' }); continue; }
+      try {
+        let result;
+        if (action === 'retry') {
+          result = retryLidarrRequestRecord(existing);
+          if (result.ok) retriedUsers.set(existing.userPlexId, (retriedUsers.get(existing.userPlexId) || 0) + 1);
+        } else if (action === 'force-search') {
+          result = await forceSearchLidarrRequestRecord(existing);
+        } else {
+          result = deleteLidarrRequestRecord(existing);
+        }
+        results.push({ id, ok: result.ok, error: result.error || '' });
+      } catch (err) {
+        results.push({ id, ok: false, error: safeMessage(err) });
+      }
+    }
+    for (const [userPlexId, count] of retriedUsers) {
+      lidarrService?.processQueuedRequests({ userPlexId, limit: Math.min(50, count) }).catch(() => {});
+    }
+    const done = results.filter((entry) => entry.ok).length;
+    const failed = results.length - done;
+    const verb = { retry: 'Retried', 'force-search': 'Started a search for', remove: 'Removed' }[action];
+    return res.json({
+      ok: true,
+      action,
+      done,
+      failed,
+      results,
+      message: `${verb} ${done.toLocaleString()} request${done === 1 ? '' : 's'}.`
+        + (failed ? ` ${failed.toLocaleString()} could not be ${action === 'remove' ? 'removed' : 'processed'}: ${results.find((entry) => !entry.ok)?.error || 'unknown error'}` : ''),
+    });
   });
 
   app.post('/api/music/lidarr/requests/:id/select-album', requireUser, async (req, res) => {
@@ -6287,14 +6374,69 @@ export function registerApiMusic(app, ctx) {
     }
   });
 
-  app.get('/api/music/playlists/imported-unmatched', requireUser, (req, res) => {
+  // ── Missing tracks and their Lidarr status ────────────────────────────────
+
+  const MISSING_TRACK_LIDARR_CHECK_LIMIT = 150;
+
+  function canUseLidarrActions(req) {
+    return Boolean(canUserAccessLidarrAutomation(loadConfig(), req.session?.user) && lidarrService?.isConfigured?.());
+  }
+
+  // entries: [{ row, playlist }]. Returns the rows with playlist fields, `lidarrArtist` and
+  // `lidarr` (state, label, detail, request id and which actions apply).
+  async function withMissingTrackStatus(userPlexId, entries, { checkLidarr = true } = {}) {
+    const rows = (Array.isArray(entries) ? entries : []).map(({ row, playlist }) => ({
+      ...row,
+      playlistKey: String(playlist?.playlistKey || '').trim(),
+      playlistTitle: String(playlist?.playlistTitle || playlist?.playlistKey || '').trim(),
+      sourceType: String(playlist?.sourceType || '').trim(),
+      lidarrArtist: resolveUnmatchedLidarrArtist(row, playlist),
+    }));
+    const requests = listLidarrRequests(db, userPlexId, { statuses: ['queued', 'processing', 'completed', 'failed'], limit: 2000 });
+    let index = buildLidarrRequestIndex(requests);
+    const matched = new Map();
+    for (const row of rows) {
+      const request = findRequestForMissingTrack(index, row.lidarrArtist, row.albumTitle);
+      if (request) matched.set(request.id, request);
+    }
+    if (matched.size) {
+      // Only the requests these tracks point at are checked against the library and Lidarr.
+      let enriched = enrichDiscoverRequests(db, userPlexId, [...matched.values()]);
+      if (checkLidarr && lidarrService?.isConfigured?.()) {
+        const toCheck = enriched
+          .filter((request) => request.status === 'completed' && !request.inLibrary)
+          .sort((a, b) => Number(b.updatedAt || 0) - Number(a.updatedAt || 0))
+          .slice(0, MISSING_TRACK_LIDARR_CHECK_LIMIT);
+        const checked = new Map((await promoteCompletedRequestsFromLidarr(toCheck, lidarrService)).map((request) => [request.id, request]));
+        enriched = enriched.map((request) => checked.get(request.id) || request);
+      }
+      const byId = new Map(enriched.map((request) => [request.id, request]));
+      index = buildLidarrRequestIndex(requests.map((request) => byId.get(request.id) || request));
+    }
+    return attachMissingTrackStatus(rows, { index, resolveArtist: (row) => row.lidarrArtist });
+  }
+
+  function listPlaylistsWithMissingTracks(userPlexId) {
+    return listUserGeneratedPlaylists(db, userPlexId, { activeOnly: false })
+      .filter((playlist) => String(playlist?.playlistType || '') === 'custom')
+      .map((playlist) => ({ playlist, rows: listImportedPlaylistUnmatched(db, userPlexId, playlist.playlistKey) }))
+      .filter((entry) => entry.rows.length);
+  }
+
+  app.get('/api/music/playlists/imported-unmatched', requireUser, async (req, res) => {
     const userPlexId = resolveCanonicalUserId(req);
     const playlistKey = String(req.query?.playlistKey || '').trim();
     if (!playlistKey) return res.status(400).json({ error: 'playlistKey is required.' });
     const playlist = listUserGeneratedPlaylists(db, userPlexId, { activeOnly: false })
       .find((entry) => String(entry?.playlistKey || '') === playlistKey);
     if (!playlist) return res.status(404).json({ error: 'Playlist not found.' });
-    const rows = listImportedPlaylistUnmatched(db, userPlexId, playlistKey);
+    const rawRows = listImportedPlaylistUnmatched(db, userPlexId, playlistKey);
+    let rows = rawRows;
+    try {
+      rows = await withMissingTrackStatus(userPlexId, rawRows.map((row) => ({ row, playlist })));
+    } catch (err) {
+      pushLog({ level: 'warn', app: 'playlists', action: 'missing-tracks.status', message: `Could not load Lidarr status for missing tracks: ${safeMessage(err)}` });
+    }
     return res.json({
       ok: true,
       playlistKey,
@@ -6302,8 +6444,97 @@ export function registerApiMusic(app, ctx) {
       sourceTitle: String(playlist.sourceTitle || '').trim(),
       missingCount: Number(playlist.missingCount || rows.length || 0),
       selectedCount: rows.filter((row) => row.selected).length,
+      lidarrEnabled: canUseLidarrActions(req),
       rows,
     });
+  });
+
+  // Every imported playlist's missing tracks, with Lidarr status.
+  app.get('/api/music/missing-tracks', requireUser, async (req, res) => {
+    const userPlexId = resolveCanonicalUserId(req);
+    try {
+      const groups = listPlaylistsWithMissingTracks(userPlexId);
+      const rows = await withMissingTrackStatus(
+        userPlexId,
+        groups.flatMap(({ playlist, rows: playlistRows }) => playlistRows.map((row) => ({ row, playlist }))),
+      );
+      return res.json({
+        ok: true,
+        lidarrEnabled: canUseLidarrActions(req),
+        playlists: groups.map(({ playlist, rows: playlistRows }) => ({
+          playlistKey: playlist.playlistKey,
+          playlistTitle: String(playlist.playlistTitle || playlist.playlistKey || '').trim(),
+          sourceType: String(playlist.sourceType || '').trim(),
+          missingCount: playlistRows.length,
+        })),
+        counts: summarizeMissingTrackStates(rows),
+        rows,
+      });
+    } catch (err) {
+      return res.status(500).json({ error: safeMessage(err) });
+    }
+  });
+
+  // Adds missing tracks from any playlists to the Lidarr queue.
+  app.post('/api/music/missing-tracks/lidarr-queue', requireUser, async (req, res) => {
+    const userPlexId = resolveCanonicalUserId(req);
+    if (!lidarrActionGate(req, res)) return;
+    const wanted = new Set((Array.isArray(req.body?.rowIds) ? req.body.rowIds : []).map((id) => Number(id) || 0).filter(Boolean));
+    if (!wanted.size) return res.status(400).json({ error: 'No missing tracks were given.' });
+    const total = { requests: [], queuedAlbumRequests: 0, queuedArtistFallbacks: 0, skippedNoArtist: 0 };
+    try {
+      for (const { playlist, rows } of listPlaylistsWithMissingTracks(userPlexId)) {
+        const picked = rows.filter((row) => wanted.has(Number(row.id || 0)));
+        if (!picked.length) continue;
+        const result = await queueUnmatchedRowsInLidarr(userPlexId, playlist, picked);
+        setImportedPlaylistUnmatchedSelection(db, userPlexId, playlist.playlistKey, { ids: result.queuedRowIds, selected: false });
+        total.requests.push(...result.requests);
+        total.queuedAlbumRequests += result.queuedAlbumRequests;
+        total.queuedArtistFallbacks += result.queuedArtistFallbacks;
+        total.skippedNoArtist += result.skippedNoArtist;
+      }
+    } catch (err) {
+      return res.status(500).json({ error: safeMessage(err) });
+    }
+    if (total.requests.length) {
+      lidarrService.processQueuedRequests({ userPlexId, limit: Math.min(50, total.requests.length) }).catch(() => {});
+    }
+    return res.json({
+      ok: true,
+      queuedArtists: total.requests.length,
+      skippedNoArtist: total.skippedNoArtist,
+      requestIds: total.requests.map((request) => request?.id).filter(Boolean),
+      message: describeLidarrQueueResult(total),
+    });
+  });
+
+  // Matches missing tracks against the library again, without re-reading the import source,
+  // and puts the ones it finds back into their playlists.
+  app.post('/api/music/missing-tracks/rematch', requireUser, async (req, res) => {
+    const userPlexId = resolveCanonicalUserId(req);
+    const keys = new Set((Array.isArray(req.body?.playlistKeys) ? req.body.playlistKeys : []).map((key) => String(key || '').trim()).filter(Boolean));
+    let restored = 0;
+    let checked = 0;
+    const errors = [];
+    for (const { playlist, rows } of listPlaylistsWithMissingTracks(userPlexId)) {
+      if (keys.size && !keys.has(playlist.playlistKey)) continue;
+      checked += 1;
+      try {
+        // Only playlists that got tracks back are saved and synced to the media server, so
+        // rematching hundreds of playlists does not re-sync every one of them.
+        const moved = rematchImportedPlaylistUnmatched(db, userPlexId, playlist.playlistKey);
+        if (moved > 0) {
+          await refreshCustomPlaylistFromStoredTracks(userPlexId, playlist);
+          restored += Math.max(moved, rows.length - listImportedPlaylistUnmatched(db, userPlexId, playlist.playlistKey).length);
+        }
+      } catch (err) {
+        errors.push(`${playlist.playlistTitle || playlist.playlistKey}: ${safeMessage(err)}`);
+      }
+    }
+    const message = restored
+      ? `Found ${restored.toLocaleString()} track${restored === 1 ? '' : 's'} in your library and put ${restored === 1 ? 'it' : 'them'} back in ${checked === 1 ? 'the playlist' : 'their playlists'}.`
+      : 'No missing tracks were found in your library yet. If Lidarr has downloaded them, refresh the master track cache once your media server has scanned them.';
+    return res.json({ ok: !errors.length || restored > 0, restored, checked, errors, message: errors.length ? `${message} ${errors.length} playlist${errors.length === 1 ? '' : 's'} could not be updated: ${errors[0]}` : message });
   });
 
   app.post('/api/music/playlists/imported-unmatched/selection', requireUser, (req, res) => {
@@ -6442,27 +6673,11 @@ export function registerApiMusic(app, ctx) {
     });
   });
 
-  app.post('/api/music/playlists/imported-unmatched/lidarr-queue', requireUser, async (req, res) => {
-    const userPlexId = resolveCanonicalUserId(req);
-    const playlistKey = String(req.body?.playlistKey || '').trim();
-    if (!playlistKey) return res.status(400).json({ error: 'playlistKey is required.' });
-    if (!canUserAccessLidarrAutomation(loadConfig(), req.session?.user)) {
-      return res.status(403).json({ error: 'Lidarr automation is not enabled for this account.' });
-    }
-    if (!lidarrService?.isConfigured()) {
-      return res.status(400).json({ error: 'Lidarr is not configured.' });
-    }
-
-    const playlist = listUserGeneratedPlaylists(db, userPlexId, { activeOnly: false })
-      .find((entry) => String(entry?.playlistKey || '') === playlistKey);
-    if (!playlist) return res.status(404).json({ error: 'Playlist not found.' });
-
-    const rows = listImportedPlaylistUnmatched(db, userPlexId, playlistKey);
-    const selectedRows = rows.filter((row) => row.selected);
-    if (!selectedRows.length) return res.status(400).json({ error: 'No selected missing tracks to add to the Lidarr queue.' });
-
-    const { artistGroups, skippedNoArtist } = groupUnmatchedRowsByArtist(selectedRows, playlist);
-
+  // Queues missing-track rows of one imported playlist in Lidarr, one request per artist and
+  // album. Returns what was queued; rows with no known artist are skipped.
+  async function queueUnmatchedRowsInLidarr(userPlexId, playlist, rowsToQueue) {
+    const playlistKey = String(playlist?.playlistKey || '').trim();
+    const { artistGroups, skippedNoArtist } = groupUnmatchedRowsByArtist(rowsToQueue, playlist);
     const now = Date.now();
     const requests = [];
     let queuedAlbumRequests = 0;
@@ -6532,27 +6747,44 @@ export function registerApiMusic(app, ctx) {
       }
     }
 
-    // Rows with no artist stay selected so the user can see which ones were not sent.
     const queuedRowIds = [...artistGroups.values()].flat().map((row) => Number(row.id || 0)).filter(Boolean);
-    setImportedPlaylistUnmatchedSelection(db, userPlexId, playlistKey, {
-      ids: queuedRowIds,
-      selected: false,
-    });
-    const updatedRows = listImportedPlaylistUnmatched(db, userPlexId, playlistKey);
+    return { requests, queuedAlbumRequests, queuedArtistFallbacks, skippedNoArtist, queuedRowIds };
+  }
 
-    // Hand the new requests to Lidarr now instead of waiting for the next queue job run.
-    if (requests.length) {
-      lidarrService.processQueuedRequests({ userPlexId, limit: Math.min(50, requests.length) }).catch(() => {});
-    }
-
+  function describeLidarrQueueResult({ requests, queuedAlbumRequests, queuedArtistFallbacks, skippedNoArtist }) {
     const queuedSummary = queuedAlbumRequests > 0 && queuedArtistFallbacks > 0
       ? `${queuedAlbumRequests.toLocaleString()} album request${queuedAlbumRequests === 1 ? '' : 's'} and ${queuedArtistFallbacks.toLocaleString()} artist request${queuedArtistFallbacks === 1 ? '' : 's'}`
       : (queuedAlbumRequests > 0
         ? `${queuedAlbumRequests.toLocaleString()} album request${queuedAlbumRequests === 1 ? '' : 's'}`
         : `${queuedArtistFallbacks.toLocaleString()} artist request${queuedArtistFallbacks === 1 ? '' : 's'}`);
-    const message = requests.length
-      ? `Added ${queuedSummary} to the Lidarr queue. Track their progress under Discover → Recently Requested.${describeSkippedNoArtist(skippedNoArtist)}`
+    return requests.length
+      ? `Added ${queuedSummary} to the Lidarr queue. Track their progress under Discover → Lidarr Requests.${describeSkippedNoArtist(skippedNoArtist)}`
       : `Nothing was added to the Lidarr queue.${describeSkippedNoArtist(skippedNoArtist)}`;
+  }
+
+  app.post('/api/music/playlists/imported-unmatched/lidarr-queue', requireUser, async (req, res) => {
+    const userPlexId = resolveCanonicalUserId(req);
+    const playlistKey = String(req.body?.playlistKey || '').trim();
+    if (!playlistKey) return res.status(400).json({ error: 'playlistKey is required.' });
+    if (!lidarrActionGate(req, res)) return;
+
+    const playlist = listUserGeneratedPlaylists(db, userPlexId, { activeOnly: false })
+      .find((entry) => String(entry?.playlistKey || '') === playlistKey);
+    if (!playlist) return res.status(404).json({ error: 'Playlist not found.' });
+
+    const rows = listImportedPlaylistUnmatched(db, userPlexId, playlistKey);
+    const selectedRows = rows.filter((row) => row.selected);
+    if (!selectedRows.length) return res.status(400).json({ error: 'No selected missing tracks to add to the Lidarr queue.' });
+
+    const result = await queueUnmatchedRowsInLidarr(userPlexId, playlist, selectedRows);
+    // Rows with no artist stay selected so the user can see which ones were not sent.
+    setImportedPlaylistUnmatchedSelection(db, userPlexId, playlistKey, { ids: result.queuedRowIds, selected: false });
+    const updatedRows = listImportedPlaylistUnmatched(db, userPlexId, playlistKey);
+
+    // Hand the new requests to Lidarr now instead of waiting for the next queue job run.
+    if (result.requests.length) {
+      lidarrService.processQueuedRequests({ userPlexId, limit: Math.min(50, result.requests.length) }).catch(() => {});
+    }
 
     return res.json({
       ok: true,
@@ -6560,12 +6792,12 @@ export function registerApiMusic(app, ctx) {
       missingCount: updatedRows.length,
       selectedCount: updatedRows.filter((row) => row.selected).length,
       rows: updatedRows,
-      queuedArtists: requests.length,
-      queuedAlbumRequests,
-      queuedArtistFallbacks,
-      skippedNoArtist,
-      requestIds: requests.map((request) => request?.id).filter(Boolean),
-      message,
+      queuedArtists: result.requests.length,
+      queuedAlbumRequests: result.queuedAlbumRequests,
+      queuedArtistFallbacks: result.queuedArtistFallbacks,
+      skippedNoArtist: result.skippedNoArtist,
+      requestIds: result.requests.map((request) => request?.id).filter(Boolean),
+      message: describeLidarrQueueResult(result),
     });
   });
 

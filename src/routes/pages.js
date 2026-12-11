@@ -2727,6 +2727,25 @@ export function registerPages(app, ctx) {
 
   // ── Blend ─────────────────────────────────────────────────────────────────
 
+  // ── Missing tracks ────────────────────────────────────────────────────────
+  // Every imported playlist's missing tracks with their Lidarr status. The page loads its data
+  // from /api/music/missing-tracks.
+  app.get('/missing-tracks', requireUser, requireWizardComplete, requireUserWizardComplete, async (req, res) => {
+    const config = loadConfig();
+    const { adminPreview, role } = await buildPageScope(req, config);
+    res.render('missing-tracks', {
+      title: 'Missing Tracks — Curatorr',
+      user: req.session.user,
+      role,
+      actualRole: getActualRole(req),
+      adminPreview,
+      config: safeConfig(config),
+      lidarrAutomationEligible: Boolean(canUserAccessLidarrAutomation(config, { ...req.session.user, role })),
+      lidarrConfigured: Boolean(lidarrService?.isConfigured?.()),
+      extraCss: ['/styles-layout.css', '/styles-curatorr.css'],
+    });
+  });
+
   app.get('/blend', requireUser, requireWizardComplete, requireUserWizardComplete, async (req, res) => {
     const config = loadConfig();
     const { adminPreview, role, userPlexId } = await buildPageScope(req, config);

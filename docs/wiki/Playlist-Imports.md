@@ -28,7 +28,9 @@ Tabs and features depend on server type and configuration. Plex has the broadest
 
 The **Missing from source** section preserves unmatched entries for review. Select individual tracks or artist groups, then use **Queue for Lidarr review** or **Add to Lidarr queue** when available. Album metadata is retained for acquisition requests when supplied by the source.
 
-**Add to Lidarr queue** hands the requests to Lidarr straight away; follow them under **Discover → Recently Requested**. A request that would go over your role's weekly Lidarr limit waits in the queue until the limit resets. Tracks with no artist are not sent, stay selected, and are counted in the result message.
+Each missing track shows where it is in Lidarr (**Not requested**, **Queued**, **Searching in Lidarr**, **Failed** with the reason, **Downloaded**), with **Retry** and **Force search** where they apply. **Rematch now** looks for the playlist's missing tracks in your library again without re-reading the source; use it after Lidarr has downloaded them and your media server has scanned them.
+
+**Add to Lidarr queue** hands the requests to Lidarr straight away; follow them under **Discover → Lidarr Requests**. A request that would go over your role's weekly Lidarr limit waits in the queue until the limit resets. Tracks with no artist are not sent, stay selected, and are counted in the result message.
 
 YouTube has no artist field, so Curatorr takes the artist from the video title ("Artist - Title (Official Video)") or, failing that, from the channel name with " - Topic", "VEVO" and "Official" removed. Lidarr gets a request only when its search finds an artist with that name; Curatorr no longer falls back to Lidarr's first search result. YouTube imports made before v0.1.117 are re-read the same way when you queue their missing tracks.
 
@@ -93,6 +95,12 @@ Changing the owner affects newly imported files only. Existing playlists stay wi
 - Write the artwork before the playlist file, or in the same pass, so the first import picks it up. Artwork added later is applied on the next scan.
 
 **Refresh import** on a watch-folder playlist rereads the file if it is still there, and otherwise rematches the copy Curatorr stored at the last import.
+
+## Missing Tracks page
+
+**Missing** in the sidebar lists the missing tracks from all your imported playlists in one place, with the same Lidarr status. Search, filter by status or playlist, and group by artist or playlist. Select tracks to add them to the Lidarr queue, retry failed requests or force a search in bulk. **Rematch all** looks for every missing track in your library again.
+
+A track is shown with the latest request for the same artist and album, or for the same artist if the album is unknown.
 
 ## Convert an import to a smart playlist
 

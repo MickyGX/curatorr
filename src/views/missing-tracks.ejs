@@ -1,0 +1,106 @@
+<%- include('partials/head', { pageTitle: title || 'Missing Tracks — Curatorr', extraCss: extraCss || ['/styles-layout.css', '/styles-curatorr.css'] }) %>
+<body class="dash-body">
+  <style>
+    .dash-content--missing { --ov-panel-line: rgba(255,255,255,0.14); }
+    .dash-content--missing .cur-panel { margin-bottom: 16px; background: transparent; border: 0; border-radius: 0; }
+    .dash-content--missing .cur-panel-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; border-bottom: 1px solid var(--ov-panel-line); padding: 9px 0 8px; min-height: 42px; }
+    .dash-content--missing .cur-panel-title { margin: 0; font-size: 17px; line-height: 1; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; }
+    .dash-content--missing .cur-panel-sub { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+    [data-theme="day"] .dash-content--missing { --ov-panel-line: rgba(0,0,0,0.12); }
+  </style>
+  <div class="dash-frame<%= typeof sidebarCollapsed !== 'undefined' && sidebarCollapsed ? ' sidebar-collapsed' : '' %>">
+    <aside class="dash-sidebar">
+      <div class="dash-brand">
+        <span class="dash-logo">
+          <img class="nav-icon app-icon" src="/icons/curatorr-icon.png" alt="Curatorr" onerror="this.style.display='none'" />
+        </span>
+        <div><div class="dash-title">Curatorr</div></div>
+      </div>
+      <div class="dash-nav">
+        <%- include('partials/nav-categories', { navActivePage: 'missing-tracks', role: role }) %>
+      </div>
+      <%- include('partials/user-menu') %>
+    </aside>
+
+    <section class="dash-main">
+      <div class="main-window-bar">
+        <button class="sidebar-toggle main-toggle left-toggle" type="button" aria-label="Toggle sidebar">
+          <img class="toggle-icon" src="/icons/sidebar-toggle.svg" alt="" />
+        </button>
+        <div class="main-window-title">
+          <img class="main-window-icon" src="/icons/downloading-soon.svg" alt="" />
+          <span class="main-window-app">Curatorr</span>
+          <span class="main-window-rest">| Missing Tracks</span>
+        </div>
+        <div class="main-window-spacer"></div>
+        <div class="main-window-status">
+          <span class="status-dot"></span>
+        </div>
+      </div>
+
+      <div class="dash-content dash-content--missing">
+        <%- include('partials/plex-banner') %>
+
+        <div class="cur-panel" id="missingTracksRoot"
+          data-csrf="<%= csrfToken %>"
+          data-lidarr-eligible="<%= lidarrAutomationEligible ? '1' : '' %>"
+          data-lidarr-configured="<%= lidarrConfigured ? '1' : '' %>">
+          <div class="cur-panel-header">
+            <h3 class="cur-panel-title">Missing Tracks</h3>
+            <div class="cur-lidarr-actions">
+              <button class="btn btn-sm btn-ghost" type="button" id="missingRematchAll" title="Look for every missing track in your library again">Rematch all</button>
+              <button class="btn btn-sm btn-ghost" type="button" id="missingReload">Refresh</button>
+            </div>
+          </div>
+          <p class="cur-panel-sub">Tracks from your imported playlists that are not in your library yet, and where each one is in Lidarr. A track returns to its playlist once your media server has it and Curatorr rematches.</p>
+
+          <div class="cur-lidarr-summary" id="missingSummary" aria-live="polite"></div>
+
+          <div class="cur-lidarr-toolbar">
+            <input class="cur-lidarr-search" type="search" id="missingSearch" placeholder="Search title, artist, album or playlist" aria-label="Search missing tracks" />
+            <div class="cur-lidarr-filter" id="missingStateFilter" role="group" aria-label="Filter by Lidarr status">
+              <button class="btn btn-sm btn-ghost" type="button" data-filter="all" aria-pressed="true">All</button>
+              <button class="btn btn-sm btn-ghost" type="button" data-filter="not_requested" aria-pressed="false">Not requested</button>
+              <button class="btn btn-sm btn-ghost" type="button" data-filter="waiting" aria-pressed="false">Waiting</button>
+              <button class="btn btn-sm btn-ghost" type="button" data-filter="searching" aria-pressed="false">Searching</button>
+              <button class="btn btn-sm btn-ghost" type="button" data-filter="failed" aria-pressed="false">Failed</button>
+              <button class="btn btn-sm btn-ghost" type="button" data-filter="downloaded" aria-pressed="false">Downloaded</button>
+            </div>
+            <select id="missingPlaylistFilter" aria-label="Filter by playlist">
+              <option value="">All playlists</option>
+            </select>
+            <select id="missingGroupBy" aria-label="Group by">
+              <option value="artist">Group by artist</option>
+              <option value="playlist">Group by playlist</option>
+            </select>
+          </div>
+
+          <div class="cur-lidarr-toolbar" id="missingBulkBar">
+            <button class="btn btn-sm btn-ghost" type="button" id="missingSelectShown">Select all shown</button>
+            <button class="btn btn-sm btn-ghost" type="button" id="missingClearSelection">Clear</button>
+            <span class="cur-lidarr-group__meta" id="missingSelectionLabel"></span>
+            <span class="cur-lidarr-spacer"></span>
+            <button class="btn btn-sm btn-ghost" type="button" id="missingBulkRetry" disabled>Retry</button>
+            <button class="btn btn-sm btn-ghost" type="button" id="missingBulkForce" disabled>Force search</button>
+            <button class="btn btn-sm btn-primary" type="button" id="missingBulkQueue" disabled>Add to Lidarr queue</button>
+          </div>
+          <div class="cur-lidarr-group__meta" id="missingLidarrNote" hidden></div>
+
+          <div class="cur-lidarr-list" id="missingList">
+            <div class="cur-lidarr-empty">Loading missing tracks…</div>
+          </div>
+          <div class="cur-lidarr-toolbar" id="missingMoreWrap" hidden>
+            <button class="btn btn-sm btn-ghost" type="button" id="missingShowMore">Show more</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script src="/lidarr-status.js?v=<%= assetVersion %>"></script>
+  <script src="/missing-tracks.js?v=<%= assetVersion %>"></script>
+  <script src="/sidebar.js?v=<%= assetVersion %>"></script>
+  <script src="/user-menu.js?v=<%= assetVersion %>"></script>
+  <script src="/version-badge.js?v=<%= assetVersion %>"></script>
+  <script src="/brand-menu.js?v=<%= assetVersion %>"></script>
+</body>
+</html>
