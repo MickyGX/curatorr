@@ -4,7 +4,7 @@
 <p align="center">
   <a href="https://github.com/MickyGX/curatorr/releases/latest"><img src="https://img.shields.io/github/v/release/MickyGX/curatorr?display_name=release&label=latest%20release" alt="Latest release" /></a>
   <a href="https://discord.gg/TvrxJWD4PK"><img src="https://img.shields.io/badge/Discord-Join%20the%20server-5865F2?logo=discord&logoColor=white" alt="Discord" /></a>
-  <a href="https://www.gnu.org/licenses/agpl-3.0.en.html"><img src="https://img.shields.io/badge/license-AGPL--3.0-1677c5" alt="License AGPL-3.0" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-1677c5" alt="License AGPL-3.0" /></a>
   <a href="https://hub.docker.com/r/mickygx/curatorr"><img src="https://img.shields.io/badge/docker-mickygx%2Fcuratorr-1677c5?logo=docker&logoColor=white" alt="Docker Hub" /></a>
 </p>
 <p align="center">
@@ -132,3 +132,11 @@ For installation, setup, configuration, and troubleshooting:
 - [Discord](https://discord.gg/TvrxJWD4PK)
 - [GitHub Discussions](https://github.com/MickyGX/curatorr/discussions)
 - [GitHub Wiki](https://github.com/MickyGX/curatorr/wiki)
+
+## Contributing
+
+Bug reports, ideas, documentation fixes and pull requests are welcome. See [Contributing](CONTRIBUTING.md) for how to report a bug, set up a development copy and send a pull request.
+
+## License
+
+Curatorr is licensed under the [GNU Affero General Public License v3.0](LICENSE).
