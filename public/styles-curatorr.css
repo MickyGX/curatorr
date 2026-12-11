@@ -9526,7 +9526,40 @@ html[data-square-corners="1"] .blend-compat-score-wrap {
 .cur-mt-text--strong { font-weight: 500; color: rgba(255,255,255,.9); }
 .cur-mt-sub { display: block; font-size: 11px; color: rgba(255,255,255,.45); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cur-mt-more { display: flex; justify-content: center; padding: 14px 12px 8px; }
-.cur-mt-tabs { margin-top: 0; }
+.cur-mt-more[hidden] { display: none; }
+
+/* Missing page tabs: the Settings tab look, without loading styles-settings.css. */
+.dash-content--missing .settings-tabs {
+  position: relative; display: flex; flex-wrap: wrap; gap: 6px;
+  margin: 16px 0 0; padding: 8px 10px 0;
+}
+.dash-content--missing .settings-tab-btn {
+  position: relative; display: inline-flex; align-items: center; gap: 8px;
+  border: 1px solid rgba(255,255,255,.16); border-bottom-color: transparent;
+  background: linear-gradient(180deg, rgba(16,20,26,.95), rgba(8,11,15,.98));
+  color: var(--plex-text); padding: 8px 16px 7px; border-radius: 12px 12px 0 0;
+  font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+  cursor: pointer; transform: translateY(-1px); z-index: 0;
+  transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease, background .2s ease;
+}
+.dash-content--missing .settings-tab-icon { width: 14px; height: 14px; display: block; flex: 0 0 auto; object-fit: contain; }
+.dash-content--missing .settings-tab-btn.is-active {
+  background: #131a25; border-color: rgba(255,255,255,.18); border-bottom-color: transparent;
+  box-shadow: 0 -4px 10px rgba(var(--brand-rgb),.25); color: #f1f6f8; z-index: 6;
+}
+.dash-content--missing .settings-tab-btn.is-active::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: #131a25;
+}
+.dash-content--missing .settings-tab-panel {
+  display: none; margin-top: calc(var(--main-window-gap) * -1 + 4px);
+  position: relative; z-index: 2; min-width: 0; max-width: 100%;
+}
+.dash-content--missing .settings-tab-panel.is-active { display: block; }
+.dash-content--missing .settings-tab-panel .dash-panel:first-child { box-shadow: none; }
+@media (max-width: 720px) {
+  .dash-content--missing .settings-tab-panel { margin-top: 0; }
+  .dash-content--missing .settings-tab-btn { padding-left: 10px; padding-right: 10px; }
+}
 
 [data-theme="day"] .cur-lidarr-detail,
 [data-theme="day"] .cur-mt-sub,
