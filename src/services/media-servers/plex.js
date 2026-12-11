@@ -123,8 +123,35 @@ export async function getLibraries(url, token) {
 // Returns a flat array of normalised track objects ready for master_tracks upsert.
 // Extracted from refreshMasterTrackCache in wizard.js — no logic changes.
 
+// Plex serves at most 1,000 items per page (it logs a warning for larger requests), and
+// big pages are slow enough on large libraries to hit the request timeout.
+export const PLEX_TRACK_PAGE_SIZE = 1000;
+const PLEX_PAGE_ATTEMPTS = 3;
+
+// Fetches one page of a library listing, retrying timeouts, dropped connections and 5xx
+// responses with a short backoff so one bad page does not fail a whole cache refresh.
+async function fetchPlexPage(pageUrl, token, { attempts = PLEX_PAGE_ATTEMPTS, timeoutMs = 60_000, retryDelayMs = 1000 } = {}) {
+  let lastError = null;
+  for (let attempt = 1; attempt <= attempts; attempt += 1) {
+    try {
+      const res = await fetch(pageUrl, {
+        headers: plexHeaders(token, { Accept: 'application/json' }),
+        signal: AbortSignal.timeout(timeoutMs),
+      });
+      if (res.ok || res.status < 500 || attempt === attempts) return res;
+      lastError = new Error(`HTTP ${res.status}`);
+    } catch (err) {
+      lastError = err;
+      if (attempt === attempts) throw err;
+    }
+    await new Promise((resolve) => setTimeout(resolve, retryDelayMs * attempt));
+  }
+  throw lastError || new Error('Plex request failed');
+}
+
 export async function getLibraryTracks(url, token, libraryKeys, options = {}) {
-  const PAGE_SIZE = 10000;
+  const PAGE_SIZE = PLEX_TRACK_PAGE_SIZE;
+  const fetchPage = (pageUrl) => fetchPlexPage(pageUrl, token, options.pageRetry || {});
   const tracks = [];
   const albumTrackKeys = new Map();
   const artistTrackKeys = new Map();
@@ -140,10 +167,12 @@ export async function getLibraryTracks(url, token, libraryKeys, options = {}) {
       u.searchParams.set('includeGuids', '1');
       u.searchParams.set('X-Plex-Container-Start', String(start));
       u.searchParams.set('X-Plex-Container-Size', String(PAGE_SIZE));
-      const res = await fetch(u.toString(), {
-        headers: plexHeaders(token, { Accept: 'application/json' }),
-        signal: AbortSignal.timeout(60_000),
-      });
+      let res;
+      try {
+        res = await fetchPage(u.toString());
+      } catch (err) {
+        throw new Error(`Plex track cache refresh failed for library ${key} at offset ${start}: ${err?.message || err}`);
+      }
       if (!res.ok) throw new Error(`Plex track cache refresh failed for library ${key} at offset ${start}: HTTP ${res.status}`);
       const json = await res.json();
       const container = json?.MediaContainer;
@@ -224,9 +253,7 @@ export async function getLibraryTracks(url, token, libraryKeys, options = {}) {
               tracksUrl.searchParams.set('mood', mood.key);
               tracksUrl.searchParams.set('X-Plex-Container-Start', String(moodStart));
               tracksUrl.searchParams.set('X-Plex-Container-Size', String(PAGE_SIZE));
-              const tr = await fetch(tracksUrl.toString(), {
-                headers: plexHeaders(token, { Accept: 'application/json' }),
-              });
+              const tr = await fetchPage(tracksUrl.toString());
               if (!tr.ok) break;
               const tj = await tr.json();
               if (moodTotal === null) moodTotal = Number(tj?.MediaContainer?.totalSize ?? tj?.MediaContainer?.size ?? 0);

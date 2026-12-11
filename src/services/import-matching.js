@@ -80,6 +80,7 @@ export function buildSpotifyTrackLookups(masterTracks) {
       trackTitle: String(track?.trackTitle || '').trim(),
       albumName: String(track?.albumName || '').trim(),
       durationMs: Number(track?.durationMs || 0),
+      filePath: String(track?.filePath || '').trim(),
     };
     if (!byArtistTitle.has(artistTitleKey)) byArtistTitle.set(artistTitleKey, []);
     byArtistTitle.get(artistTitleKey).push(entry);

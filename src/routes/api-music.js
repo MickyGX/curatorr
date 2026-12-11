@@ -92,7 +92,7 @@ import { applyFeaturePresetFilters, applyTrackFiltersWithReport, isCombinedPerso
 import {
   buildM3uPathLookups,
   parseM3uPlaylist,
-  pickM3uPathMatch,
+  pickM3uTrackMatch,
 } from '../services/m3u-import.js';
 import {
   getStoredPlaylistArtworkInfo,
@@ -1506,7 +1506,11 @@ export function registerApiMusic(app, ctx) {
     return normaliseImportedPlaylistTitle(base || fallback, fallback);
   }
 
-  function buildM3uImportMatchResult(content) {
+  function watchFolderMatchOptions() {
+    return { strictPaths: normalizePlaylistWatchConfig(loadConfig().playlistWatchFolder).strictPaths };
+  }
+
+  function buildM3uImportMatchResult(content, { strictPaths = false } = {}) {
     const items = parseM3uPlaylist(content, { maxEntries: M3U_IMPORT_MAX_ENTRIES });
     const masterTracks = getMasterTracks(db);
     const pathLookups = buildM3uPathLookups(masterTracks);
@@ -1518,8 +1522,7 @@ export function registerApiMusic(app, ctx) {
     const seenRatingKeys = new Set();
 
     for (const item of items) {
-      let result = pickM3uPathMatch(pathLookups, item);
-      if (!result.match?.ratingKey) result = pickSpotifyTrackMatch(textLookups, item);
+      const result = pickM3uTrackMatch(pathLookups, textLookups, item, { strictPaths });
       const ratingKey = String(result?.match?.ratingKey || '').trim();
       const summary = {
         position: Number(item.position || 0),
@@ -2696,7 +2699,7 @@ export function registerApiMusic(app, ctx) {
     } else if (sourceType === PLAYLIST_WATCH_SOURCE_TYPE) {
       // Prefer the file as it is now; fall back to the stored copy if it has gone.
       sourceContent = normalizeM3uImportContent(readPlaylistWatchFile(playlist?.sourceFilename) ?? playlist?.sourceContent ?? '');
-      const matchResult = buildM3uImportMatchResult(sourceContent);
+      const matchResult = buildM3uImportMatchResult(sourceContent, watchFolderMatchOptions());
       trackRefs = matchResult.trackRefs;
       unmatched = matchResult.unmatched;
     } else {
@@ -2868,7 +2871,7 @@ export function registerApiMusic(app, ctx) {
     safeMessage,
     async importPlaylist({ userPlexId, relPath, content }) {
       const normalized = normalizeM3uImportContent(content);
-      const matchResult = buildM3uImportMatchResult(normalized);
+      const matchResult = buildM3uImportMatchResult(normalized, watchFolderMatchOptions());
       return createImportedCustomPlaylist(userPlexId, resolveM3uPlaylistTitle(relPath), matchResult.trackRefs, {
         sourceType: PLAYLIST_WATCH_SOURCE_TYPE,
         sourceRef: buildPlaylistWatchSourceRef(relPath),
