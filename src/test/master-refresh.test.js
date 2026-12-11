@@ -24,7 +24,8 @@ describe('Master track refresh failure reporting and pruning', () => {
   function mockPages(pages) {
     global.fetch = async (input) => {
       const url = new URL(input);
-      if (url.pathname === '/library/sections/3/all') return pages.shift()();
+      // A failed page is retried, so the last response repeats once the list runs out.
+      if (url.pathname === '/library/sections/3/all') return (pages.length > 1 ? pages.shift() : pages[0])();
       return Response.json({ MediaContainer: { size: 0 } });
     };
   }

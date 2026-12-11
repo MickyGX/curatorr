@@ -1559,6 +1559,12 @@
                   <span class="settings-toggle-text">Delete playlists whose file is removed</span>
                 </label>
                 <div class="settings-card-sub" style="margin-top:2px">When this is off, a playlist whose file is removed is kept and marked as missing its source.</div>
+                <label class="settings-toggle" style="margin-top:8px">
+                  <input type="checkbox" name="strictPaths" value="1" <%= _pw.strictPaths ? 'checked' : '' %> />
+                  <span class="settings-toggle-slider" aria-hidden="true"></span>
+                  <span class="settings-toggle-text">Match full file paths only</span>
+                </label>
+                <div class="settings-card-sub" style="margin-top:2px">A track with a full path matches only the file at that path. If the file has moved or left your library, the track stays unmatched instead of being matched by file name or by artist and title. Turn this on only if the paths in your playlists are the same as your media server's.</div>
                 <label class="field" style="margin-top:8px">
                   <span>Auto-refresh for new watch-folder playlists</span>
                   <select name="syncPeriod">

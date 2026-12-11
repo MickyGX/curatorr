@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { normalizeImportMatchText, pickSpotifyTrackMatch } from './import-matching.js';
 
 const EXTINF_RE = /^#EXTINF\s*:\s*([^,]*),(.*)$/i;
 const AUDIO_EXT_RE = /\.(?:aac|aif|aiff|alac|flac|m4a|mp3|ogg|opus|wav|wma)$/i;
@@ -52,7 +53,7 @@ export function parseM3uPlaylist(content, options = {}) {
       id: `m3u:${entries.length + 1}`,
       position: entries.length + 1,
       filePath,
-      title: pendingExtinf?.title || basename,
+      title: pendingExtinf?.title || stripTrackNumber(basename),
       artistName: pendingExtinf?.artistName || '',
       artists: pendingExtinf?.artistName ? [{ name: pendingExtinf.artistName }] : [],
       album: { title: '' },
@@ -63,6 +64,44 @@ export function parseM3uPlaylist(content, options = {}) {
   }
 
   return entries;
+}
+
+// "11 - Amazing", "01. Song", "1-03 - Song", "07 Song" -> the title alone. A number followed only
+// by a space is stripped only when zero-padded, so "99 Problems" and "1979" keep their numbers.
+function stripTrackNumber(value) {
+  const raw = String(value || '').trim();
+  const stripped = raw
+    .replace(/^(?:\d{1,2}[-.])?\d{1,3}\s*[-._)]\s*(?=\S)/, '')
+    .replace(/^0\d{1,2}\s+(?=\S)/, '')
+    .trim();
+  return stripped || raw;
+}
+
+function pathFolders(normalizedPath) {
+  return String(normalizedPath || '').split('/').filter(Boolean).slice(0, -1);
+}
+
+// Whether a library track found by filename or title plausibly is the file the playlist names.
+// Without this, a playlist entry whose file has left the library matches whatever other file
+// shares its name ("Seal/System/11 - Amazing.flac" -> "Peggy Lee/.../11 - Amazing.flac").
+// The track agrees if its album folder has the same name as the entry's, or if its artist or
+// album name is one of the entry's last three folder names. An entry with no folders gives
+// nothing to compare, so it is accepted as before.
+export function m3uPathContextAgrees(entryPath, candidate) {
+  const folders = pathFolders(normalizeM3uPath(entryPath));
+  if (!folders.length) return true;
+  const entryParent = folders[folders.length - 1];
+  const candidateFolders = pathFolders(normalizeM3uPath(candidate?.filePath || ''));
+  if (candidateFolders.length && candidateFolders[candidateFolders.length - 1] === entryParent) return true;
+  const folderKeys = new Set(folders.slice(-3).map((folder) => normalizeImportMatchText(folder)).filter(Boolean));
+  return [candidate?.artistName, candidate?.albumName]
+    .map((value) => normalizeImportMatchText(value))
+    .some((key) => key && folderKeys.has(key));
+}
+
+function isAbsoluteM3uPath(value) {
+  const raw = String(value || '').trim();
+  return /^(?:file:|\/|\\\\|[a-z]:[\\/])/i.test(raw);
 }
 
 export function buildM3uPathLookups(masterTracks = []) {
@@ -97,6 +136,24 @@ export function pickM3uPathMatch(pathLookups, item) {
   if (exact) return { method: 'path', match: exact };
   const basename = path.basename(normalized);
   const basenameMatches = pathLookups?.byBasename?.get(basename) || [];
-  if (basenameMatches.length === 1) return { method: 'filename', match: basenameMatches[0] };
+  const agreeing = basenameMatches.filter((entry) => m3uPathContextAgrees(normalized, entry));
+  if (agreeing.length === 1) return { method: 'filename', match: agreeing[0] };
   return { method: 'unmatched', match: null, candidates: basenameMatches };
+}
+
+// Matches one parsed playlist entry: exact path, then a same-named file in a matching folder,
+// then artist and title. A title-only match (no artist in the playlist) must agree with the
+// entry's folders. With strictPaths, an entry with an absolute path matches only that path.
+export function pickM3uTrackMatch(pathLookups, textLookups, item, { strictPaths = false } = {}) {
+  const byPath = pickM3uPathMatch(pathLookups, item);
+  if (strictPaths && isAbsoluteM3uPath(item?.filePath)) {
+    return byPath.method === 'path' ? byPath : { method: 'unmatched', match: null };
+  }
+  if (byPath.match?.ratingKey) return byPath;
+  const picked = pickSpotifyTrackMatch(textLookups, item);
+  if (!picked.match?.ratingKey || picked.method !== 'title' || !item?.filePath) return picked;
+  const agreeing = (picked.candidates || []).filter((entry) => m3uPathContextAgrees(item.filePath, entry));
+  if (!agreeing.length) return { method: 'unmatched', match: null, candidates: picked.candidates };
+  if (agreeing.includes(picked.match)) return picked;
+  return { ...picked, match: agreeing[0] };
 }

@@ -86,6 +86,8 @@ Changing the owner affects newly imported files only. Existing playlists stay wi
 - Write each playlist under a temporary name, such as `Mix.m3u8.tmp`, and rename it when it is complete. Only `.m3u` and `.m3u8` files are read. Curatorr also waits for a file to be unchanged for a few seconds before reading it.
 - Keep filenames stable so that updates refresh the existing playlist.
 - Include `#EXTINF` lines with `Artist - Title`. Matching tries file paths first, then filenames, then the `#EXTINF` metadata, which helps when the generator's paths differ from the paths Plex sees.
+- A filename match counts only if the library file sits in a folder with the same name, or its artist or album is one of the playlist entry's folder names. Without `#EXTINF`, the title is taken from the filename (track number removed) and checked the same way. This stops a removed file from being replaced by another artist's file with the same name.
+- Turn on **Match full file paths only** if the paths in your playlists are exactly the paths your media server uses. A track with a full path then matches only that file, and stays unmatched if the file has moved or left your library.
 - Write the artwork before the playlist file, or in the same pass, so the first import picks it up. Artwork added later is applied on the next scan.
 
 **Refresh import** on a watch-folder playlist rereads the file if it is still there, and otherwise rematches the copy Curatorr stored at the last import.

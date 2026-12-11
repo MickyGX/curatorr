@@ -1169,6 +1169,7 @@ export function registerSettings(app, ctx) {
       ownerUserId: req.body?.ownerUserId,
       audience: req.body?.audience === 'global' ? 'global' : 'personal',
       removeMissing: Boolean(req.body?.removeMissing),
+      strictPaths: Boolean(req.body?.strictPaths),
       syncPeriod: req.body?.syncPeriod,
     });
     if (next.enabled && (!next.path || !next.ownerUserId)) {

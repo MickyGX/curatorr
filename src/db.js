@@ -1619,11 +1619,27 @@ export function getRecentHistory(db, userPlexId, limit = 50, offset = 0) {
   `).all(...params);
 }
 
+// Splits a list of values bound into an `IN (...)` clause into chunks well under SQLite's
+// bound-parameter limit (32,766 in current builds, 999 in older ones).
+const SQL_PARAM_CHUNK_SIZE = 500;
+function chunkSqlParams(values, size = SQL_PARAM_CHUNK_SIZE) {
+  const chunks = [];
+  for (let index = 0; index < values.length; index += size) chunks.push(values.slice(index, index + size));
+  return chunks;
+}
+
 export function getAlbumPopularTrackRanks(db, ratingKeys = []) {
   const keys = [...new Set((Array.isArray(ratingKeys) ? ratingKeys : [])
     .map((value) => String(value || '').trim())
     .filter(Boolean))];
   if (!keys.length) return new Map();
+  if (keys.length > SQL_PARAM_CHUNK_SIZE) {
+    const merged = new Map();
+    for (const chunk of chunkSqlParams(keys)) {
+      for (const [key, value] of getAlbumPopularTrackRanks(db, chunk)) merged.set(key, value);
+    }
+    return merged;
+  }
   const placeholders = keys.map(() => '?').join(', ');
   // Rank only the albums the requested tracks belong to (not the whole library): same result, ~100x faster on a
   // large library, using idx_master_tracks_artist_album_norm.
@@ -2242,12 +2258,16 @@ export function pruneStaleMasterTracks(db, libraryKeys = [], refreshedSince = 0,
   const staleKeys = staleRows.map((row) => String(row.rating_key || '').trim()).filter(Boolean);
   if (!staleKeys.length) return 0;
 
-  const stalePlaceholders = staleKeys.map(() => '?').join(', ');
   const run = db.transaction(() => {
     // Keep each playlist row's identity before its library entry goes, so it can be re-pointed.
     backfillPlaylistTrackIdentity(db, staleKeys);
-    db.prepare(`DELETE FROM track_enrichment WHERE rating_key IN (${stalePlaceholders})`).run(...staleKeys);
-    db.prepare(`DELETE FROM master_tracks WHERE rating_key IN (${stalePlaceholders})`).run(...staleKeys);
+    // A large library change can leave tens of thousands of stale keys, more than SQLite
+    // accepts as bound parameters in one statement, so delete them in chunks.
+    for (const chunk of chunkSqlParams(staleKeys)) {
+      const chunkPlaceholders = chunk.map(() => '?').join(', ');
+      db.prepare(`DELETE FROM track_enrichment WHERE rating_key IN (${chunkPlaceholders})`).run(...chunk);
+      db.prepare(`DELETE FROM master_tracks WHERE rating_key IN (${chunkPlaceholders})`).run(...chunk);
+    }
   });
   run();
   invalidateMasterTracksCache(db);
@@ -2608,6 +2628,9 @@ export function getTrackEnrichmentByRatingKeys(db, ratingKeys) {
     ? ratingKeys.map((value) => String(value || '').trim()).filter(Boolean)
     : [];
   if (!keys.length) return [];
+  if (keys.length > SQL_PARAM_CHUNK_SIZE) {
+    return chunkSqlParams(keys).flatMap((chunk) => getTrackEnrichmentByRatingKeys(db, chunk));
+  }
   const placeholders = keys.map(() => '?').join(', ');
   return db.prepare(`SELECT * FROM track_enrichment WHERE rating_key IN (${placeholders})`).all(...keys)
     .map(normalizeTrackEnrichmentRow)
@@ -2899,6 +2922,9 @@ export function getPlaylistTrackSnapshots(db, userId, playlistKey) {
 export function backfillPlaylistTrackIdentity(db, ratingKeys = null) {
   const keys = Array.isArray(ratingKeys) ? ratingKeys.map((key) => String(key || '').trim()).filter(Boolean) : null;
   if (keys && !keys.length) return 0;
+  if (keys && keys.length > SQL_PARAM_CHUNK_SIZE) {
+    return chunkSqlParams(keys).reduce((total, chunk) => total + backfillPlaylistTrackIdentity(db, chunk), 0);
+  }
   const column = (name) => `(SELECT m.${name} FROM master_tracks m WHERE m.rating_key = playlist_tracks.rating_key)`;
   const keyClause = keys ? `AND rating_key IN (${keys.map(() => '?').join(', ')})` : '';
   return db.prepare(`
