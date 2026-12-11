@@ -115,8 +115,10 @@ The bundled analyzer decodes at most **180 seconds per track** by default to lim
 Curatorr includes a helper script that exports a ready-to-fill JSON file from the local database:
 
 ```bash
-npm run features:export-template
+node scripts/export-track-feature-template.mjs
 ```
+
+In Docker, run it inside the container with `docker exec -w /app curatorr node scripts/export-track-feature-template.mjs`.
 
 Default output:
 
