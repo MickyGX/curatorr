@@ -1,5 +1,16 @@
 # Release Notes
 
+## v0.1.117 (2026-12-11)
+
+- Fixed the Master Track Cache refresh failing on large Plex music libraries. Curatorr now fetches tracks in pages of 1,000, retries a page when Plex drops the connection or returns a server error, and splits large database lookups so they stay within SQLite's limits.
+- Fixed M3U imports matching the wrong track when several files share a filename. A filename match now has to agree with the artist or album folders in the playlist path. A new **Match full file paths only** option for the playlist watch folder matches a track with a full path only to that exact file.
+- Fixed Jellyfin integration breaking when legacy authorization is turned off, the default in newer Jellyfin releases. Curatorr now sends the modern `Authorization: MediaBrowser` header, so user lists, Jellyfin sign-in and listening history work again.
+- Fixed missing YouTube playlist tracks never reaching Lidarr. Curatorr sent the YouTube channel name as the artist, and Lidarr then added the wrong artist or nothing. It now reads the artist from the video title, cleans up channel names such as "Artist - Topic" and "ArtistVEVO", and no longer falls back to Lidarr's first search result when no artist matches.
+- Added a **Missing** page that lists the missing tracks from all your imported playlists with their Lidarr status. Filter, sort and select tracks to add them to the Lidarr queue, retry, force a search, or rematch them against your library. Imported playlists show the same status on each missing track.
+- Added a **Requests** page for open Lidarr requests, including failed ones, with retry, force search and remove for one request or several at once. It replaces the Lidarr Requests section on Discover.
+- Added regression coverage for large libraries, M3U path matching, Jellyfin authorization, YouTube artist parsing and missing-track status.
+- Thanks to @Tubeman-cell (#208) and @ma-juqkey (#207) for the reports.
+
 ## v0.1.116 (2026-11-28)
 
 - Prepared for Last.fm's change on 1 December 2026, when Last.fm API keys start needing a Last.fm Pro subscription. If Last.fm rejects your key, Curatorr now says so on the Discover page and in the job logs, and pauses Last.fm calls for 30 minutes instead of retrying on every run.
