@@ -51,11 +51,22 @@ describe('playlist watch folder candidates', () => {
     writeSettled(path.join(root, 'Decades', '1980s.m3u8'), m3u('One'));
     writeSettled(path.join(root, 'Decades', '1980s.webp'), JPEG);
 
-    const candidates = listPlaylistWatchCandidates(root);
+    const { candidates, truncated, unreadableDirs } = listPlaylistWatchCandidates(root);
+    assert.equal(truncated, false);
+    assert.deepEqual(unreadableDirs, []);
     assert.deepEqual(candidates.map((entry) => entry.relPath), ['Decades/1980s.m3u8', 'Mix A.m3u8', 'Mix B.m3u']);
     assert.equal(path.basename(candidates[0].artworkPath), '1980s.webp');
     assert.equal(path.basename(candidates[1].artworkPath), 'mix a.JPG');
     assert.equal(candidates[2].artworkPath, '');
+  });
+
+  it('applies the file limit after sorting, so the same files are left out every time', () => {
+    const root = fs.mkdtempSync(path.join(testDir, 'candidates-limit-'));
+    for (const name of ['d.m3u8', 'b.m3u8', 'Sub/c.m3u8', 'a.m3u8']) writeSettled(path.join(root, name), m3u('One'));
+    const listing = listPlaylistWatchCandidates(root, { maxFiles: 2 });
+    assert.deepEqual(listing.candidates.map((entry) => entry.relPath), ['a.m3u8', 'b.m3u8']);
+    assert.equal(listing.total, 4);
+    assert.equal(listing.truncated, true);
   });
 });
 
@@ -181,21 +192,85 @@ describe('playlist watch folder scan', () => {
   it('keeps a playlist whose file is removed, or deletes it when removal is on', async () => {
     writeSettled(path.join(watchDir, 'Keep.m3u8'), m3u('One'));
     writeSettled(path.join(watchDir, 'Remove.m3u8'), m3u('Two'));
+    writeSettled(path.join(watchDir, 'Stay.m3u8'), m3u('Three'));
     await ctx.scanPlaylistWatchFolder();
-    assert.equal(ownerPlaylists().length, 2);
+    assert.equal(ownerPlaylists().length, 3);
 
     fs.rmSync(path.join(watchDir, 'Keep.m3u8'));
     const missing = await ctx.scanPlaylistWatchFolder();
     assert.equal(missing.missing, 1, missing.message);
-    assert.equal(ownerPlaylists().length, 2);
+    assert.equal(ownerPlaylists().length, 3);
     assert.equal(listPlaylistWatchFiles(db).find((entry) => entry.relPath === 'Keep.m3u8').status, 'missing');
 
     config.playlistWatchFolder.removeMissing = true;
     fs.rmSync(path.join(watchDir, 'Remove.m3u8'));
     const removed = await ctx.scanPlaylistWatchFolder();
     assert.equal(removed.removed, 2, removed.message);
-    assert.equal(ownerPlaylists().length, 0);
-    assert.equal(listPlaylistWatchFiles(db).length, 0);
+    assert.deepEqual(ownerPlaylists().map((entry) => entry.playlistTitle), ['Stay']);
+    assert.deepEqual(listPlaylistWatchFiles(db).map((entry) => entry.relPath), ['Stay.m3u8']);
+  });
+
+  it('never marks files left out by the file limit as missing', async () => {
+    for (const name of ['A.m3u8', 'B.m3u8', 'C.m3u8', 'D.m3u8']) writeSettled(path.join(watchDir, name), m3u('One'));
+    const first = await ctx.scanPlaylistWatchFolder();
+    assert.equal(first.imported, 4, first.message);
+
+    config.playlistWatchFolder.maxFiles = 2;
+    config.playlistWatchFolder.removeMissing = true;
+    fs.rmSync(path.join(watchDir, 'A.m3u8'));
+    const result = await ctx.scanPlaylistWatchFolder();
+    assert.equal(result.truncated, true);
+    assert.equal(result.totalFiles, 3);
+    assert.equal(result.files, 2);
+    assert.equal(result.deferred, 1, result.message);
+    assert.equal(result.missing, 1, 'a deleted file is still reported, but not removed during an incomplete scan');
+    assert.equal(result.removed, 0, result.message);
+    assert.match(result.message, /limit of 2 files reached, 1 file\(s\) skipped/);
+    assert.equal(ownerPlaylists().length, 4);
+    const status = Object.fromEntries(listPlaylistWatchFiles(db).map((entry) => [entry.relPath, entry.status]));
+    assert.equal(status['A.m3u8'], 'missing');
+    assert.equal(status['D.m3u8'], 'ok');
+
+    config.playlistWatchFolder.maxFiles = 10;
+    const full = await ctx.scanPlaylistWatchFolder();
+    assert.equal(full.truncated, false);
+    assert.equal(full.removed, 1, 'once the scan is complete the deleted file is removed');
+    assert.equal(ownerPlaylists().length, 3);
+  });
+
+  it('does not mark files in an unreadable folder as missing', { skip: process.getuid?.() === 0 && 'root can read any folder' }, async () => {
+    const sub = path.join(watchDir, 'Locked');
+    writeSettled(path.join(sub, 'Inside.m3u8'), m3u('One'));
+    writeSettled(path.join(watchDir, 'Outside.m3u8'), m3u('Two'));
+    await ctx.scanPlaylistWatchFolder();
+    assert.equal(ownerPlaylists().length, 2);
+
+    config.playlistWatchFolder.removeMissing = true;
+    fs.chmodSync(sub, 0o000);
+    try {
+      const result = await ctx.scanPlaylistWatchFolder();
+      assert.deepEqual(result.unreadableDirs, ['Locked']);
+      assert.equal(result.deferred, 1, result.message);
+      assert.equal(result.removed + result.missing, 0, result.message);
+      assert.match(result.message, /1 folder\(s\) could not be read/);
+      assert.equal(ownerPlaylists().length, 2);
+      assert.equal(listPlaylistWatchFiles(db).find((entry) => entry.relPath === 'Locked/Inside.m3u8').status, 'ok');
+    } finally {
+      fs.chmodSync(sub, 0o755);
+    }
+  });
+
+  it('keeps every playlist when the whole folder turns up empty', async () => {
+    writeSettled(path.join(watchDir, 'One.m3u8'), m3u('One'));
+    writeSettled(path.join(watchDir, 'Two.m3u8'), m3u('Two'));
+    await ctx.scanPlaylistWatchFolder();
+    config.playlistWatchFolder.removeMissing = true;
+    for (const name of ['One.m3u8', 'Two.m3u8']) fs.rmSync(path.join(watchDir, name));
+
+    const result = await ctx.scanPlaylistWatchFolder();
+    assert.equal(result.removed, 0, result.message);
+    assert.equal(result.missing, 2, result.message);
+    assert.equal(ownerPlaylists().length, 2);
   });
 
   it('leaves a playlist deleted in Curatorr alone until its file changes', async () => {
