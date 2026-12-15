@@ -1171,6 +1171,8 @@ export function registerSettings(app, ctx) {
       removeMissing: Boolean(req.body?.removeMissing),
       strictPaths: Boolean(req.body?.strictPaths),
       syncPeriod: req.body?.syncPeriod,
+      // Not on the form: keep a limit set by hand in the config file.
+      maxFiles: config.playlistWatchFolder?.maxFiles,
     });
     if (next.enabled && (!next.path || !next.ownerUserId)) {
       return res.redirect('/settings?tab=smart-playlist&error=' + encodeURIComponent('Set a folder path and an owner before enabling the playlist watch folder.') + '#playlist-watch-folder');
