@@ -1,5 +1,12 @@
 # Release Notes
 
+## v0.1.119 (2026-12-15)
+
+- Fixed the playlist watch folder marking playlist files as missing when the folder holds more than 1,000 of them. A scan stopped listing files at 1,000, and every tracked file past that point was marked **Source file is missing**. With **Delete playlists whose file is removed** turned on, those playlists could have been deleted. A scan now handles up to 10,000 files, and a file is only marked missing once Curatorr has checked that it is really gone.
+- Curatorr no longer deletes watch-folder playlists after an incomplete scan: when the file limit is reached, a folder can't be read, the folder comes back empty, or it disappears during the scan. The scan result in Settings now says when the limit was reached or a folder couldn't be read.
+- Added regression coverage for the file limit, unreadable folders and empty watch folders.
+- Thanks to @Tubeman-cell (#211) for the report.
+
 ## v0.1.118 (2026-12-11)
 
 - **Security:** Updated the web server's dependencies to fix one critical and several denial-of-service vulnerabilities reported by Docker Hub's image scan. The critical one (proxy-addr) could let someone fake their IP address when Curatorr runs behind a reverse proxy with `TRUST_PROXY` turned on. The others could let anyone who can reach Curatorr slow it down or stop it responding.
