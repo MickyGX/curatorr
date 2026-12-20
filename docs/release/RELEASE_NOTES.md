@@ -1,5 +1,12 @@
 # Release Notes
 
+## v0.1.120 (2026-12-20)
+
+- Fixed Jellyfin playlist sync appending tracks when reading or clearing existing entries failed, causing duplicates to accumulate (#213).
+- Read all playlist entry pages with the user ID and remove entries in bounded batches before adding replacement tracks.
+- Added regression coverage for repeated syncs and read/delete failures. All 477 tests passed on Windows and Linux CI.
+- Thanks to @ma-juqkey for reporting the issue.
+
 ## v0.1.119 (2026-12-15)
 
 - Fixed the playlist watch folder marking playlist files as missing when the folder holds more than 1,000 of them. A scan stopped listing files at 1,000, and every tracked file past that point was marked **Source file is missing**. With **Delete playlists whose file is removed** turned on, those playlists could have been deleted. A scan now handles up to 10,000 files, and a file is only marked missing once Curatorr has checked that it is really gone.
