@@ -1,3 +1,4 @@
+import { existsSync, readdirSync } from 'node:fs';
 import { execFile } from 'node:child_process';
 import { chmod, mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -8,6 +9,15 @@ import test from 'node:test';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, '../..');
+// Windows Python installs expose python.exe rather than python3.
+const pythonInstallRoot = path.join(process.env.LOCALAPPDATA || '', 'Programs/Python');
+const windowsPython = process.platform === 'win32' && existsSync(pythonInstallRoot)
+  ? readdirSync(pythonInstallRoot).sort().reverse()
+    .filter(name => /^Python3\d+$/.test(name))
+    .map(name => path.join(pythonInstallRoot, name, 'python.exe'))
+    .find(candidate => existsSync(candidate))
+  : undefined;
+const python = process.env.PYTHON || (process.platform === 'win32' && windowsPython ? windowsPython : 'python3');
 const analyzerScript = path.join(repoRoot, 'scripts/analyze-track-features.py');
 
 function execFileAsync(file, args, options = {}) {
@@ -121,8 +131,24 @@ async function runAnalyzerWithFakeLibrosa(args = [], { ffmpeg = 'fail', fileName
       tracks: [{ ratingKey: 'long-mix', filePath: audioPath }],
     }), 'utf8');
 
-    await execFileAsync('python3', [
-      analyzerScript,
+    // Windows cannot execute the fixture's POSIX shebang. Route only the fake
+    // ffmpeg through this same Python interpreter; keep the real subprocess.
+    let entryPoint = analyzerScript;
+    if (process.platform === 'win32') {
+      entryPoint = path.join(root, 'run-analyzer.py');
+      await writeFile(entryPoint, `import runpy, subprocess, sys
+original_run = subprocess.run
+def run(command, *args, **kwargs):
+    if command[0] == 'ffmpeg':
+        command = [sys.executable, ${JSON.stringify(path.join(binDir, 'ffmpeg'))}] + command[1:]
+    return original_run(command, *args, **kwargs)
+subprocess.run = run
+sys.argv[0] = ${JSON.stringify(analyzerScript)}
+runpy.run_path(sys.argv[0], run_name='__main__')
+`, 'utf8');
+    }
+    await execFileAsync(python, [
+      entryPoint,
       '--input',
       inputPath,
       '--output',

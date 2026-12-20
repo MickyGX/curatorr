@@ -1566,7 +1566,10 @@ describe('security guards', () => {
 
       const saved = JSON.parse(await readFile(process.env.CONFIG_PATH, 'utf8'));
       assert.ok(saved.users.some((user) => user.username === 'testadmin'), 'saved config kept the real users, not defaults');
-      assert.equal((await stat(process.env.CONFIG_PATH)).mode & 0o777, 0o600);
+      // Windows exposes synthesized mode bits rather than POSIX permissions.
+      if (process.platform !== 'win32') {
+        assert.equal((await stat(process.env.CONFIG_PATH)).mode & 0o777, 0o600);
+      }
       for (const name of backups) await rm(join(configDir, name), { force: true });
     } finally {
       await writeFile(process.env.CONFIG_PATH, originalText);
