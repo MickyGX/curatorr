@@ -10,7 +10,7 @@ Import existing selections from **Playlists → Import playlist**. Curatorr matc
 |---|---|
 | Plex | Browse existing playlists and music collections on Plex installs |
 | Spotify | Connect your account in User Profile; the connected-account tab browses owned playlists |
-| TIDAL | Connect your account in User Profile; the TIDAL tab browses playlists owned by that account |
+| TIDAL | Connect your account in User Profile; the TIDAL tab browses owned and saved playlists available to that account |
 | URL | Preview supported Spotify, public TIDAL, or public YouTube playlist URLs, and TIDAL mix links (experimental); YouTube requires the container's `YOUTUBE_API_KEY` |
 | M3U | Upload an `.m3u` or `.m3u8` file; matches paths first, then available artist/title metadata |
 | Watch folder | An admin-configured folder; Curatorr imports and refreshes every `.m3u`/`.m3u8` file in it automatically. See [Watch folder](#watch-folder) |
@@ -132,7 +132,7 @@ Owned playlists imported from the connected **Spotify** tab are the most reliabl
 
 ## TIDAL imports
 
-The **TIDAL** tab lists playlists owned by the connected TIDAL account, including private ones. Public TIDAL playlist links (`https://tidal.com/playlist/...`) can be pasted into the **URL** tab by any user, whether or not they have connected TIDAL. A private playlist owned by another account can't be read; import it from the owner's Curatorr account instead.
+The **TIDAL** tab fetches owned playlists (including private ones) and saved/favourited playlists from the connected account each time the import dialog opens. Use **Refresh TIDAL Playlists** to fetch the list again without closing the dialog. There is no playlist-list cache; this is separate from automatic refresh of already imported playlists. Existing connections may need reconnecting in User Settings to grant the collection.read permission. If TIDAL denies saved-playlist access, Curatorr shows a warning and keeps the owned list available. Use the URL tab for a saved playlist in that case. Public TIDAL playlist links (`https://tidal.com/playlist/...`) can be pasted into the **URL** tab by any user, whether or not they have connected TIDAL. A private playlist owned by another account can't be read; import it from the owner's Curatorr account instead.
 
 Only tracks are imported. Videos in a TIDAL playlist are skipped and do not count as missing. TIDAL import requires `TIDAL_CLIENT_ID` and `TIDAL_CLIENT_SECRET` on the container; see [Integrations](Integrations.md#tidal).
 

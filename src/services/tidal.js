@@ -148,7 +148,7 @@ export function createTidalService(ctx = {}) {
   const clientSecret = String(process.env.TIDAL_CLIENT_SECRET || '').trim();
   const defaultCountryCode = normalizeCountryCode(process.env.TIDAL_COUNTRY_CODE, 'US');
   const requestTimeoutMs = Math.max(5000, parsePositiveNumber(process.env.TIDAL_TIMEOUT_MS, 15000));
-  const scopes = ['playlists.read', 'user.read'];
+  const scopes = ['playlists.read', 'user.read', 'collection.read'];
   const pushLog = typeof ctx.pushLog === 'function' ? ctx.pushLog : null;
   let clientToken = { accessToken: '', expiresAt: 0 };
 
@@ -261,6 +261,11 @@ export function createTidalService(ctx = {}) {
       else if (payload?.data) data.push(payload.data);
       if (Array.isArray(payload?.included)) included.push(...payload.included);
       cursor = String(payload?.links?.meta?.nextCursor || '').trim();
+      if (!cursor && payload?.links?.next) {
+        const next = payload.links.next;
+        const href = typeof next === 'string' ? next : next.href;
+        if (href) cursor = new URL(href, TIDAL_API_BASE + path).searchParams.get('page[cursor]') || '';
+      }
       if (!cursor) break;
     }
     return { data, included };
@@ -296,8 +301,8 @@ export function createTidalService(ctx = {}) {
       client_id: clientId,
       client_secret: clientSecret,
       grant_type: 'refresh_token',
+      // Retain the scopes originally granted; new collection consent requires reconnecting.
       refresh_token: String(refreshToken || '').trim(),
-      scope: scopes.join(' '),
     });
     return normalizeTokenPayload(payload, refreshToken);
   }
@@ -354,10 +359,36 @@ export function createTidalService(ctx = {}) {
       countryCode: normalizeCountryCode(countryCode, defaultCountryCode),
       sort: 'name',
     });
-    return data
+    const playlists = new Map(data
       .filter((resource) => String(resource?.type || '') === 'playlists')
       .map((resource) => mapTidalPlaylist(resource, { ownerName }))
-      .filter((playlist) => playlist.id);
+      .filter((playlist) => playlist.id)
+      .map((playlist) => [playlist.id, playlist]));
+    let collectionWarning = '';
+    try {
+      const collection = await fetchAllPages('/userCollectionPlaylists/me/relationships/items', accessToken, {
+        countryCode: normalizeCountryCode(countryCode, defaultCountryCode),
+        include: ['items'],
+      });
+      const included = indexIncluded(collection.included);
+      const savedPlaylists = new Map();
+      for (const ref of collection.data) {
+        if (ref?.type !== 'playlists' || !ref.id || playlists.has(String(ref.id)) || savedPlaylists.has(String(ref.id))) continue;
+        const resource = ref.attributes ? ref : included.get('playlists:' + ref.id);
+        // Relationship responses may omit included metadata. Resolve the reference
+        // instead of displaying an unnamed playlist or labelling it as owned.
+        const playlist = resource ? mapTidalPlaylist(resource) : await getPlaylist(accessToken, ref.id, { countryCode });
+        if (playlist.id) savedPlaylists.set(playlist.id, playlist);
+      }
+      for (const [id, playlist] of savedPlaylists) playlists.set(id, playlist);
+    } catch (err) {
+      if (![400, 403, 404].includes(Number(err?.status))) throw err;
+      collectionWarning = 'TIDAL did not allow access to saved playlists. Showing owned playlists only; reconnect TIDAL in User Settings to grant collection access, or use the URL tab to import a saved playlist.';
+      log('warn', 'playlists.collection.unavailable', collectionWarning);
+    }
+    const result = [...playlists.values()];
+    result.collectionWarning = collectionWarning;
+    return result;
   }
 
   async function getPlaylist(accessToken, playlistId, { countryCode } = {}) {

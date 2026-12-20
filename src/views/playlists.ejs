@@ -436,6 +436,8 @@
                       <span>Find a TIDAL playlist</span>
                       <input id="importTidalSearch" class="cur-input" type="search" placeholder="Filter TIDAL playlists…" oninput="renderImportTidalSources()" />
                     </label>
+                    <button id="importTidalRefresh" class="btn" type="button" onclick="loadImportTidalSources()">Refresh TIDAL Playlists</button>
+                    <p id="importTidalWarning" role="status"></p>
                     <div id="importTidalList" class="import-pl-list" aria-live="polite"></div>
                     <div id="importTidalEmpty" class="cur-empty" style="display:none">No TIDAL playlists match that search.</div>
                     <% } else { %>
@@ -3267,10 +3269,16 @@
     }
 
     function loadImportTidalSources() {
-      fetch('/api/music/import/tidal/playlists')
+      var refreshButton = document.getElementById('importTidalRefresh');
+      if (refreshButton && refreshButton.disabled) return;
+      if (refreshButton) { refreshButton.disabled = true; refreshButton.textContent = 'Refreshing…'; }
+      var warningEl = document.getElementById('importTidalWarning');
+      if (warningEl) warningEl.textContent = '';
+      return fetch('/api/music/import/tidal/playlists', { cache: 'no-store' })
         .then(function(r) { return r.json(); })
         .then(function(data) {
           if (!data.ok) throw new Error(data.error || 'Failed to load TIDAL playlists.');
+          if (warningEl) warningEl.textContent = data.warning || '';
           _importTidalSources = Array.isArray(data.playlists) ? data.playlists : [];
           _importTidalSources.sort(function(a, b) {
             return String(a.name || '').localeCompare(String(b.name || ''));
@@ -3280,6 +3288,9 @@
         .catch(function(err) {
           var statusEl = document.getElementById('importSpotifyStatus');
           if (_importSourceTab === 'tidal' && statusEl) statusEl.textContent = 'Error: ' + (err.message || 'Unknown');
+        })
+        .finally(function() {
+          if (refreshButton) { refreshButton.disabled = false; refreshButton.textContent = 'Refresh TIDAL Playlists'; }
         });
     }
 
@@ -3298,7 +3309,7 @@
       if (emptyEl) emptyEl.style.display = visibleItems.length ? 'none' : '';
       var showStatus = _importSourceTab === 'tidal' && !_importTidalSelection && statusEl;
       if (!visibleItems.length) {
-        if (showStatus) statusEl.textContent = _importTidalSources.length ? 'No TIDAL playlists match that search.' : 'No TIDAL playlists owned by you were found.';
+        if (showStatus) statusEl.textContent = _importTidalSources.length ? 'No TIDAL playlists match that search.' : 'No owned or saved TIDAL playlists were found.';
         return;
       }
       if (showStatus) statusEl.textContent = visibleItems.length + ' TIDAL playlists available.';

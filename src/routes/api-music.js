@@ -5938,7 +5938,8 @@ export function registerApiMusic(app, ctx) {
         countryCode: auth.countryCode,
         ownerName: auth.displayName,
       });
-      return res.json({ ok: true, playlists });
+      res.set('Cache-Control', 'no-store');
+      return res.json({ ok: true, playlists, warning: playlists.collectionWarning || '' });
     } catch (err) {
       return res.status(Number(err?.status || 500)).json({ error: safeMessage(err) });
     }

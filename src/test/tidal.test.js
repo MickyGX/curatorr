@@ -143,6 +143,7 @@ describe('TIDAL service', () => {
     assert.equal(parsed.searchParams.get('code_challenge_method'), 'S256');
     assert.equal(parsed.searchParams.get('state'), 'state-1');
     assert.ok(parsed.searchParams.get('scope').split(' ').includes('playlists.read'));
+    assert.ok(parsed.searchParams.get('scope').split(' ').includes('collection.read'));
     assert.equal(redirectUri, 'https://curatorr.example.com/user-settings/tidal/callback');
     assert.equal(parsed.searchParams.get('redirect_uri'), redirectUri);
   });
@@ -170,6 +171,19 @@ describe('TIDAL service', () => {
     assert.ok(token.expiresAt > Date.now());
   });
 
+  it('refreshes an existing connection without requesting expanded permissions', async () => {
+    globalThis.fetch = async (_url, options) => {
+      const body = new URLSearchParams(options.body);
+      assert.equal(body.get('grant_type'), 'refresh_token');
+      assert.equal(body.get('refresh_token'), 'old-refresh');
+      assert.equal(body.has('scope'), false);
+      return jsonResponse({ access_token: 'new-token', expires_in: 3600 });
+    };
+    const result = await createTidalService().refreshAccessToken('old-refresh');
+    assert.equal(result.accessToken, 'new-token');
+    assert.equal(result.refreshToken, 'old-refresh');
+  });
+
   it('reuses the cached client credentials token', async () => {
     let tokenRequests = 0;
     globalThis.fetch = async () => {
@@ -186,6 +200,7 @@ describe('TIDAL service', () => {
     const requests = [];
     globalThis.fetch = async (url) => {
       const parsed = new URL(String(url));
+      if (parsed.pathname.includes('/userCollectionPlaylists/')) return jsonResponse({ data: [] });
       requests.push(parsed);
       const cursor = parsed.searchParams.get('page[cursor]');
       if (!cursor) {
