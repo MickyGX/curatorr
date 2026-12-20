@@ -238,7 +238,7 @@ describe('playlist watch folder scan', () => {
     assert.equal(ownerPlaylists().length, 3);
   });
 
-  it('does not mark files in an unreadable folder as missing', { skip: process.getuid?.() === 0 && 'root can read any folder' }, async () => {
+  it('does not mark files in an unreadable folder as missing', async (t) => {
     const sub = path.join(watchDir, 'Locked');
     writeSettled(path.join(sub, 'Inside.m3u8'), m3u('One'));
     writeSettled(path.join(watchDir, 'Outside.m3u8'), m3u('Two'));
@@ -246,7 +246,14 @@ describe('playlist watch folder scan', () => {
     assert.equal(ownerPlaylists().length, 2);
 
     config.playlistWatchFolder.removeMissing = true;
-    fs.chmodSync(sub, 0o000);
+    // Simulate the filesystem error on every OS, including Windows and root.
+    const originalReaddir = fs.readdirSync;
+    const readdirMock = t.mock.method(fs, 'readdirSync', function (dir, ...args) {
+      if (path.resolve(String(dir)) === path.resolve(sub)) {
+        throw Object.assign(new Error('Permission denied'), { code: 'EACCES' });
+      }
+      return originalReaddir.call(this, dir, ...args);
+    });
     try {
       const result = await ctx.scanPlaylistWatchFolder();
       assert.deepEqual(result.unreadableDirs, ['Locked']);
@@ -256,7 +263,7 @@ describe('playlist watch folder scan', () => {
       assert.equal(ownerPlaylists().length, 2);
       assert.equal(listPlaylistWatchFiles(db).find((entry) => entry.relPath === 'Locked/Inside.m3u8').status, 'ok');
     } finally {
-      fs.chmodSync(sub, 0o755);
+      readdirMock.mock.restore();
     }
   });
 

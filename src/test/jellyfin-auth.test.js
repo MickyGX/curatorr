@@ -4,6 +4,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 import { authenticate, verifyConnection } from '../services/media-servers/jellyfin.js';
 import {
@@ -66,7 +67,7 @@ describe('MediaBrowser authorization headers (#207)', () => {
   });
 
   it('leaves no hardcoded legacy-only Jellyfin headers in the source', () => {
-    const root = new URL('..', import.meta.url).pathname;
+    const root = fileURLToPath(new URL('..', import.meta.url));
     const allowed = new Set([
       join(root, 'services/media-servers/mediabrowser-auth.js'),
       join(root, 'services/media-servers/emby.js'), // Emby-only requests

@@ -37,14 +37,18 @@ const {
 const { buildTrackIdentityLookups, resolveTrackIdentity } = await import('../services/track-identity.js');
 const { registerPlaylistBackup, PLAYLIST_BACKUP_CONTENT_TYPE } = await import('../routes/api-playlist-backup.js');
 
+const databases = [];
 after(() => {
+  for (const db of databases) if (db.open) db.close();
   fs.rmSync(testDir, { recursive: true, force: true });
 });
 
 let dbCounter = 0;
 function makeDb() {
   dbCounter += 1;
-  return initDb(path.join(testDir, `backup-${dbCounter}.db`));
+  const db = initDb(path.join(testDir, `backup-${dbCounter}.db`));
+  databases.push(db);
+  return db;
 }
 
 function track(ratingKey, overrides = {}) {
