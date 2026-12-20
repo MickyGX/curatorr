@@ -1,5 +1,13 @@
 # Release Notes
 
+## v0.1.121 (2026-12-20)
+
+- Added saved/favourited TIDAL playlists alongside owned playlists in the import list (#200).
+- Added a Refresh TIDAL Playlists button to fetch newly added playlists without reopening the dialog.
+- Added collection.read consent, current cursor-link pagination and clear fallback guidance when saved playlists are unavailable.
+- Existing connections retain their granted permissions when refreshing tokens. Reconnect TIDAL to grant saved-playlist access.
+- Thanks to @Tubeman-cell for the suggestion.
+
 ## v0.1.120 (2026-12-20)
 
 - Fixed Jellyfin playlist sync appending tracks when reading or clearing existing entries failed, causing duplicates to accumulate (#213).
