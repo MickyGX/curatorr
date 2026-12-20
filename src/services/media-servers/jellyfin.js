@@ -299,19 +299,46 @@ async function setPlaylistPrivate(url, apiKey, playlistId) {
 
 // Replace all items in a Jellyfin playlist with the given itemIds (Jellyfin ratingKeys).
 export async function replacePlaylistItems(url, apiKey, playlistId, itemIds, userId = '') {
-  // Clear existing items
-  const items = await fetch(buildUrl(url, `Playlists/${playlistId}/Items`).toString(), {
-    headers: authHeaders(apiKey),
-    signal: AbortSignal.timeout(10_000),
-  });
-  if (items.ok) {
+  // Collect every entry before deleting: mutating between pages shifts offsets.
+  // A failed read/clear must never turn replacement into an append (#213).
+  const existingIds = [];
+  let startIndex = 0;
+  while (true) {
+    const readUrl = buildUrl(url, `Playlists/${playlistId}/Items`);
+    if (userId) readUrl.searchParams.set('UserId', userId);
+    readUrl.searchParams.set('StartIndex', String(startIndex));
+    readUrl.searchParams.set('Limit', '100');
+    const items = await fetch(readUrl.toString(), {
+      headers: authHeaders(apiKey),
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!items.ok) throw new Error(`Could not read Jellyfin playlist items (HTTP ${items.status})`);
     const json = await items.json();
-    const existingIds = (json?.Items || []).map((i) => String(i.PlaylistItemId || i.Id || '')).filter(Boolean);
-    if (existingIds.length) {
-      const delU = buildUrl(url, `Playlists/${playlistId}/Items`);
-      delU.searchParams.set('EntryIds', existingIds.join(','));
-      await fetch(delU.toString(), { method: 'DELETE', headers: authHeaders(apiKey), signal: AbortSignal.timeout(10_000) });
+    if (!Array.isArray(json?.Items)) throw new Error('Invalid Jellyfin playlist items response');
+    const page = json.Items;
+    for (const item of page) {
+      // Id identifies the track; PlaylistItemId identifies this occurrence.
+      if (!item.PlaylistItemId) throw new Error('Jellyfin playlist item is missing its entry ID');
+      existingIds.push(String(item.PlaylistItemId));
     }
+    startIndex += page.length;
+    const total = json.TotalRecordCount;
+    if (Number.isInteger(total) && total >= 0) {
+      if (startIndex >= total) break;
+      if (!page.length) throw new Error('Incomplete Jellyfin playlist items response');
+    } else if (page.length < 100) {
+      break;
+    }
+  }
+
+  // Keep delete URLs bounded even for playlists already inflated by duplicates.
+  for (let i = 0; i < existingIds.length; i += 100) {
+    const delUrl = buildUrl(url, `Playlists/${playlistId}/Items`);
+    delUrl.searchParams.set('EntryIds', existingIds.slice(i, i + 100).join(','));
+    const deleted = await fetch(delUrl.toString(), {
+      method: 'DELETE', headers: authHeaders(apiKey), signal: AbortSignal.timeout(10_000),
+    });
+    if (!deleted.ok) throw new Error(`Could not clear Jellyfin playlist items (HTTP ${deleted.status})`);
   }
 
   if (!itemIds.length) return;
