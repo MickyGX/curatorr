@@ -43,7 +43,7 @@
         const _playlistCards = Array.isArray(playlistCards) ? playlistCards : [];
         const _plexMachineId = String(plexMachineId || '').trim();
         const _msType = String(typeof mediaServerType !== 'undefined' ? mediaServerType : 'plex').trim().toLowerCase();
-        const _msLabel = _msType === 'jellyfin' ? 'Jellyfin' : _msType === 'emby' ? 'Emby' : 'Plex';
+        const _msLabel = _msType === 'jellyfin' ? 'Jellyfin' : _msType === 'navidrome' ? 'Navidrome' : _msType === 'emby' ? 'Emby' : 'Plex';
         const _isAdmin = ['admin', 'co-admin'].includes(String(role || '').trim().toLowerCase());
         function fmtDate(ts) {
           if (!ts) return '—';
@@ -2035,7 +2035,7 @@
         flameHtml = '<span class="cur-track-flame" title="' + escAttr(title) + '" aria-label="' + escAttr(title) + '">🔥</span>';
       }
 
-      var _isNonPlex = _msType === 'jellyfin' || _msType === 'emby';
+      var _isNonPlex = _msType === 'jellyfin' || _msType === 'emby' || _msType === 'navidrome';
       var albumThumbUrl = t.albumThumb
         ? (_isNonPlex ? t.albumThumb : '/api/plex/art?path=' + encodeURIComponent(t.albumThumb))
         : '';
@@ -7331,7 +7331,7 @@
               renderTierPills([['belter','Belter'],['decent','Decent'],['halfDecent','Half-Decent'],['skip','Skip'],['unranked','Unranked']], _wizardState.artistTiers, 'artist-tier', 'Artist tier') +
               renderTierPills([['belter','Belter'],['decent','Decent'],['halfDecent','Half-Decent'],['skip','Skip'],['unplayed','Unplayed']], _wizardState.trackTiers, 'track-tier', 'Track tier') +
             '</div>' +
-            (_msType === 'jellyfin' || _msType === 'emby' ? '' :
+            (_msType === 'jellyfin' || _msType === 'emby' || _msType === 'navidrome' ? '' :
               renderTierPills([['5','5★'],['4','4★'],['3','3★'],['2','2★'],['1','1★'],['unrated','Unrated']], _wizardState.userRatings, 'user-rating', 'Your Plex rating') +
               '<div class="spm-wizard-subsection-copy" style="margin-top:4px">Your own star rating in Plex, including Plexamp likes and dislikes. Unrated tracks are their own choice, so excluding 1★ and 2★ keeps unrated tracks. Ratings sync from Plex every few hours and when you rate a track; users who have never signed in to Curatorr with Plex have no ratings yet.</div>') +
           '</div>' +

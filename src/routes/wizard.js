@@ -811,7 +811,7 @@ export function registerWizard(app, ctx) {
     const config = loadConfig();
     const { getAdapter } = await import('../services/media-servers/index.js');
     const type = String(req.body?.mediaServerType || 'plex').toLowerCase();
-    if (!['plex', 'jellyfin', 'emby'].includes(type)) {
+    if (!['plex', 'jellyfin', 'emby', 'navidrome'].includes(type)) {
       return renderServerWizard(res, config, 2, 'Select a media server type.');
     }
 
@@ -869,9 +869,10 @@ export function registerWizard(app, ctx) {
     try {
       authResult = await adapter.authenticate(url, username, password);
     } catch (err) {
-      return renderServerWizard(res, configWithType, 2, `Could not authenticate with ${type === 'jellyfin' ? 'Jellyfin' : 'Emby'}: ${safeMessage(err)}`);
+      return renderServerWizard(res, configWithType, 2, `Could not authenticate with ${type === 'navidrome' ? 'Navidrome' : (type === 'jellyfin' ? 'Jellyfin' : 'Emby')}: ${safeMessage(err)}`);
     }
 
+    if (type === 'navidrome' && !authResult.isAdmin) return renderServerWizard(res, configWithType, 2, 'A Navidrome administrator account is required for setup.');
     const { token: sessionToken, userId } = authResult;
 
     // Exchange the short-lived session token for a permanent admin API key.
@@ -889,7 +890,7 @@ export function registerWizard(app, ctx) {
     try {
       libraries = await adapter.getLibraries(url, apiKey);
     } catch (err) {
-      return renderServerWizard(res, configWithType, 2, `Could not fetch libraries from ${type === 'jellyfin' ? 'Jellyfin' : 'Emby'}: ${safeMessage(err)}`);
+      return renderServerWizard(res, configWithType, 2, `Could not fetch libraries from ${type === 'navidrome' ? 'Navidrome' : (type === 'jellyfin' ? 'Jellyfin' : 'Emby')}: ${safeMessage(err)}`);
     }
     if (!libraries.length) {
       return renderServerWizard(res, configWithType, 2, 'No music libraries found. Add a music library first.');
@@ -1337,6 +1338,7 @@ function sanitizeWizardConfig(config) {
       libraries: config.jellyfin?.libraries || [],
       availableLibraries: config.jellyfin?.availableLibraries || [],
     },
+    navidrome: { url: config.navidrome?.url || '', apiKeySet: Boolean(config.navidrome?.apiKey), libraries: config.navidrome?.libraries || [], availableLibraries: config.navidrome?.availableLibraries || [] },
     emby: {
       url: config.emby?.url || '',
       apiKeySet: Boolean(config.emby?.apiKey),

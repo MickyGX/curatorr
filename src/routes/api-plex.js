@@ -161,6 +161,13 @@ export function registerApiPlex(app, ctx) {
   app.get('/api/ms/art', requireUser, async (req, res) => {
     const config = loadConfig();
     const msType = String(config?.mediaServer?.type || 'plex').toLowerCase();
+    if (msType === 'navidrome') {
+      try {
+        const { getCoverArt } = await import('../services/media-servers/navidrome.js');
+        const image = await getCoverArt(config.navidrome.url, config.navidrome.apiKey, String(req.query?.id || ''));
+        return res.type(image.contentType).send(image.buffer);
+      } catch { return res.status(404).end(); }
+    }
     if (msType === 'jellyfin' || msType === 'emby') {
       const { url, apiKey } = config[msType] || {};
       if (!url || !apiKey) return res.status(404).end();
@@ -297,6 +304,13 @@ export function registerApiPlex(app, ctx) {
     const config = loadConfig();
     const msType = String(config?.mediaServer?.type || 'plex').toLowerCase();
     if (msType === 'plex') return res.status(400).end();
+    if (msType === 'navidrome') {
+      try {
+        const { getCoverArt } = await import('../services/media-servers/navidrome.js');
+        const image = await getCoverArt(config.navidrome.url, config.navidrome.apiKey, String(req.query?.itemId || ''));
+        return res.type(image.contentType).send(image.buffer);
+      } catch { return res.status(404).end(); }
+    }
     const { url, apiKey } = config[msType] || {};
     if (!url || !apiKey) return res.status(400).end();
     const itemId = String(req.query?.itemId || '').trim();

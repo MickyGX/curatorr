@@ -73,7 +73,7 @@ export function registerApiUtil(app, ctx) {
       `).get(requestedUserId);
       // For Jellyfin/Emby, users may not have any play history yet — accept them anyway.
       const msType = String(loadConfig()?.mediaServer?.type || 'plex').trim().toLowerCase();
-      const isNonPlex = msType === 'jellyfin' || msType === 'emby';
+      const isNonPlex = msType === 'jellyfin' || msType === 'emby' || msType === 'navidrome';
       setPreviewUserId(req, (exists || isNonPlex) ? requestedUserId : '');
       // Resolve canonical ID from the map cached during page load (avoids a Plex API round-trip).
       const idMap = req.session?.previewUserMap || {};

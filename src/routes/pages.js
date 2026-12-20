@@ -38,6 +38,7 @@ import { getPlaylistBuilderOptions } from '../services/playlist-builder-options.
 import { resolveLibraryAlbumMatch } from '../services/album-reconciliation.js';
 import { IMPORTED_PLAYLIST_SOURCE_TYPES, isImportedPlaylistSourceType } from '../services/import-matching.js';
 import * as jellyfinAdapter from '../services/media-servers/jellyfin.js';
+import * as navidromeAdapter from '../services/media-servers/navidrome.js';
 import * as embyAdapter from '../services/media-servers/emby.js';
 import { mediaBrowserAuthHeaders } from '../services/media-servers/mediabrowser-auth.js';
 
@@ -567,13 +568,13 @@ async function buildAdminUsersPageData({
 
   // ── Jellyfin / Emby: fetch live user list when no Plex token is configured ──
   const msType = String(config?.mediaServer?.type || 'plex').trim().toLowerCase();
-  if (livePlexUsers.length === 0 && (msType === 'jellyfin' || msType === 'emby')) {
+  if (livePlexUsers.length === 0 && (msType === 'jellyfin' || msType === 'emby' || msType === 'navidrome')) {
     const msCfg = config?.[msType] || {};
     const msUrl  = String(msCfg?.url    || '').trim();
     const msKey  = String(msCfg?.apiKey || '').trim();
     if (msUrl && msKey) {
       try {
-        const adapter = msType === 'emby' ? embyAdapter : jellyfinAdapter;
+        const adapter = msType === 'navidrome' ? navidromeAdapter : (msType === 'emby' ? embyAdapter : jellyfinAdapter);
         const users = await adapter.getUsers(msUrl, msKey);
         for (const u of users) {
           livePlexUsers.push({
@@ -802,7 +803,7 @@ async function buildLocalAdminPreviewData({
   });
 
   const msTypePreview = String(config?.mediaServer?.type || 'plex').trim().toLowerCase();
-  const isNonPlexMs = msTypePreview === 'jellyfin' || msTypePreview === 'emby';
+  const isNonPlexMs = msTypePreview === 'jellyfin' || msTypePreview === 'emby' || msTypePreview === 'navidrome';
 
   // ── Jellyfin / Emby: always use the media server's user list as the source of truth ──
   if (isNonPlexMs) {
@@ -813,7 +814,7 @@ async function buildLocalAdminPreviewData({
     let options = [];
     if (msUrl && msKey) {
       try {
-        const adapter = msTypePreview === 'emby' ? embyAdapter : jellyfinAdapter;
+        const adapter = msTypePreview === 'navidrome' ? navidromeAdapter : (msTypePreview === 'emby' ? embyAdapter : jellyfinAdapter);
         const msUsers = await adapter.getUsers(msUrl, msKey);
         // Build a map from lowercase name → DB-stored user_plex_id (preserves login-time casing)
         const dbUserRows = db.prepare('SELECT user_plex_id FROM user_preferences').all();
@@ -1133,6 +1134,7 @@ async function attachPlaylistArtwork(cards, config, fetchPlexPlaylistsForToken, 
   if (!playlistCards.length) return playlistCards;
 
   const msType = String(config?.mediaServer?.type || 'plex').toLowerCase();
+  if (msType === 'navidrome') return playlistCards;
   if (msType === 'jellyfin' || msType === 'emby') {
     const { url: msUrl, apiKey: msApiKey } = config[msType] || {};
     const playlistIds = playlistCards.map((playlist) => String(playlist?.plexPlaylistId || '')).filter(Boolean);
@@ -1196,7 +1198,7 @@ function finalizeBlendArtwork(cards, mediaServerType) {
   const msType = String(mediaServerType || 'plex').toLowerCase();
   for (const card of (Array.isArray(cards) ? cards : [])) {
     if (card?.artPath) {
-      card.artUrl = msType === 'jellyfin' || msType === 'emby'
+      card.artUrl = msType === 'jellyfin' || msType === 'emby' || msType === 'navidrome'
         ? `/api/ms/art?id=${encodeURIComponent(card.artPath)}${card.artTag ? `&tag=${encodeURIComponent(card.artTag)}` : ''}`
         : `/api/plex/art?path=${encodeURIComponent(card.artPath)}`;
     } else if (card?.fallbackTrackRatingKey) {

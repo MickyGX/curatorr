@@ -15,7 +15,8 @@ import * as plex     from './plex.js';
 import * as jellyfin from './jellyfin.js';
 import * as emby     from './emby.js';
 
-const ADAPTERS = { plex, jellyfin, emby };
+import * as navidrome from './navidrome.js';
+const ADAPTERS = { plex, jellyfin, emby, navidrome };
 
 /**
  * Returns the adapter for the given server type string.
@@ -48,6 +49,7 @@ export function getConfiguredCredential(config) {
   const type = String(config?.mediaServer?.type || 'plex').toLowerCase();
   if (type === 'plex')     return String(config?.plex?.token || '');
   if (type === 'jellyfin') return String(config?.jellyfin?.apiKey || '');
+  if (type === 'navidrome') return String(config?.navidrome?.apiKey || '');
   if (type === 'emby')     return String(config?.emby?.apiKey || '');
   return '';
 }
@@ -59,6 +61,7 @@ export function getConfiguredUrl(config) {
   const type = String(config?.mediaServer?.type || 'plex').toLowerCase();
   if (type === 'plex')     return String(config?.plex?.url || '');
   if (type === 'jellyfin') return String(config?.jellyfin?.url || '');
+  if (type === 'navidrome') return String(config?.navidrome?.url || '');
   if (type === 'emby')     return String(config?.emby?.url || '');
   return '';
 }
@@ -70,8 +73,9 @@ export function getConfiguredLibraryKeys(config) {
   const type = String(config?.mediaServer?.type || 'plex').toLowerCase();
   if (type === 'plex')     return config?.plex?.libraries || [];
   if (type === 'jellyfin') return config?.jellyfin?.libraries || [];
+  if (type === 'navidrome') return config?.navidrome?.libraries || [];
   if (type === 'emby')     return config?.emby?.libraries || [];
   return [];
 }
 
-export { plex, jellyfin, emby };
+export { plex, jellyfin, emby, navidrome };

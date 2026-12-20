@@ -77,6 +77,10 @@
                   <input type="radio" name="mediaServerType" value="emby" <%= msType === 'emby' ? 'checked' : '' %> />
                   <span class="wizard-radio-label">Emby</span>
                 </label>
+                <label class="wizard-radio-item<%= msType === 'navidrome' ? ' wizard-radio-item--active' : '' %>">
+                  <input type="radio" name="mediaServerType" value="navidrome" <%= msType === 'navidrome' ? 'checked' : '' %> />
+                  <span class="wizard-radio-label">Navidrome</span>
+                </label>
               </div>
             </div>
 
@@ -126,6 +130,21 @@
                 <div class="wizard-hint">Used once to obtain an API key. The password is not stored.</div>
               </div>
             </div>
+            <div id="ms-fields-navidrome" class="ms-fields<%= msType !== 'navidrome' ? ' ms-fields--hidden' : '' %>">
+              <div class="wizard-field">
+                <label class="wizard-label" for="navidromeUrl">Navidrome server URL</label>
+                <input class="wizard-input" type="url" id="navidromeUrl" name="serverUrl" value="<%= msType === 'navidrome' ? (config.navidrome?.url || '') : '' %>" placeholder="http://192.168.1.x:4533" />
+              </div>
+              <div class="wizard-field">
+                <label class="wizard-label" for="navidromeUsername">Admin username</label>
+                <input class="wizard-input" type="text" id="navidromeUsername" name="serverUsername" autocomplete="username" placeholder="Your Navidrome admin username" />
+              </div>
+              <div class="wizard-field">
+                <label class="wizard-label" for="navidromePassword">Admin password</label>
+                <input class="wizard-input" type="password" id="navidromePassword" name="serverPassword" autocomplete="current-password" placeholder="Your Navidrome admin password" />
+                <div class="wizard-hint">Used once to obtain an API key. The password is not stored.</div>
+              </div>
+            </div>
 
           </form>
           <div class="wizard-actions">
@@ -151,7 +170,7 @@
       <% } else if (step === 3) { %>
         <% var activeType = config.mediaServer?.type || 'plex'; %>
         <% var activeCfg = config[activeType] || config.plex || {}; %>
-        <% var serverLabel = activeType === 'plex' ? 'Plex' : (activeType === 'jellyfin' ? 'Jellyfin' : 'Emby'); %>
+        <% var serverLabel = activeType === 'plex' ? 'Plex' : (activeType === 'navidrome' ? 'Navidrome' : (activeType === 'jellyfin' ? 'Jellyfin' : 'Emby')); %>
         <div class="wizard-body">
           <h2 class="wizard-title">Select music libraries</h2>
           <p class="wizard-desc">Choose which <%= serverLabel %> music libraries Curatorr should monitor and include in smart playlists.</p>
@@ -273,7 +292,7 @@
               <a href="/overview" class="wizard-skip-link">Continue as administrator only</a>
             </div>
           <% } else { %>
-            <% var serverDisplayName = finalServerType === 'jellyfin' ? 'Jellyfin' : 'Emby'; %>
+            <% var serverDisplayName = finalServerType === 'navidrome' ? 'Navidrome' : (finalServerType === 'jellyfin' ? 'Jellyfin' : 'Emby'); %>
             <p class="wizard-desc">Your server is configured. Sign in with your <strong><%= serverDisplayName %> account</strong> to link your personal library, playlists, and play history.</p>
             <div class="wizard-info-box">
               <div class="wizard-info-row">

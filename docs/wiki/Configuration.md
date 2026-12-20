@@ -192,3 +192,12 @@ Curatorr stores runtime data in `DATA_DIR`, including:
 Back up `DATA_DIR` and the file at `CONFIG_PATH` to preserve history, imported M3U source content, artwork, integration settings, and listener mappings. Keep configuration backups private because they contain credentials.
 
 For playlists alone, **Playlists → Back up and restore playlists** downloads a portable backup file that can rebuild them on a reinstalled or new media server. See [Playlist Backup and Restore](Playlist-Backup.md).
+
+
+## Navidrome
+
+Select **Navidrome** in server setup and enter the server URL and a Navidrome administrator account. Select the music folders to index. Update the connection and selected folders under **Settings → Navidrome**.
+
+Users sign in with their own Navidrome username and password. Curatorr stores a reusable salted Subsonic credential, not the password. Each user must sign in once before scheduled playlists can be written to their own account. Treat the Curatorr config and its backups as secrets; revoking/changing the account password requires signing in again.
+
+Library indexing, smart/global/personal/imported playlist sync and playback polling use OpenSubsonic. Playback is approximate: getNowPlaying has no reliable pause/seek position, and clients must report now-playing activity to Navidrome. No webhook is required. Plex-only features, including Tautulli, Plex Home, sonic ordering and Plex Daily Mix, remain unavailable. Use HTTPS when reaching Navidrome over an untrusted network. Automated tests use simulated responses; authentication, indexing, playlist ownership/replacement and now-playing were also checked against a disposable Navidrome 0.65 instance. This is initial support, with approximate playback tracking rather than exact pause/seek history.

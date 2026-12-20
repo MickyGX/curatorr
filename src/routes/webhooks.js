@@ -180,6 +180,7 @@ export function registerWebhooks(app, ctx) {
   function resolveEventSource(playbackSource) {
     if (playbackSource === 'tautulli') return 'tautulli';
     if (playbackSource === 'jellyfin') return 'jellyfin_webhook';
+    if (playbackSource === 'navidrome') return 'navidrome_poll';
     if (playbackSource === 'emby') return 'emby_webhook';
     return 'plex_webhook';
   }
@@ -1086,7 +1087,7 @@ export function registerWebhooks(app, ctx) {
   async function pollMediaServerSessions() {
     const config = loadConfig();
     const msType = String(config?.mediaServer?.type || 'plex').toLowerCase();
-    if (msType !== 'jellyfin' && msType !== 'emby') return;
+    if (msType !== 'jellyfin' && msType !== 'emby' && msType !== 'navidrome') return;
 
     const serverCfg = config[msType] || {};
     const { url, apiKey } = serverCfg;

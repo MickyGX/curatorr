@@ -3091,7 +3091,7 @@ async function syncSmartPlaylistForUser(ctx, userId, playlistType, playlistKey, 
   const config = loadConfig();
   const msType = String(config?.mediaServer?.type || 'plex').toLowerCase();
 
-  if (msType === 'jellyfin' || msType === 'emby') {
+  if (msType === 'jellyfin' || msType === 'emby' || msType === 'navidrome') {
     return syncSmartPlaylistForUserJellyfin(ctx, userId, playlistType, playlistKey, playlistCfg, smartConfig, options);
   }
 
@@ -3452,6 +3452,7 @@ export function createPlaylistService(ctx) {
     if (!url || !apiKey || !playlistId) return [];
 
     const remoteUserId = await adapter.getUserIdByName(url, apiKey, userPlexId);
+    if (msType === 'navidrome') return adapter.getPlaylistTrackRefs(url, apiKey, playlistId, remoteUserId);
     const tracks = [];
     let offset = 0;
     const pageSize = 1000;
@@ -3484,7 +3485,7 @@ export function createPlaylistService(ctx) {
     const config = ctx.loadConfig();
     const msType = String(config?.mediaServer?.type || 'plex').toLowerCase();
     let tracks = [];
-    if (msType === 'jellyfin' || msType === 'emby') {
+    if (msType === 'jellyfin' || msType === 'emby' || msType === 'navidrome') {
       tracks = await fetchJellyfinPlaylistTrackRefs(userPlexId, playlist.plexPlaylistId, msType).catch(() => []);
     } else {
       tracks = await fetchPlexPlaylistTrackRefs(userPlexId, playlist.plexPlaylistId).catch(() => []);
@@ -3497,7 +3498,7 @@ export function createPlaylistService(ctx) {
     if (!playlist?.plexPlaylistId) return [];
     const config = ctx.loadConfig();
     const msType = String(config?.mediaServer?.type || 'plex').toLowerCase();
-    if (msType === 'jellyfin' || msType === 'emby') {
+    if (msType === 'jellyfin' || msType === 'emby' || msType === 'navidrome') {
       return fetchJellyfinPlaylistTrackRefs(userPlexId, playlist.plexPlaylistId, msType).catch(() => []);
     }
     return fetchPlexPlaylistTrackRefs(userPlexId, playlist.plexPlaylistId).catch(() => []);
@@ -3507,12 +3508,13 @@ export function createPlaylistService(ctx) {
     if (!playlist?.plexPlaylistId) return;
     const config = ctx.loadConfig();
     const msType = String(config?.mediaServer?.type || 'plex').toLowerCase();
-    if (msType === 'jellyfin' || msType === 'emby') {
+    if (msType === 'jellyfin' || msType === 'emby' || msType === 'navidrome') {
       const { getAdapter } = await import('./media-servers/index.js');
       const adapter = getAdapter(msType);
       const { url, apiKey } = config[msType] || {};
       if (!url || !apiKey) return;
       const remoteUserId = await adapter.getUserIdByName(url, apiKey, userPlexId).catch(() => '');
+      if (msType === 'navidrome') return adapter.deletePlaylist(url, apiKey, playlist.plexPlaylistId, remoteUserId);
       const deleteUrl = new URL(`/Items/${encodeURIComponent(playlist.plexPlaylistId)}`, url);
       if (remoteUserId) deleteUrl.searchParams.set('UserId', remoteUserId);
       await fetch(deleteUrl.toString(), {
@@ -3543,7 +3545,7 @@ export function createPlaylistService(ctx) {
     const now = Date.now();
     const artworkState = normalizeArtworkState(playlist);
 
-    if (msType === 'jellyfin' || msType === 'emby') {
+    if (msType === 'jellyfin' || msType === 'emby' || msType === 'navidrome') {
       const { getAdapter } = await import('./media-servers/index.js');
       const adapter = getAdapter(msType);
       const { url, apiKey } = config[msType] || {};
@@ -4308,7 +4310,7 @@ export function createPlaylistService(ctx) {
       throw new Error(`No ${builtPlaylist?.playlistTitle || 'playlist'} tracks are available yet`);
     }
 
-    if (msType === 'jellyfin' || msType === 'emby') {
+    if (msType === 'jellyfin' || msType === 'emby' || msType === 'navidrome') {
       const { getAdapter } = await import('./media-servers/index.js');
       const adapter = getAdapter(msType);
       const serverCfg = config[msType] || {};
@@ -4450,7 +4452,7 @@ export function createPlaylistService(ctx) {
     const playlistKey = `global:${playlistDef.id}`;
     if (shouldSkipGeneratedPlaylistSync(db, userId, playlistKey, options)) return getGeneratedByKey(userId, playlistKey);
     // Jellyfin/Emby: use the generic adapter path
-    if (msType === 'jellyfin' || msType === 'emby') return syncGlobalPlaylistJellyfin(userId, playlistDef, config, msType, options);
+    if (msType === 'jellyfin' || msType === 'emby' || msType === 'navidrome') return syncGlobalPlaylistJellyfin(userId, playlistDef, config, msType, options);
     // Blend playlists only sync for users listed in blendUsers
     const blendUsersList = Array.isArray(playlistDef.rules?.blendUsers) ? playlistDef.rules.blendUsers : null;
     if (blendUsersList?.length && !blendUsersList.includes(userId)) return;
@@ -4514,7 +4516,7 @@ export function createPlaylistService(ctx) {
     const msType = String(config?.mediaServer?.type || 'plex').toLowerCase();
     const playlistKey = `personal:${playlistDef.id}`;
     if (shouldSkipGeneratedPlaylistSync(db, userId, playlistKey, options)) return getGeneratedByKey(userId, playlistKey);
-    if (msType === 'jellyfin' || msType === 'emby') return syncPersonalPlaylistJellyfin(userId, playlistDef, config, msType, options);
+    if (msType === 'jellyfin' || msType === 'emby' || msType === 'navidrome') return syncPersonalPlaylistJellyfin(userId, playlistDef, config, msType, options);
     if (!ctx.userHasOwnPlexToken(config, userId)) return;
     const ratingKeys = buildPlaylistRatingKeysFromRules(db, userId, playlistDef, config);
     if (!ratingKeys.length) return;
@@ -4573,7 +4575,7 @@ export function createPlaylistService(ctx) {
     const config = ctx.loadConfig();
     const msType = String(config?.mediaServer?.type || 'plex').toLowerCase();
     // Jellyfin/Emby: Last.fm station playlist sync not yet implemented
-    if (msType === 'jellyfin' || msType === 'emby') return;
+    if (msType === 'jellyfin' || msType === 'emby' || msType === 'navidrome') return;
     if (!ctx.userHasOwnPlexToken(config, userId)) return;
 
     // Cleanup: delete Plex playlists for stations that have been disabled
@@ -4714,7 +4716,7 @@ export function createPlaylistService(ctx) {
     }
     const config = ctx.loadConfig();
     const msType = String(config?.mediaServer?.type || 'plex').toLowerCase();
-    if (msType === 'jellyfin' || msType === 'emby') {
+    if (msType === 'jellyfin' || msType === 'emby' || msType === 'navidrome') {
       ctx.pushLog({
         level: 'info',
         app: 'listenbrainz',
@@ -4959,7 +4961,7 @@ export function createPlaylistService(ctx) {
 
     for (const row of rows) {
       try {
-        if (msType === 'jellyfin' || msType === 'emby') {
+        if (msType === 'jellyfin' || msType === 'emby' || msType === 'navidrome') {
           const { getAdapter } = await import('./media-servers/index.js');
           const adapter = getAdapter(msType);
           const { url, apiKey } = config[msType] || {};

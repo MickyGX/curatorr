@@ -8659,3 +8659,51 @@ describe('discovery ListenBrainz fallback', () => {
     });
   });
 });
+
+
+it('supports Navidrome setup, sign-in and secret-free settings using a mocked server', async () => {
+  const originalConfig = await readConfig();
+  const originalFetch = globalThis.fetch;
+  await writeConfig({ ...originalConfig, wizard: { ...originalConfig.wizard, completed: false } });
+  const { client: admin } = await login('testadmin', 'TestPassword1!');
+  globalThis.fetch = async (input, options) => {
+    if (!String(input).startsWith('http://navidrome.test')) return originalFetch(input, options);
+    const method = new URL(input).pathname.split('/').at(-1);
+    const body = new URLSearchParams(options.body);
+    const username = body.get('u');
+    if (method === 'getCoverArt.view') return new Response(new Uint8Array([1, 2, 3]), { headers: { 'Content-Type': 'image/jpeg' } });
+    const data = { status: 'ok', version: '1.16.1' };
+    if (method === 'getUser.view') data.user = { username, adminRole: username === 'owner' };
+    if (method === 'getMusicFolders.view') data.musicFolders = { musicFolder: [{ id: 1, name: 'Music' }] };
+    if (method === 'getUsers.view') data.users = { user: [{ username: 'owner' }, { username: 'alice' }] };
+    if (method === 'getNowPlaying.view') data.nowPlaying = { entry: [] };
+    return Response.json({ 'subsonic-response': data });
+  };
+  try {
+    const setup = await admin.postForm('/wizard/media-server', { mediaServerType: 'navidrome', serverUrl: 'http://navidrome.test', serverUsername: 'owner', serverPassword: 'owner-secret' }, '/wizard?step=2');
+    assert.equal(setup.status, 200);
+    assert.match(setup.text, /Select music libraries/);
+    const saved = await readConfig();
+    assert.equal(saved.mediaServer.type, 'navidrome');
+    assert.ok(saved.navidrome.apiKey);
+    assert.ok(!JSON.stringify(saved).includes('owner-secret'));
+    const user = createClient();
+    const signIn = await user.postForm('/auth/navidrome', { username: 'alice', password: 'alice-secret' }, '/auth/navidrome');
+    assert.equal(signIn.status, 302);
+    assert.equal((await user.request('/api/media-server/art?itemId=song')).status, 200);
+    assert.equal((await user.request('/api/ms/art?id=song')).status, 200);
+    assert.equal((await user.request('/api/music/thumb/track/song')).status, 200);
+    const connected = await readConfig();
+    const credential = JSON.parse(connected.navidrome.apiKey);
+    assert.equal(credential.users.alice.username, 'alice');
+    assert.ok(!JSON.stringify(connected).includes('alice-secret'));
+    const settings = await admin.request('/settings?tab=navidrome');
+    assert.equal(settings.status, 200);
+    assert.match(settings.text, /Save Navidrome/);
+    assert.ok(!settings.text.includes(credential.token));
+    assert.ok(!settings.text.includes(credential.users.alice.token));
+  } finally {
+    globalThis.fetch = originalFetch;
+    await writeConfig(originalConfig);
+  }
+});

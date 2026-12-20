@@ -1270,7 +1270,7 @@ export function registerAuth(app, ctx) {
   // Here we just authenticate the user for this session.
 
   async function handleMediaServerLogin(req, res, serverType) {
-    const serverLabel = serverType === 'jellyfin' ? 'Jellyfin' : 'Emby';
+    const serverLabel = serverType === 'navidrome' ? 'Navidrome' : (serverType === 'jellyfin' ? 'Jellyfin' : 'Emby');
     const ip = getClientIp(req);
     const blockedMinutes = checkLoginRateLimit(ip);
     if (blockedMinutes !== null) {
@@ -1336,7 +1336,12 @@ export function registerAuth(app, ctx) {
       if (!prefs.userWizardCompleted) req.session.postLoginRedirect = '/wizard/user';
     } catch (_err) { /* non-fatal */ }
 
-    const loginConfig = updateUserLogins(config, { identifier: username, curatorr: true });
+    let identityConfig = config;
+    if (serverType === 'navidrome') {
+      const { saveUserCredential } = await import('../services/media-servers/navidrome.js');
+      identityConfig = { ...config, navidrome: { ...config.navidrome, apiKey: saveUserCredential(config.navidrome.apiKey, authResult.token) } };
+    }
+    const loginConfig = updateUserLogins(identityConfig, { identifier: username, curatorr: true });
     if (loginConfig !== config) saveConfig(loginConfig);
 
     pushLog({ level: 'info', app: serverType, action: 'login.success', message: `${serverLabel} login successful.`, meta: { user: username } });
@@ -1369,6 +1374,21 @@ export function registerAuth(app, ctx) {
     const config = loadConfig();
     if (String(config?.mediaServer?.type || 'plex') !== 'emby') return res.redirect('/login');
     return handleMediaServerLogin(req, res, 'emby');
+  });
+
+
+  app.get('/auth/navidrome', (req, res) => {
+    if (req.session?.user) return res.redirect(consumePostLoginRedirect(req, '/overview'));
+    const config = loadConfig();
+    if (String(config?.mediaServer?.type || 'plex') !== 'navidrome') return res.redirect('/login');
+    return res.render('navidrome-login', { title: 'Navidrome Sign In', error: null });
+  });
+
+  app.post('/auth/navidrome', async (req, res) => {
+    if (req.session?.user) return res.redirect(consumePostLoginRedirect(req, '/overview'));
+    const config = loadConfig();
+    if (String(config?.mediaServer?.type || 'plex') !== 'navidrome') return res.redirect('/login');
+    return handleMediaServerLogin(req, res, 'navidrome');
   });
 
   const logoutHandler = (req, res) => {

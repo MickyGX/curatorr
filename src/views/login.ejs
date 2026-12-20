@@ -47,6 +47,8 @@
           <a class="plex-button media-server-button" href="/auth/jellyfin" aria-label="Sign in with Jellyfin">
             Sign in with Jellyfin
           </a>
+        <% } else if (msType === 'navidrome') { %>
+          <a class="plex-button media-server-button" href="/auth/navidrome">Sign in with Navidrome</a>
         <% } else if (msType === 'emby') { %>
           <a class="plex-button media-server-button" href="/auth/emby" aria-label="Sign in with Emby">
             Sign in with Emby

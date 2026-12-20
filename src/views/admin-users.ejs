@@ -234,7 +234,7 @@
         <%
           const _plexUsers = Array.isArray(plexUsers) ? plexUsers : [];
           const _msType = String(typeof mediaServerType !== 'undefined' ? mediaServerType : 'plex').trim().toLowerCase();
-          const _msLabel = _msType === 'jellyfin' ? 'Jellyfin' : _msType === 'emby' ? 'Emby' : 'Plex';
+          const _msLabel = _msType === 'jellyfin' ? 'Jellyfin' : _msType === 'navidrome' ? 'Navidrome' : _msType === 'emby' ? 'Emby' : 'Plex';
           const _summary = summary || {};
           const _summaryIcons = {
             plexUsers: '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M3.1 12.8c0-2.4 1.9-3.8 4.2-3.8s4.2 1.4 4.2 3.8H3.1zm4.2-6.2a2.4 2.4 0 1 1 0-4.8 2.4 2.4 0 0 1 0 4.8zm4.9 2.1c1.6.4 2.7 1.6 2.7 4.1h-1.7c0-1.4-.4-2.5-1.3-3.3.1-.2.2-.5.3-.8z"/></svg>',

@@ -4949,6 +4949,18 @@ export function registerApiMusic(app, ctx) {
       playlistTitle = String(playlistRow.playlist_title || 'Playlist');
     }
 
+    if (msType === 'navidrome') {
+      try {
+        const { getAdapter } = await import('../services/media-servers/index.js');
+        const adapter = getAdapter(msType);
+        const { url, apiKey } = config.navidrome || {};
+        const remoteUserId = await adapter.getUserIdByName(url, apiKey, userPlexId);
+        const items = await adapter.getPlaylistTracks(url, apiKey, playlistId, remoteUserId);
+        const tracks = items.slice(offset, offset + limit).map(item => ({ ...item, title: item.trackTitle, duration: item.durationMs, albumThumb: '/api/music/thumb/track/' + encodeURIComponent(item.ratingKey), artistThumb: '' }));
+        return res.json({ ok: true, tracks, total: items.length, playlistTitle, playlistId });
+      } catch { return res.status(502).json({ error: 'Could not read the Navidrome playlist.' }); }
+    }
+
     // ── Jellyfin / Emby path ──────────────────────────────────────────────────
     if (msType === 'jellyfin' || msType === 'emby') {
       const { url: msUrl, apiKey } = config[msType] || {};
@@ -6923,6 +6935,13 @@ export function registerApiMusic(app, ctx) {
   app.get('/api/music/thumb/track/:key', requireUser, async (req, res) => {
     const config = loadConfig();
     const msType = String(config?.mediaServer?.type || 'plex').toLowerCase();
+    if (msType === 'navidrome') {
+      try {
+        const { getCoverArt } = await import('../services/media-servers/navidrome.js');
+        const image = await getCoverArt(config.navidrome.url, config.navidrome.apiKey, req.params.key);
+        return res.type(image.contentType).send(image.buffer);
+      } catch { return res.status(404).end(); }
+    }
     if (msType === 'jellyfin' || msType === 'emby') {
       const { url, apiKey } = config[msType] || {};
       if (!url || !apiKey) return res.status(404).end();
@@ -6971,6 +6990,11 @@ export function registerApiMusic(app, ctx) {
   app.get('/api/music/thumb/artist/:name', requireUser, async (req, res) => {
     const config = loadConfig();
     const msType = String(config?.mediaServer?.type || 'plex').toLowerCase();
+    if (msType === 'navidrome') {
+      const track = db.prepare('SELECT rating_key FROM master_tracks WHERE artist_name = ? LIMIT 1').get(String(req.params.name || ''));
+      if (!track?.rating_key) return res.status(404).end();
+      return res.redirect('/api/music/thumb/track/' + encodeURIComponent(track.rating_key));
+    }
     const artistName = decodeURIComponent(req.params.name);
     const cacheKey = `artist:${normalizeArtistMatchText(artistName)}`;
     const cached = getThumbCache(cacheKey);
@@ -7213,6 +7237,11 @@ export function registerApiMusic(app, ctx) {
   app.get('/api/music/thumb/album', requireUser, async (req, res) => {
     const config = loadConfig();
     const msType = String(config?.mediaServer?.type || 'plex').toLowerCase();
+    if (msType === 'navidrome') {
+      const track = db.prepare('SELECT rating_key FROM master_tracks WHERE artist_name = ? AND album_name = ? LIMIT 1').get(String(req.query?.artist || ''), String(req.query?.album || ''));
+      if (!track?.rating_key) return res.status(404).end();
+      return res.redirect('/api/music/thumb/track/' + encodeURIComponent(track.rating_key));
+    }
     const artistName = String(req.query?.artist || '').trim();
     const albumName = String(req.query?.album || '').trim();
     const noArtistFallback = /^(1|true|yes)$/i.test(String(req.query?.noArtistFallback || '').trim());

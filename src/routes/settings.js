@@ -9,6 +9,7 @@ import { parsePlaylistArtworkDataUrl, savePlaylistArtworkBuffer } from '../servi
 import { pruneDeselectedPlexLibraries } from '../services/plex-library-cleanup.js';
 import { runLastfmHistoryBackfillForUser } from '../services/lastfm-backfill.js';
 import * as jellyfinAdapter from '../services/media-servers/jellyfin.js';
+import * as navidromeAdapter from '../services/media-servers/navidrome.js';
 import * as embyAdapter from '../services/media-servers/emby.js';
 import { buildBlendableUsers } from './pages.js';
 import {
@@ -630,6 +631,7 @@ export function registerSettings(app, ctx) {
         apiKey: canViewServiceSecrets ? String(config.lidarr?.apiKey || '') : '',
         apiKeySet: Boolean(String(config.lidarr?.apiKey || '').trim()),
       },
+      navidrome: { ...config.navidrome, apiKey: '', apiKeySet: Boolean(config.navidrome?.apiKey) },
       // The MA token is never rendered, even for admins.
       musicAssistant: (({ token: _token, ...rest }) => rest)(getMaConfig(config)),
     };
@@ -943,6 +945,25 @@ export function registerSettings(app, ctx) {
   });
 
   // ── Emby settings ─────────────────────────────────────────────────────────
+
+  app.post('/settings/navidrome', requireAdmin, async (req, res) => {
+    const config = loadConfig();
+    const url = normalizeBaseUrl(String(req.body?.navidromeUrl || config.navidrome?.url || '').trim());
+    let apiKey = config.navidrome?.apiKey || '';
+    try {
+      if (req.body?.serverPassword) {
+        const auth = await navidromeAdapter.authenticate(url, String(req.body.serverUsername || '').trim(), String(req.body.serverPassword));
+        if (!auth.isAdmin) throw new Error('An administrator account is required.');
+        apiKey = url === config.navidrome?.url && apiKey ? navidromeAdapter.replaceAdminCredential(apiKey, auth.token) : auth.token;
+      } else if (url !== config.navidrome?.url) throw new Error('Reconnect when changing the server URL.');
+      const info = await navidromeAdapter.verifyConnection(url, apiKey);
+      const availableLibraries = await navidromeAdapter.getLibraries(url, apiKey);
+      const raw = req.body?.libraries;
+      const libraries = Array.isArray(raw) ? raw : (raw ? [raw] : []);
+      saveConfig({ ...config, navidrome: { ...config.navidrome, url, apiKey, ...info, libraries, availableLibraries } });
+      return res.redirect('/settings?tab=navidrome&success=1');
+    } catch { return res.status(400).send('Could not connect to Navidrome. Check the URL and administrator credentials.'); }
+  });
 
   app.post('/settings/emby', requireAdmin, (req, res) => {
     const config = loadConfig();
@@ -1661,7 +1682,7 @@ export function registerSettings(app, ctx) {
   app.get('/settings/ms-users', requireAdmin, async (_req, res) => {
     const config = loadConfig();
     const msType = String(config?.mediaServer?.type || 'plex').trim().toLowerCase();
-    if (msType !== 'jellyfin' && msType !== 'emby') {
+    if (msType !== 'jellyfin' && msType !== 'emby' && msType !== 'navidrome') {
       return res.status(400).json({ error: 'This endpoint is only available for Jellyfin/Emby.' });
     }
     const msCfg = config?.[msType] || {};
@@ -1688,7 +1709,7 @@ export function registerSettings(app, ctx) {
     const lastPlayStmt = db.prepare('SELECT MAX(started_at) AS last_play_at FROM play_events WHERE user_plex_id = ?');
 
     try {
-      const adapter = msType === 'emby' ? embyAdapter : jellyfinAdapter;
+      const adapter = msType === 'navidrome' ? navidromeAdapter : (msType === 'emby' ? embyAdapter : jellyfinAdapter);
       const users   = await adapter.getUsers(msUrl, msKey);
       const payload = users.map((u) => {
         const identifier = u.name;

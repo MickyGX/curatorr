@@ -137,6 +137,8 @@
             <img class="settings-tab-icon settings-tab-icon--app" src="/icons/jellyfin.png" alt="" />
             <span class="settings-tab-text">Jellyfin</span>
           </button>
+          <% } else if (mediaServerType === 'navidrome') { %>
+          <button class="settings-tab-btn" type="button" data-tab="navidrome">Navidrome</button>
           <% } else if (mediaServerType === 'emby') { %>
           <button class="settings-tab-btn<%= _tab === 'emby' ? ' is-active' : '' %>" type="button" data-tab="emby">
             <img class="settings-tab-icon settings-tab-icon--app" src="/icons/emby.png" alt="" />
@@ -514,6 +516,22 @@
         <% } %>
 
         <%# ── Emby ─────────────────────────────────────────────────────────── %>
+        <% if (mediaServerType === 'navidrome') { %>
+        <div class="settings-tab-panel<%= _tab === 'navidrome' ? ' is-active' : '' %>" data-tab="navidrome">
+          <form method="post" action="/settings/navidrome" class="settings-form">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+            <h2>Navidrome</h2>
+            <label>Server URL<input type="url" name="navidromeUrl" value="<%= config.navidrome?.url || '' %>" required /></label>
+            <label>Administrator username<input name="serverUsername" autocomplete="username" /></label>
+            <label>Administrator password<input type="password" name="serverPassword" autocomplete="current-password" placeholder="Leave blank to keep the saved connection" /></label>
+            <p>Playback is polled automatically. Each user must sign in once with their Navidrome account before playlists can sync to that account. Passwords are not stored.</p>
+            <% (config.navidrome?.availableLibraries || []).forEach(function(lib) { %>
+            <label><input type="checkbox" name="libraries" value="<%= lib.key %>" <%= (config.navidrome?.libraries || []).includes(lib.key) ? 'checked' : '' %> /><%= lib.title %></label>
+            <% }); %>
+            <button type="submit" class="primary-button">Save Navidrome</button>
+          </form>
+        </div>
+        <% } %>
         <% if (mediaServerType === 'emby') { %>
         <div class="settings-tab-panel<%= _tab === 'emby' ? ' is-active' : '' %>" data-tab="emby">
           <div class="dash-panel">
@@ -2760,7 +2778,7 @@
                   window.location.href = '/playlists?editGlobal=' + encodeURIComponent(id);
                 });
                 card.querySelector('.gp-delete-btn').addEventListener('click', function() {
-                  CuratorrUI.confirm('Delete this global playlist? It will no longer be synced to <%= mediaServerType === 'jellyfin' ? 'Jellyfin' : mediaServerType === 'emby' ? 'Emby' : 'Plex' %>.', {
+                  CuratorrUI.confirm('Delete this global playlist? It will no longer be synced to <%= mediaServerType === 'jellyfin' ? 'Jellyfin' : mediaServerType === 'navidrome' ? 'Navidrome' : mediaServerType === 'emby' ? 'Emby' : 'Plex' %>.', {
                     title: 'Delete global playlist',
                     confirmLabel: 'Delete',
                     danger: true,
@@ -3077,7 +3095,7 @@
 
               <%
                 const _msTypeUsers = String(mediaServerType || 'plex').toLowerCase();
-                const _msLabelUsers = _msTypeUsers === 'jellyfin' ? 'Jellyfin' : _msTypeUsers === 'emby' ? 'Emby' : 'Plex';
+                const _msLabelUsers = _msTypeUsers === 'jellyfin' ? 'Jellyfin' : _msTypeUsers === 'navidrome' ? 'Navidrome' : _msTypeUsers === 'emby' ? 'Emby' : 'Plex';
                 const _msUsersEndpoint = _msTypeUsers === 'plex' ? '/settings/plex-users' : '/settings/ms-users';
                 const _msLastSeenLabel = _msTypeUsers === 'plex' ? 'Last seen (Plex)' : 'Last play';
               %>
