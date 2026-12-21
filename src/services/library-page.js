@@ -1,5 +1,5 @@
 const STATUS="CASE WHEN COALESCE(s.excluded_from_smart,0)=1 THEN 'skip' WHEN s.tier IN ('belter','decent','half-decent','skip') THEN s.tier WHEN COALESCE(s.skip_count,0)>0 THEN 'half-decent' WHEN COALESCE(s.play_count,0)>0 THEN 'decent' ELSE 'curatorr' END";
-const ORDERS={plays:'COALESCE(s.play_count,0)',track:'m.track_title COLLATE NOCASE',artist:'m.artist_name COLLATE NOCASE',album:'m.album_name COLLATE NOCASE',skips:'COALESCE(s.skip_count,0)',recent:'s.last_played_at',bpm:'e.bpm',status:"CASE COALESCE(s.tier,'curatorr') WHEN 'belter' THEN 5 WHEN 'curatorr' THEN 4 WHEN 'decent' THEN 3 WHEN 'half-decent' THEN 2 ELSE 1 END"};
+const ORDERS={plays:'COALESCE(s.play_count,0)',track:'m.track_title COLLATE NOCASE',artist:'m.artist_name COLLATE NOCASE',album:'m.album_name COLLATE NOCASE',skips:'COALESCE(s.skip_count,0)',recent:'s.last_played_at',bpm:'e.bpm',status:`CASE (${STATUS}) WHEN 'belter' THEN 5 WHEN 'curatorr' THEN 4 WHEN 'decent' THEN 3 WHEN 'half-decent' THEN 2 ELSE 1 END`};
 export function getLibraryPage(db,userId,query={}){
  const q=String(query.q||'').trim().slice(0,150),scope=['library','heard','unplayed'].includes(query.scope)?query.scope:'library',sort=Object.hasOwn(ORDERS,query.sort)?query.sort:'plays';
  const direction=['asc','desc'].includes(query.direction)?query.direction:['track','artist','album'].includes(sort)?'asc':'desc';

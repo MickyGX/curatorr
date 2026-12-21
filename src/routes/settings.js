@@ -564,6 +564,11 @@ export function registerSettings(app, ctx) {
 
   // ── GET /settings ─────────────────────────────────────────────────────────
 
+  app.get('/settings/library-snapshot', requireSettingsAdmin, (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    res.json(db.prepare('SELECT COUNT(*) tracks,COUNT(DISTINCT artist_name) artists FROM master_tracks').get());
+  });
+
   app.get('/settings', requireSettingsAdmin, async (req, res) => {
     const config = loadConfig();
     const themeDefaultsResult = String(req.query?.themeDefaultsResult || '').trim();
@@ -676,7 +681,7 @@ export function registerSettings(app, ctx) {
 
     const maListenerOptions = canViewServiceSecrets ? listMaListenerOptions(config) : [];
     res.render('settings', {
-      uiLibrarySnapshot: res.locals.uiNext ? db.prepare('SELECT COUNT(*) tracks,COUNT(DISTINCT artist_name) artists FROM master_tracks').get() : null,
+      uiLibrarySnapshot: res.locals.uiNext ? { pending: true } : null,
       maListenerOptions,
       title: 'Settings — Curatorr',
       user: req.session.user,

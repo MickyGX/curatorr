@@ -2,6 +2,28 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { initDb } from '../db.js';
 import { getLibraryPage } from '../services/library-page.js';
+
+test('status sorting uses the same exclusions and behavioural tiers as filtering', () => {
+  const db = initDb(':memory:');
+  try {
+    const track = db.prepare('INSERT INTO master_tracks(rating_key,track_title) VALUES (?,?)');
+    const stats = db.prepare('INSERT INTO track_stats(plex_rating_key,user_plex_id,tier,play_count,skip_count,excluded_from_smart) VALUES (?,?,?,?,?,?)');
+    for (const [key,tier,plays,skips,excluded] of [
+      ['excluded','belter',10,0,1], ['played','curatorr',3,0,0],
+      ['skipped','curatorr',3,1,0], ['belter','belter',0,4,0], ['new','curatorr',0,0,0],
+    ]) {
+      track.run(key,key);
+      stats.run(key,'alice',tier,plays,skips,excluded);
+    }
+    stats.run('new','bob','belter',99,0,0);
+    const keys = direction => getLibraryPage(db,'alice',{sort:'status',direction}).rows.map(row => row.rating_key);
+    assert.deepEqual(keys('desc'), ['belter','new','played','skipped','excluded']);
+    assert.deepEqual(keys('asc'), ['excluded','skipped','played','new','belter']);
+    for (const [tier,key] of [['skip','excluded'],['half-decent','skipped'],['decent','played'],['curatorr','new'],['belter','belter']]) {
+      assert.deepEqual(getLibraryPage(db,'alice',{tier}).rows.map(row => row.rating_key), [key]);
+    }
+  } finally { db.close(); }
+});
 test('full library searches beyond the first page and isolates listener counters',()=>{
  const db=initDb(':memory:');try{
  const insert=db.prepare('INSERT INTO master_tracks(rating_key,artist_name,track_title,album_name) VALUES (?,?,?,?)');for(let n=0;n<65;n++)insert.run(String(n),'Artist',n===64?'A literal 100% find':'Track '+String(n).padStart(2,'0'),'Album');

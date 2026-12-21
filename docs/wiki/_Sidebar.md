@@ -2,6 +2,7 @@
 
 - [Home](Home.md)
 - [Quick Start](Quick-Start.md)
+- [1.0 UI Preview](1.0-Preview.md)
 - [Configuration](Configuration.md)
 - [Authentication and Roles](Authentication-and-Roles.md)
 - [Integrations](Integrations.md)

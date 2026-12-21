@@ -55,7 +55,7 @@
    const sourceField=identity.querySelector('input[readonly]')?.closest('label');if(sourceField){const small=document.createElement('small');small.textContent='Each instance uses one primary source. Another source needs a separate instance and data folders.';sourceField.append(small);}
    const note=page.querySelector('.b-settings-note');if(note){note.classList.add('notice');note.hidden=false;note.replaceChildren();text(note,'strong','Server connection ≠ listener sign-in');note.append(document.createElement('br'),'The saved source connection reads the library. Signing in with your music account identifies the listener and owns their personal playlists.');identity.append(note);}
    const footer=general.querySelector(':scope>.settings-card-actions');if(footer){footer.classList.add('form-actions');text(footer,'span','Changes apply when saved','settings-save-state');identity.append(footer);}
-   if(context.library){const snapshot=document.createElement('section');snapshot.className='settings-panel b-library-snapshot';text(snapshot,'h2','Library snapshot');text(snapshot,'p','The library indexed by this Curatorr instance.');const metrics=document.createElement('div');metrics.className='detail-grid';for(const [name,value]of [['Tracks',context.library.tracks],['Artist names',context.library.artists]]){const metric=document.createElement('div');text(metric,'span',name,'eyebrow');text(metric,'strong',Number(value||0).toLocaleString());metrics.append(metric);}snapshot.append(metrics);const link=text(snapshot,'a','Explore all tracks','btn');link.href='/tracks';identity.after(snapshot);}
+   if(context.library){const snapshot=document.createElement('section');snapshot.className='settings-panel b-library-snapshot';text(snapshot,'h2','Library snapshot');text(snapshot,'p','The library indexed by this Curatorr instance.');const metrics=document.createElement('div');metrics.className='detail-grid';for(const [name,value]of [['Tracks',context.library.tracks],['Artist names',context.library.artists]]){const metric=document.createElement('div');text(metric,'span',name,'eyebrow');text(metric,'strong',context.library.pending?'—':Number(value||0).toLocaleString());metrics.append(metric);}snapshot.append(metrics);const link=text(snapshot,'a','Explore all tracks','btn');link.href='/tracks';identity.after(snapshot);}
  }
  const services=page.querySelector('.b-connections-overview');if(services){services.classList.add('settings-panel');services.replaceChildren();text(services,'h2','Connected services');text(services,'p','Saved connections for this instance. Choose a service to manage its settings.');for(const service of context.services||[]){const original=tabs.find(b=>b.dataset.tab===service.tab);if(!original)continue;const row=document.createElement('div');row.className='connection';text(row,'span',service.name.slice(0,2),'service-icon');const copy=document.createElement('div');copy.className='identity';text(copy,'strong',service.name);text(copy,'small',service.purpose);row.append(copy);text(row,'span',service.configured?'Configured':'Not configured','status '+(service.configured?'decent':''));const details=text(row,'button','Details','btn small');details.type='button';details.setAttribute('aria-label','Manage '+service.name);details.addEventListener('click',()=>original.click());services.append(row);}text(services,'div','Configured means settings have been saved. It does not mean a live connection check passed.','notice');}
  // Preserve less-used settings in their original forms, behind named disclosures.
@@ -103,8 +103,34 @@
    urls?.remove();analysis?.remove();
    const urlPanel=serverSections.get('urls')?.section.querySelector('.settings-b-extra-panel');if(urlPanel){const heading=document.createElement('h2');heading.textContent='URLs, playback and account access';urlPanel.prepend(heading);}
  }
+ let snapshotRequest = null;
+ async function loadLibrarySnapshot() {
+  const snapshot = general?.querySelector('.b-library-snapshot');
+  if (!snapshot || !context.library?.pending || snapshotRequest) return;
+  const status = snapshot.querySelector('p');
+  snapshot.setAttribute('aria-busy', 'true');
+  status.textContent = 'Loading library snapshot…';
+  snapshotRequest = fetch('/settings/library-snapshot', { headers: { Accept: 'application/json' } });
+  try {
+   const response = await snapshotRequest;
+   if (!response.ok) throw new Error('Snapshot unavailable');
+   const counts = await response.json();
+   if (![counts.tracks, counts.artists].every(value => Number.isSafeInteger(value) && value >= 0)) throw new Error('Invalid snapshot');
+   const values = snapshot.querySelectorAll('.detail-grid strong');
+   values[0].textContent = counts.tracks.toLocaleString();
+   values[1].textContent = counts.artists.toLocaleString();
+   context.library = counts;
+   status.textContent = 'The library indexed by this Curatorr instance.';
+  } catch {
+   status.textContent = 'Library snapshot could not be loaded. Select this tab again to retry.';
+  } finally {
+   snapshotRequest = null;
+   snapshot.removeAttribute('aria-busy');
+  }
+ }
  function selectServer(key){
    serverSection=serverSections.has(key)?key:'general';
+   if (serverSection === 'snapshot') loadLibrarySnapshot();
    for(const [name,{section}]of serverSections)section.hidden=name!==serverSection;
    const selected=serverSections.get(serverSection)?.section;
    if(generalFooter){generalFooter.hidden=serverSection==='snapshot';(selected?.querySelector('.settings-card,.settings-b-extra-panel')||identity).append(generalFooter);}
