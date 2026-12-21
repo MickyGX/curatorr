@@ -1,0 +1,13 @@
+/* Restrained accents shared by every new B page; action buttons stay neutral. */
+:root{--ui-accent-dark:#b5a1ff;--ui-accent-light:#7050ad;--ui-accent:var(--ui-accent-dark)}
+:root[data-brand-theme="pulsarr"]{--ui-accent-dark:#8bcfc7;--ui-accent-light:#287c75}
+:root[data-brand-theme="sonarr"]{--ui-accent-dark:#9bbcff;--ui-accent-light:#3f65ad}
+:root[data-brand-theme="plex"]{--ui-accent-dark:#e5bc7a;--ui-accent-light:#8e682e}
+:root[data-theme="day"]{--ui-accent:var(--ui-accent-light)}
+.ui-next{--next-accent:var(--ui-accent)!important}
+.ui-next .overview-b,.ui-next .report-b,.ui-next .discovery-b,.ui-next .history-b,.ui-next .playlists-b,.ui-next .tracks-b,.ui-next .settings-b{--accent:var(--ui-accent)!important}
+:root:is([data-brand-theme="pulsarr"],[data-brand-theme="sonarr"],[data-brand-theme="plex"]) .ui-next .settings-b .b-settings-category.settings-choice.active{background:color-mix(in srgb,var(--accent) 12%,var(--panel))!important}
+:root:is([data-brand-theme="pulsarr"],[data-brand-theme="sonarr"],[data-brand-theme="plex"]) .ui-next .dash-content--report-b .report-b .chart-bar{background:color-mix(in srgb,var(--accent) 65%,var(--panel))!important}
+:root:is([data-brand-theme="pulsarr"],[data-brand-theme="sonarr"],[data-brand-theme="plex"]) .ui-next .dash-content--report-b .report-b .chart-bar:nth-last-child(-n+7){background:var(--accent)!important}
+
+:root:is([data-brand-theme="pulsarr"],[data-brand-theme="sonarr"],[data-brand-theme="plex"]) .ui-next :is(.overview-b,.report-b,.history-b) .period a.active{background:color-mix(in srgb,var(--accent) 16%,var(--panel))!important;color:var(--text)!important}

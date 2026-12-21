@@ -3,49 +3,54 @@
   const _navRole = locals.role || '';
   const _navActualRole = locals.actualRole || _navRole || '';
 %>
-<a class="nav-item<%= _navActivePage === 'overview' ? ' active' : '' %>" href="/overview">
+<a class="nav-item<%= _navActivePage === 'overview' ? ' active' : '' %>" href="/overview" aria-label="Overview"<%- _navActivePage === 'overview' ? ' aria-current="page"' : '' %>>
   <img class="nav-icon" src="/icons/overview.svg" alt="" />
   <span class="nav-label">Overview</span>
 </a>
-<a class="nav-item<%= _navActivePage === 'report' ? ' active' : '' %>" href="/report">
+<a class="nav-item<%= _navActivePage === 'report' ? ' active' : '' %>" href="/report" aria-label="Report"<%- _navActivePage === 'report' ? ' aria-current="page"' : '' %>>
   <img class="nav-icon" src="/icons/documents.svg" alt="" />
   <span class="nav-label">Report</span>
 </a>
-<a class="nav-item<%= _navActivePage === 'discover' ? ' active' : '' %>" href="/discover">
+<a class="nav-item<%= _navActivePage === 'discover' ? ' active' : '' %>" href="/discover" aria-label="Discover"<%- _navActivePage === 'discover' ? ' aria-current="page"' : '' %>>
   <img class="nav-icon" src="/icons/search.svg" alt="" />
   <span class="nav-label">Discover</span>
 </a>
-<a class="nav-item<%= _navActivePage === 'history' ? ' active' : '' %>" href="/history">
+<a class="nav-item<%= _navActivePage === 'history' ? ' active' : '' %>" href="/history" aria-label="History"<%- _navActivePage === 'history' ? ' aria-current="page"' : '' %>>
   <img class="nav-icon" src="/icons/activity-queue.svg" alt="" />
   <span class="nav-label">History</span>
 </a>
-<% if(!locals.uiNext){ %><a class="nav-item<%= _navActivePage === 'artists' ? ' active' : '' %>" href="/artists">
+<% if(!locals.uiNext){ %><a class="nav-item<%= _navActivePage === 'artists' ? ' active' : '' %>" href="/artists" aria-label="Artists"<%- _navActivePage === 'artists' ? ' aria-current="page"' : '' %>>
   <img class="nav-icon" src="/icons/music.svg" alt="" />
   <span class="nav-label">Artists</span>
 </a><% } %>
-<a class="nav-item<%= ['tracks','library'].includes(_navActivePage) ? ' active' : '' %>" href="/tracks">
+<a class="nav-item<%= ['tracks','library'].includes(_navActivePage) ? ' active' : '' %>" href="<%= locals.uiNext?'/library':'/tracks' %>" aria-label="<%= locals.uiNext?'Library':'Tracks' %>"<%- ['tracks','library'].includes(_navActivePage) ? ' aria-current="page"' : '' %>>
   <img class="nav-icon" src="/icons/vinyl-record.svg" alt="" />
   <span class="nav-label"><%= locals.uiNext?'Library':'Tracks' %></span>
 </a>
-<a class="nav-item<%= _navActivePage === 'playlists' ? ' active' : '' %>" href="/playlists">
+<a class="nav-item<%= _navActivePage === 'playlists' ? ' active' : '' %>" href="/playlists" aria-label="Playlists"<%- _navActivePage === 'playlists' ? ' aria-current="page"' : '' %>>
   <img class="nav-icon" src="/icons/category.svg" alt="" />
   <span class="nav-label">Playlists</span>
 </a>
-<% if(!locals.uiNext){ %><a class="nav-item<%= _navActivePage === 'missing-tracks' ? ' active' : '' %>" href="/missing-tracks">
+<% if(!locals.uiNext){ %><a class="nav-item<%= _navActivePage === 'missing-tracks' ? ' active' : '' %>" href="/missing-tracks" aria-label="Missing tracks"<%- _navActivePage === 'missing-tracks' ? ' aria-current="page"' : '' %>>
   <img class="nav-icon" src="/icons/downloading-soon.svg" alt="" />
   <span class="nav-label">Missing</span>
 </a><% } %>
-<% if(!locals.uiNext){ %><a class="nav-item<%= _navActivePage === 'lidarr-requests' ? ' active' : '' %>" href="/lidarr-requests">
+<% if(!locals.uiNext){ %><a class="nav-item<%= _navActivePage === 'lidarr-requests' ? ' active' : '' %>" href="/lidarr-requests" aria-label="Requests"<%- _navActivePage === 'lidarr-requests' ? ' aria-current="page"' : '' %>>
   <img class="nav-icon" src="/icons/download.svg" alt="" />
   <span class="nav-label">Requests</span>
 </a><% } %>
-<% if(!locals.uiNext){ %><a class="nav-item<%= _navActivePage === 'blend' ? ' active' : '' %>" href="/blend">
+<% if(!locals.uiNext){ %><a class="nav-item<%= _navActivePage === 'blend' ? ' active' : '' %>" href="/blend" aria-label="Blend"<%- _navActivePage === 'blend' ? ' aria-current="page"' : '' %>>
   <img class="nav-icon" src="/icons/blend.svg" alt="" />
   <span class="nav-label">Blend</span>
 </a><% } %>
 <% if (_navActualRole === 'admin' && !locals.uiNext) { %>
-<a class="nav-item<%= _navActivePage === 'admin-users' ? ' active' : '' %>" href="/admin/users">
+<a class="nav-item<%= _navActivePage === 'admin-users' ? ' active' : '' %>" href="/admin/users" aria-label="Users"<%- _navActivePage === 'admin-users' ? ' aria-current="page"' : '' %>>
   <img class="nav-icon" src="/icons/user-profile.svg" alt="" />
   <span class="nav-label">Users</span>
 </a>
 <% } %>
+
+<% if (locals.uiNext) { %><a class="nav-item<%= _navActivePage === 'settings' ? ' active' : '' %>" href="<%= _navActualRole === 'admin' ? '/settings' : '/user-settings' %>" aria-label="Settings" aria-current="<%= _navActivePage==='settings'?'page':'false' %>"><img class="nav-icon" src="/icons/settings.svg" alt="" /><span class="nav-label">Settings</span></a><% } %>
+<a class="nav-item next-ui-toggle" href="<%= locals.uiToggleUrl || '?ui=next' %>" aria-label="<%= locals.uiNext ? 'Switch to Classic UI' : 'Preview new UI' %>"><img class="nav-icon" src="/icons/sidebar-toggle.svg" alt="" /><span class="nav-label"><%= locals.uiNext ? 'Classic UI' : 'Preview new UI' %></span></a>
+
+<% if(locals.uiNext){ %><a class="nav-item<%= _navActivePage==='listening-room'?' active':'' %>" href="/listening-room" aria-label="Listening Room preview"><img class="nav-icon" src="/icons/media-play.svg" alt="" /><span class="nav-label">Listening Room · preview</span></a><% } %>

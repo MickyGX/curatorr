@@ -1,8 +1,11 @@
-import { getArtistLibraryPage } from '../services/artist-library.js';
-import { getLibraryPage } from '../services/library-page.js';
 import {discoverySection,legacyDiscoveryUrl} from '../services/discovery-navigation.js';
 import { getDiscoveryRecommendations } from '../services/discovery-editorial.js';
+import { getPlaylistInsights } from '../services/playlist-insights.js';
+import { getLibraryPage } from '../services/library-page.js';
+import { getArtistLibraryPage } from '../services/artist-library.js';
+import { buildHistoryJournal } from '../services/history-journal.js';
 import { buildListeningEditorial } from '../services/listening-editorial.js';
+import { buildReportPatterns } from '../services/report-patterns.js';
 // Page routes — HTML views
 
 import { ARTIST_RECOMMENDATION_MODEL_VERSION } from '../services/recommendations.js';
@@ -1777,6 +1780,8 @@ export function registerPages(app, ctx) {
     const { heatmapData, heatmapStartDow } = buildActivityHeatmap(userPlexId, since52w, now);
 
     res.render('overview', {
+      listeningEditorial: res.locals.uiNext ? buildListeningEditorial(db,userPlexId,now,{overview:true,playlistOwner:personalUserId}) : null,
+      editorialPeriod: ['7d','30d','3m'].includes(req.query.period) ? req.query.period : '30d',
       title: 'Overview — Curatorr',
       user,
       role,
@@ -2392,7 +2397,10 @@ export function registerPages(app, ctx) {
     const decadeDataAll = queryDecades(0);
     const { heatmapData, heatmapStartDow } = buildActivityHeatmap(userPlexId, since52w, now);
 
-    res.render('listening-report', {
+    res.render(res.locals.uiNext ? 'report-b' : 'listening-report', {
+      editorialPeriod: ['7d','30d','90d'].includes(req.query.period) ? req.query.period : '30d',
+      listeningEditorial: res.locals.uiNext ? buildListeningEditorial(db,userPlexId,now,{periodDefinitions:{'7d':7,'30d':30,'90d':90},alignDays:true}) : null,
+      reportPatterns: res.locals.uiNext ? buildReportPatterns(db,userPlexId,now,{periodDefinitions:{'7d':7,'30d':30,'90d':90},alignDays:true}) : null,
       title: 'Listening Report — Curatorr',
       user,
       role,
@@ -2452,10 +2460,30 @@ export function registerPages(app, ctx) {
 
   // ── History ───────────────────────────────────────────────────────────────
 
+  app.get('/api/music/playlists/insights', requireUser, requireWizardComplete, requireUserWizardComplete, async (req, res) => {
+    const config = loadConfig();
+    const { personalUserId, userPlexId } = await buildPageScope(req, config);
+    const key = String(req.query.playlistKey || '').slice(0,256);
+    const insights = getPlaylistInsights(db, personalUserId, key, userPlexId);
+    if (!insights) return res.status(404).json({error:'Playlist not found for this account.'});
+    res.json({ok:true,insights});
+  });
+
+  app.get('/listening-room', requireUser, requireWizardComplete, requireUserWizardComplete, async (req, res) => {
+    const config = loadConfig();
+    const { adminPreview, role, userPlexId } = await buildPageScope(req, config);
+    const roomTracks = userPlexId ? getRecentHistory(db, userPlexId, 12, 0) : [];
+    res.render('listening-room', { user: req.session.user, role, actualRole: getActualRole(req), adminPreview, config: safeConfig(config), roomTracks });
+  });
+
   app.get('/history', requireUser, requireWizardComplete, requireUserWizardComplete, async (req, res) => {
     const config = loadConfig();
     const user = req.session.user;
     const { adminPreview, role, userPlexId } = await buildPageScope(req, config);
+    if(res.locals.uiNext) return res.render('history-b',{
+      title:'Play History — Curatorr',user,role,actualRole:getActualRole(req),adminPreview,config:safeConfig(config),
+      historyJournal:buildHistoryJournal(db,userPlexId,req.query)
+    });
     const offset = Math.max(0, Number(req.query?.offset || 0));
     const limit = 100;
     const { history, hasMore } = paginateRolledHistory(
@@ -2472,6 +2500,7 @@ export function registerPages(app, ctx) {
     }));
 
     res.render('history', {
+      historyJournal: res.locals.uiNext ? buildHistoryJournal(db,userPlexId,req.query) : null,
       title: 'Play History — Curatorr',
       user,
       role,
@@ -2609,7 +2638,8 @@ export function registerPages(app, ctx) {
     const config = loadConfig();
     const user = req.session.user;
     const { adminPreview, role, userPlexId, suggestionUserId } = await buildPageScope(req, config);
-    const trackRows = getTopTracks(db, userPlexId, 500).map((track) => ({
+    const libraryPage = null;
+    const trackRows = (libraryPage ? libraryPage.rows : getTopTracks(db, userPlexId, 500)).map((track) => ({
       ...track,
       track_title: stripArtistSuffix(track.track_title, track.artist_name),
       curatorrTier: deriveTrackTier(track),
@@ -2625,6 +2655,7 @@ export function registerPages(app, ctx) {
     });
 
     res.render('tracks', {
+      libraryPage,
       title: 'Tracks — Curatorr',
       user,
       role,
@@ -2749,6 +2780,13 @@ export function registerPages(app, ctx) {
       attachPlaylistArtwork(playlistCards, config, fetchPlexPlaylistsForToken, userPlexToken),
     ]);
 
+    if (res.locals.uiNext) {
+      const covers = db.prepare("SELECT COALESCE(NULLIF(p.artist_name,''),m.artist_name) artist,COALESCE(NULLIF(p.album_name,''),m.album_name) album FROM playlist_tracks p LEFT JOIN master_tracks m ON m.rating_key=p.rating_key WHERE p.user_plex_id=? AND p.playlist_key=? ORDER BY p.source_position LIMIT 100");
+      for (const card of playlistCards) {
+        const rows = covers.all(userPlexId, card.playlistKey || '');
+        card.nextCovers = [...new Map(rows.filter(row=>row.artist && row.album).map(row=>[row.artist+'\0'+row.album,row])).values()].slice(0,4);
+      }
+    }
     res.render('playlists', {
       title: 'Playlists — Curatorr',
       user,

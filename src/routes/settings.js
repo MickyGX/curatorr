@@ -676,6 +676,7 @@ export function registerSettings(app, ctx) {
 
     const maListenerOptions = canViewServiceSecrets ? listMaListenerOptions(config) : [];
     res.render('settings', {
+      uiLibrarySnapshot: res.locals.uiNext ? db.prepare('SELECT COUNT(*) tracks,COUNT(DISTINCT artist_name) artists FROM master_tracks').get() : null,
       maListenerOptions,
       title: 'Settings — Curatorr',
       user: req.session.user,

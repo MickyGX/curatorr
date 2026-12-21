@@ -1,0 +1,78 @@
+/* Settings task tabs and fully expanded form surfaces. */
+.ui-next .settings-b .b-settings-categories{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+.ui-next .settings-b [data-settings-pane][hidden],.ui-next .settings-b .settings-card-actions[hidden]{display:none!important}
+.ui-next .settings-b .settings-card.gp-builder-card{display:none!important}
+.ui-next .settings-b .settings-detail-tabs[role=tablist]{scrollbar-width:thin}
+.ui-next .settings-b .settings-type-tabs{margin-top:0!important;margin-bottom:20px!important}
+.ui-next .settings-b .settings-b-explanation{margin:0 0 20px!important;color:var(--muted);font-size:12px}
+.ui-next .settings-b .settings-b-explanation>summary{cursor:pointer;padding:14px 0}
+.ui-next .settings-b .settings-b-explanation .settings-card{margin-top:10px!important}
+.ui-next .settings-b [data-settings-pane]>h2{font-size:18px;letter-spacing:-.35px;margin:0 0 8px;font-weight:700}
+.ui-next .settings-b [data-settings-pane]>h2+.settings-card-sub{margin:0 0 22px!important;font-size:12px!important;line-height:1.6!important}
+.ui-next .settings-b .settings-type-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:20px!important;margin:22px 0!important;align-items:start!important}
+.ui-next .settings-b .settings-type-grid>.field{min-width:0!important}
+.ui-next .settings-b .settings-pct-row{display:flex!important;align-items:center!important;gap:10px!important}
+.ui-next .settings-b .settings-pct-row input{flex:1;min-width:0!important}
+.ui-next .settings-b .settings-pct-sym{font-size:11px!important;color:var(--muted)!important;flex:none}
+.ui-next .settings-b .spt-cap-row{display:flex!important;align-items:center!important;flex-wrap:wrap!important;gap:12px!important;padding:20px 0!important;border-block:1px solid var(--line)!important;margin:20px 0!important}
+.ui-next .settings-b .spt-cap-label,.ui-next .settings-b .spt-cap-sym{font-size:11px!important;color:var(--muted)!important}
+.ui-next .settings-b .spt-cap-slider{flex:1;min-width:100px;accent-color:var(--accent)}
+.ui-next .settings-b .spt-cap-num{width:75px!important;flex:none!important}
+.ui-next .settings-b .spt-cap-preview{flex-basis:100%;font-size:11px!important;color:var(--muted)!important;text-align:left!important}
+.ui-next .settings-b .tf-details{border:1px solid var(--line)!important;border-radius:7px!important;margin:24px 0 0!important;background:transparent!important}
+.ui-next .settings-b .tf-summary{padding:15px 18px!important;color:var(--text)!important;background:none!important;font-size:12px!important;font-weight:600!important;letter-spacing:0!important;text-transform:none!important}
+.ui-next .settings-b .tf-rule-count{font-size:10px!important;color:var(--muted)!important}
+.ui-next .settings-b .tf-body{padding:18px!important;border-top:1px solid var(--line)}
+.ui-next .settings-b .tf-rule-row{display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:10px!important;margin:12px 0!important}
+.ui-next .settings-b .tf-select,.ui-next .settings-b .tf-val-select{min-width:140px!important;flex:1 1 160px!important;width:auto!important}
+.ui-next .settings-b .tf-val{min-width:80px!important;flex:1 1 100px!important;width:auto!important}
+.ui-next .settings-b .tf-cs-label{font-size:11px!important;padding:8px 10px!important;border:1px solid var(--line)!important;border-radius:5px!important;background:transparent!important;white-space:normal!important}
+.ui-next .settings-b .tf-empty-hint{font-size:11px!important;line-height:1.6!important;font-style:normal!important;color:var(--muted)!important}
+.ui-next .settings-b .tf-remove-btn{padding:8px!important;background:none!important;border:1px solid var(--line)!important;border-radius:5px!important;color:var(--muted)!important}
+.ui-next .settings-b .cur-tier-table-wrap{margin:22px 0!important;border:1px solid var(--line)!important;border-radius:7px!important;overflow-x:auto!important}
+.ui-next .settings-b .cur-tier-table :is(th,td){border-radius:0!important;background:none!important;box-shadow:none!important;padding:15px!important}
+.ui-next .settings-b .cur-tier-table input{max-width:100px!important;text-align:center!important}
+.ui-next .settings-b [data-settings-pane="curation-rules"]>.field{margin:20px 0!important;max-width:560px}
+.ui-next .settings-b .settings-job-overview{margin-top:25px}
+.ui-next .settings-b .settings-job-feedback{display:block;padding:15px 18px;margin:0 0 20px;font-size:12px!important;line-height:1.6;background:var(--panel);border:1px solid var(--line);border-radius:7px}
+.ui-next .settings-b .settings-job-feedback:empty{display:none}
+.ui-next .settings-b .settings-job-overview .connection{gap:20px;min-width:0}
+.ui-next .settings-b .settings-job-overview .identity{flex:1;min-width:0}
+.ui-next .settings-b .settings-job-overview small{display:block;font-size:11px!important;line-height:1.6;margin-top:6px}
+.ui-next .settings-b .settings-job-overview .status{white-space:nowrap;font-size:10px}
+.ui-next .settings-b .settings-job-group>.settings-card-actions{margin:0 22px 22px!important}
+.ui-next .settings-b .settings-job-group>.settings-job-save{padding:20px 0 0!important;border:0!important;border-top:1px solid var(--line)!important;border-radius:0!important}
+.ui-next .settings-b .settings-job-group.settings-panel{padding:0!important}
+.ui-next .settings-b .settings-job-group>.settings-card-actions.form-actions.settings-job-save{padding:20px 0 0!important;border:0!important;border-top:1px solid var(--line)!important;border-radius:0!important;background:transparent!important}
+.ui-next .settings-b .settings-card-title>.settings-toggle{margin:0 0 0 auto!important}
+.ui-next .settings-b .settings-b-explanation .settings-card>.settings-card-sub{margin:0!important}
+.ui-next .settings-b .settings-job-group-summary{display:flex!important;align-items:center;gap:15px}
+.ui-next .settings-b .settings-job-group-summary:before{display:none!important}
+.ui-next .settings-b .settings-job-group-summary>.settings-job-group-title{margin:0!important;font-size:15px!important;font-weight:700!important;letter-spacing:0!important}
+.ui-next .settings-b .settings-job-group-title{flex:1}
+.ui-next .settings-b [data-settings-pane="jobs-tools"] .settings-job-maint{margin:0!important;padding:0!important;border:0!important}
+.ui-next .settings-b [data-settings-pane="curation-globals"] .gp-card{padding:20px 0!important;margin:0!important;border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0!important;background:none!important}
+.ui-next .settings-b .gp-card-header{display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap}
+.ui-next .settings-b .gp-card-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.ui-next .settings-b .gp-toggle-wrap{display:flex;align-items:center;gap:7px;font-size:11px}
+.ui-next .settings-b .gp-card .settings-card-title{font-size:15px!important}
+.ui-next .settings-b .settings-watch-table-wrap{overflow-x:auto!important;max-width:100%}
+.ui-next .settings-b .settings-smart-helper{font-size:11px!important;line-height:1.6!important;color:var(--muted)!important;letter-spacing:0!important;text-transform:none!important}
+.ui-next .settings-b .form-actions>:is(.settings-smart-helper,.settings-card-sub){order:-1;margin-right:auto!important;max-width:65%}
+.ui-next:has(.settings-b) .plex-modal{width:min(760px,calc(100vw - 32px))!important;max-height:calc(100dvh - 40px)!important;background:var(--panel)!important;color:var(--text)!important;border:1px solid var(--line)!important;border-radius:10px!important;box-shadow:0 25px 80px #0006!important;overflow:hidden}
+.ui-next:has(.settings-b) .plex-modal-header{padding:25px!important;background:none!important;border-bottom:1px solid var(--line)!important}
+.ui-next:has(.settings-b) .plex-modal-title{font-size:20px!important;letter-spacing:-.5px!important;font-weight:700!important;color:var(--text)!important}
+.ui-next:has(.settings-b) .plex-modal-subtitle{font-size:11px!important;font-weight:400!important;color:var(--muted)!important;margin-top:8px}
+.ui-next:has(.settings-b) .plex-modal-body{padding:25px!important;background:none!important}
+.ui-next:has(.settings-b) .settings-release-modal-summary{font-size:13px!important;line-height:1.6!important;font-weight:400!important;margin-bottom:16px!important;color:var(--text)!important}
+.ui-next:has(.settings-b) .settings-release-modal-list{padding:0!important;margin:0!important;list-style:none!important}
+.ui-next:has(.settings-b) .settings-release-modal-item{padding:16px 0!important;border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0!important;background:none!important;box-shadow:none!important;gap:14px!important}
+.ui-next:has(.settings-b) .settings-release-modal-tag{font-size:9px!important;font-weight:500!important;letter-spacing:1px!important;border:0!important;border-radius:4px!important;color:var(--muted)!important;background:color-mix(in srgb,var(--muted) 10%,transparent)!important}
+.ui-next:has(.settings-b) .settings-release-modal-text{font-size:12px!important;line-height:1.65!important;font-weight:400!important;color:var(--text)!important}
+.ui-next:has(.settings-b) .plex-modal-footer{padding:18px 25px!important;border-top:1px solid var(--line)!important;background:none!important;display:flex;justify-content:flex-end;gap:12px}
+.ui-next:has(.settings-b) .plex-modal-link{padding:10px 14px!important;border:1px solid var(--line)!important;border-radius:7px!important;background:none!important;color:var(--text)!important;font-size:12px!important;font-weight:600!important;box-shadow:none!important}
+.ui-next:has(.settings-b) .plex-modal-close{top:16px!important;right:16px!important;width:32px!important;height:32px!important;border:1px solid var(--line)!important;border-radius:7px!important;background:none!important;color:var(--text)!important;box-shadow:none!important}
+@media(max-width:1100px){.ui-next .settings-b .b-settings-categories{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+@media(max-width:760px){.ui-next .settings-b .b-settings-categories{grid-template-columns:repeat(2,minmax(0,1fr))!important}.ui-next .settings-b .settings-type-grid{grid-template-columns:1fr!important}.ui-next .settings-b .settings-job-overview .connection{flex-wrap:wrap}.ui-next .settings-b .settings-job-overview .identity{flex-basis:100%}.ui-next .settings-b .gp-card-header{align-items:flex-start}}
+
+.ui-next:has(.settings-b) .plex-modal{--panel:var(--next-panel);--line:var(--next-line);--text:var(--next-text);--muted:var(--next-muted);font-family:Inter,"Segoe UI",sans-serif!important}

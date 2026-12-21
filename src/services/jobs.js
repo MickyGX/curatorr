@@ -230,12 +230,16 @@ export function createJobService(ctx, jobFunctions) {
   }
 
   function _scheduleOne(jobId, intervalMinutes) {
+    if (/^(false|0|off|no)$/i.test(String(process.env.CURATORR_BACKGROUND_JOBS || '').trim())) return;
     if (handles[jobId]) { clearInterval(handles[jobId]); delete handles[jobId]; }
     handles[jobId] = setInterval(() => runJob(jobId).catch(() => {}), intervalMinutes * 60 * 1000);
     handles[jobId].unref();
   }
 
   function startAll(options = false) {
+    // Trial instances can inspect a copied installation without scheduling remote writes.
+    if (/^(false|0|off|no)$/i.test(String(process.env.CURATORR_BACKGROUND_JOBS || '').trim())) return;
+
     clearInterruptedRuns();
     const runImmediately = typeof options === 'boolean'
       ? options

@@ -1,5 +1,5 @@
 <%- include('partials/head', { pageTitle: title || 'Play History — Curatorr', extraCss: extraCss || ['/styles-layout.css', '/styles-curatorr.css'] }) %>
-<body class="dash-body">
+<body class="dash-body<%= locals.uiNext ? ' ui-next' : '' %>">
   <style>
     .dash-content--history { --ov-panel-line: rgba(255,255,255,0.14); --ov-muted: rgba(255,255,255,0.62); }
     .dash-content--history .cur-panel { margin-bottom: 16px; background: transparent; border: 0; border-radius: 0; }
@@ -40,6 +40,7 @@
 
       <div class="dash-content dash-content--history">
         <%- include('partials/plex-banner') %>
+<%- include('partials/history-journal') %>
         <%
           const _history = Array.isArray(history) ? history : [];
           const _hasMore = Boolean(hasMore);
@@ -58,6 +59,7 @@
           }
         %>
 
+        <% if(locals.uiNext){ %><details class="b-history-grouped"><summary>Grouped history, ratings and sorting</summary><% } %>
         <div class="cur-panel">
           <div class="cur-panel-header">
             <h3 class="cur-panel-title">Play history</h3>

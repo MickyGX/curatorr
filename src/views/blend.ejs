@@ -1,5 +1,5 @@
 <%- include('partials/head', { pageTitle: title || 'Blend — Curatorr', extraCss: extraCss || ['/styles-layout.css', '/styles-curatorr.css'] }) %>
-<body class="dash-body">
+<body class="dash-body<%= locals.uiNext ? ' ui-next' : '' %>">
   <style>
     .dash-content--blend { --ov-panel-line: rgba(255,255,255,0.14); --ov-muted: rgba(255,255,255,0.62); }
     .dash-content--blend .cur-panel { margin-bottom: 16px; background: transparent; border: 0; border-radius: 0; }
@@ -46,6 +46,7 @@
 
       <div class="dash-content dash-content--blend">
         <%- include('partials/plex-banner') %>
+<%- include('partials/page-intro', {heading:"Different tastes. Shared discoveries.", description:"Bring your listening together while keeping every profile personal.", eyebrow:"Blend", introArtists: locals.topArtists30d || locals.topArtists7d || locals.topArtists || []}) %>
 
         <div class="cur-panel cur-panel--playlist-carousel blend-carousel-panel">
           <div class="cur-panel-header cur-panel-header--playlist-carousel">

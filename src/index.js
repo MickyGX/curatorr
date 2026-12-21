@@ -1,3 +1,4 @@
+import { uiExperience } from './ui-experience.js';
 import { setDefaultResultOrder } from 'dns';
 setDefaultResultOrder('ipv4first');
 
@@ -1934,6 +1935,7 @@ app.use((_req, res, next) => {
   next();
 });
 
+app.use(uiExperience);
 app.use(express.static(path.join(__dirname, '..', 'public')));
 app.use(express.urlencoded({ extended: false, limit: URLENCODED_BODY_LIMIT }));
 app.use(express.json({ limit: JSON_BODY_LIMIT }));
@@ -2468,7 +2470,7 @@ export async function start() {
   // jobs that are overdue (their interval elapsed while the process was down/restarting)
   // on a staggered delay, so long-interval jobs aren't starved by frequent restarts.
   const config0 = loadConfig();
-  if (config0.wizard?.completed) {
+  if (config0.wizard?.completed && parseEnvFlag(process.env.CURATORR_BACKGROUND_JOBS, true)) {
     _routeCtx.jobService.startAll({
       runImmediately: false,
       catchUp: true,

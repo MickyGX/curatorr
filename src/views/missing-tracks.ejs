@@ -1,6 +1,6 @@
 <% const _mode = locals.pageMode === 'requests' ? 'requests' : 'tracks'; %>
 <%- include('partials/head', { pageTitle: title || 'Missing Tracks — Curatorr', extraCss: extraCss || ['/styles-layout.css', '/styles-curatorr.css'] }) %>
-<body class="dash-body">
+<body class="dash-body<%= locals.uiNext ? ' ui-next' : '' %>">
   <style>
     .dash-content--missing { --ov-panel-line: rgba(255,255,255,0.14); --ov-muted: rgba(255,255,255,0.62); }
     .dash-content--missing .cur-panel { margin-bottom: 16px; background: transparent; border: 0; border-radius: 0; }
@@ -45,6 +45,7 @@
         data-lidarr-eligible="<%= lidarrAutomationEligible ? '1' : '' %>"
         data-lidarr-configured="<%= lidarrConfigured ? '1' : '' %>">
         <%- include('partials/plex-banner') %>
+<%- include('partials/page-intro', {heading:_mode==='requests'?'Your requests, in progress.':'Complete the picture.', description:_mode === 'requests' ? 'Follow requests from discovery to your library, with clear progress and next actions.' : 'Find what your playlists are missing and review available matches.', eyebrow:_mode === 'requests' ? 'Requests' : 'Missing tracks', introArtists: locals.topArtists30d || locals.topArtists7d || locals.topArtists || []}) %>
 
 <%- include('partials/discovery-acquisition-table') %>
       </div>

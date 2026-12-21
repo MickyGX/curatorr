@@ -1,5 +1,5 @@
 <%- include('partials/head', { pageTitle: title || 'Discover — Curatorr', extraCss: extraCss || ['/styles-layout.css', '/styles-curatorr.css'] }) %>
-<body class="dash-body">
+<body class="dash-body<%= locals.uiNext ? ' ui-next' : '' %>">
   <style>
     /* ── Discover page ──────────────────────────────────────────────────── */
     .dash-content--discover {
@@ -146,6 +146,7 @@
 
       <div class="dash-content dash-content--discover">
         <%- include('partials/plex-banner') %>
+<% if(!locals.uiNext){ %><%- include('partials/editorial-pages', {editorialPage:'discover'}) %><% } else { %><div class="b-section-heading"><h1>Discovery tools</h1><a class="btn btn-ghost" href="/discover">Back to Discovery</a></div><% } %>
 <%- include('partials/discovery-tool-content') %>
       </div>
     </section>

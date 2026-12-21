@@ -1,6 +1,8 @@
       <div class="dash-user">
-        <div class="user-pill user-pill--menu" data-user-menu role="button" tabindex="0" aria-haspopup="true" aria-expanded="false">
+        <div class="user-pill user-pill--menu" data-user-menu aria-label="Account menu for <%= user.username %>" role="button" tabindex="0" aria-haspopup="true" aria-expanded="false">
+          <% if(locals.uiNext && (locals.actualRole || role)==='admin'){ %><img class="user-avatar b-admin-avatar" src="/icons/next/admin.svg" alt="" /><% }else{ %>
           <img class="user-avatar" src="<%= user.avatar || user.avatarFallback || '/icons/user-profile.svg' %>" alt="" onerror="this.onerror=null;this.src='<%= user.avatarFallback || '/icons/user-profile.svg' %>';" />
+          <% } %>
           <div class="user-meta">
             <span class="role"><%= role %></span>
             <div class="username"><%= user.username %></div>

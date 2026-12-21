@@ -1,0 +1,39 @@
+/* B's shared top navigation. Secondary destinations live in the avatar menu. */
+.ui-next .dash-sidebar { padding:0 35px!important;gap:30px!important; }
+.ui-next .dash-brand { gap:10px!important; }
+.ui-next .dash-brand .dash-logo,.ui-next .dash-brand .dash-logo img { width:31px!important;height:31px!important; }
+.ui-next .dash-brand .dash-brand-menu { display:none!important; }
+.ui-next .dash-nav { display:flex!important;gap:8px!important;align-items:center; }
+.ui-next .dash-nav .nav-item { flex-basis:42px!important;min-width:42px!important;height:42px!important;min-height:42px!important;padding:12px!important;margin:3px 0!important; }
+.ui-next .dash-nav .nav-item .nav-icon { width:17px!important;height:17px!important;filter:invert(1)!important;opacity:.75; }
+[data-theme="day"] .ui-next .dash-nav .nav-item .nav-icon { filter:none!important; }
+.ui-next .dash-user { margin-left:auto!important; }
+.ui-next .user-menu .theme-toggle { width:100%!important;max-width:none!important;display:flex!important;align-items:center;justify-content:flex-start;gap:12px;padding:12px!important;height:auto!important;border:0!important;border-radius:0!important;background:none!important;font:inherit;font-size:12px; }
+.ui-next .user-menu .theme-toggle img { width:17px!important;height:17px!important;flex-shrink:0; }
+.ui-next .next-shell-tools:empty { display:none; }
+.ui-next .b-more-pages { border-top:1px solid var(--next-line);padding:6px 0; }
+.ui-next .b-more-pages>summary { padding:12px;cursor:pointer;font-size:12px; }
+.ui-next .b-more-pages .user-menu-item { padding:10px 12px; }
+.ui-next .b-notification-host { position:relative;flex:0 0 36px;margin-left:-18px; }
+.ui-next .b-notifications { display:grid;place-items:center;position:relative;width:36px;height:36px;padding:8px;background:none;border:0;border-radius:7px;color:var(--next-text);cursor:pointer; }
+.ui-next .b-notifications img { width:20px;height:20px;filter:invert(1);opacity:.8; }
+[data-theme="day"] .ui-next .b-notifications img { filter:none; }
+.ui-next .b-notifications:hover { background:color-mix(in srgb,var(--next-text) 6%,transparent); }
+.ui-next .b-notifications.has-update:after { content:'';position:absolute;top:5px;right:5px;width:6px;height:6px;border-radius:50%;background:var(--next-accent);border:2px solid var(--next-panel); }
+.ui-next .b-notification-panel { position:absolute;top:calc(100% + 18px);right:0;width:290px;padding:22px;background:var(--next-panel);border:1px solid var(--next-line);border-radius:10px;box-shadow:0 15px 40px #0005;z-index:250; }
+.ui-next .b-notification-panel[hidden] { display:none!important; }
+.ui-next .b-notification-panel h2 { font-size:16px;margin:0 0 12px; }
+.ui-next .b-notification-panel p { font-size:12px;color:var(--next-muted);line-height:1.6;margin-bottom:15px; }
+.ui-next .b-notification-panel small { display:block;font-size:10px;color:var(--next-muted);margin-top:14px; }
+.ui-next .dash-content--overview .overview-b .page-heading { display:flex!important;align-items:center!important;justify-content:space-between!important;gap:20px!important;margin-bottom:24px!important; }
+.ui-next .dash-content--overview .overview-b .page-heading h2 { margin:0!important; }
+.ui-next .dash-content--overview .overview-b .btn.primary { background:var(--next-text)!important;border-color:var(--next-text)!important;color:var(--next-bg)!important; }
+.ui-next .dash-content--overview .overview-b h1 { font-weight:700!important; }
+@media(max-width:760px){ .ui-next .dash-sidebar { padding:10px 15px!important;gap:8px!important; } .ui-next .dash-nav { gap:2px!important; } .ui-next .b-notification-host { margin-left:0; } .ui-next .dash-nav .nav-item { flex-basis:42px!important;min-width:42px!important; } .ui-next .dash-content--overview .overview-b .page-heading { flex-wrap:wrap;align-items:flex-start!important;gap:16px!important; } }
+.ui-next .dash-nav .nav-item:hover,.ui-next .dash-nav .nav-item:focus-visible { flex-basis:auto!important; }
+@media(min-width:761px) { .ui-next .dash-sidebar { gap:32px!important; } }
+
+/* Utilities end with the account control. */
+.ui-next .b-notification-host{margin-left:auto!important;margin-right:-18px}.ui-next .dash-user{margin-left:0!important}.ui-next .user-avatar.b-admin-avatar{filter:invert(1);padding:5px;object-fit:contain}[data-theme="day"] .ui-next .user-avatar.b-admin-avatar{filter:none}@media(max-width:760px){.ui-next .b-notification-host{margin-right:0}}
+
+.ui-next .user-avatar.b-admin-avatar{width:28px!important;height:28px!important;padding:0!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important}

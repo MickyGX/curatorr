@@ -1,5 +1,5 @@
 <%- include('partials/head', { pageTitle: title || 'Artists — Curatorr', extraCss: extraCss || ['/styles-layout.css', '/styles-curatorr.css'] }) %>
-<body class="dash-body">
+<body class="dash-body<%= locals.uiNext ? ' ui-next' : '' %>">
   <style>
     .dash-content--artists { --ov-panel-line: rgba(255,255,255,0.14); --ov-muted: rgba(255,255,255,0.62); }
     .dash-content--artists .cur-panel { margin-bottom: 16px; background: transparent; border: 0; border-radius: 0; }
@@ -44,6 +44,7 @@
         %>
 
         <%- include('partials/plex-banner') %>
+<%- include('partials/page-intro', {heading:"Follow your favourites. Find your next.", description:"Your artist library, recommendations and listening context.", eyebrow:"Artists", introArtists: locals.topArtists30d || locals.topArtists7d || locals.topArtists || []}) %>
 
         <div class="cur-panel cur-panel--artists-table">
           <div class="cur-panel-header">

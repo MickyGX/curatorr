@@ -1,5 +1,5 @@
 <%- include('partials/head', { pageTitle: 'Curatorr · Setup', extraCss: locals.extraCss || [] }) %>
-<body class="login-body">
+<body class="login-body<%= locals.uiNext ? ' ui-next' : '' %>">
   <%- include('partials/theme-init') %>
   <div class="wizard-shell">
     <div class="wizard-card">
@@ -357,5 +357,6 @@
       if (checked) showPanel(checked.value);
     }());
   </script>
+<a class="next-auth-switch" href="<%= locals.uiToggleUrl || '?ui=next' %>"><%= locals.uiNext ? 'Classic UI' : 'Preview new UI' %></a>
 </body>
 </html>
