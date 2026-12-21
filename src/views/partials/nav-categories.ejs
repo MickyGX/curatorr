@@ -39,10 +39,10 @@
   <img class="nav-icon" src="/icons/download.svg" alt="" />
   <span class="nav-label">Requests</span>
 </a><% } %>
-<a class="nav-item<%= _navActivePage === 'blend' ? ' active' : '' %>" href="/blend">
+<% if(!locals.uiNext){ %><a class="nav-item<%= _navActivePage === 'blend' ? ' active' : '' %>" href="/blend">
   <img class="nav-icon" src="/icons/blend.svg" alt="" />
   <span class="nav-label">Blend</span>
-</a>
+</a><% } %>
 <% if (_navActualRole === 'admin') { %>
 <a class="nav-item<%= _navActivePage === 'admin-users' ? ' active' : '' %>" href="/admin/users">
   <img class="nav-icon" src="/icons/user-profile.svg" alt="" />

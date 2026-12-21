@@ -2621,6 +2621,10 @@ export function registerPages(app, ctx) {
   // ── Playlists ─────────────────────────────────────────────────────────────
 
   app.get('/playlists', requireUser, requireWizardComplete, requireUserWizardComplete, async (req, res) => {
+    if (req.query.tab === 'blend') {
+      if (res.locals.uiNext) return renderBlendPage(req,res);
+      const params = new URLSearchParams(req.query);params.delete('tab');return res.redirect('/blend'+(params.size?'?'+params:''));
+    }
     const config = loadConfig();
     const user = req.session.user;
     const { adminPreview, role, personalUserId: userPlexId } = await buildPageScope(req, config);
@@ -2791,7 +2795,7 @@ export function registerPages(app, ctx) {
   app.get('/missing-tracks', requireUser, requireWizardComplete, requireUserWizardComplete, renderMissingPage('tracks', 'Missing Tracks — Curatorr'));
   app.get('/lidarr-requests', requireUser, requireWizardComplete, requireUserWizardComplete, renderMissingPage('requests', 'Lidarr Requests — Curatorr'));
 
-  app.get('/blend', requireUser, requireWizardComplete, requireUserWizardComplete, async (req, res) => {
+  async function renderBlendPage(req, res) {
     const config = loadConfig();
     const { adminPreview, role, userPlexId } = await buildPageScope(req, config);
     const blendableUsers = await buildBlendableUsers(
@@ -2812,8 +2816,8 @@ export function registerPages(app, ctx) {
       fetchPlexPlaylistsForToken,
     );
     const currentBlendUser = blendableUsers.find((entry) => String(entry?.id || '').trim().toLowerCase() === String(userPlexId || '').trim().toLowerCase()) || null;
-    res.render('blend', {
-      title: 'Blend — Curatorr',
+    res.render(res.locals.uiNext?'blend-b':'blend', {
+      title: res.locals.uiNext?'Playlists · Blend — Curatorr':'Blend — Curatorr',
       user: req.session.user,
       role,
       actualRole: getActualRole(req),
@@ -2828,6 +2832,10 @@ export function registerPages(app, ctx) {
       mediaServerType: String(config?.mediaServer?.type || 'plex').toLowerCase(),
       extraCss: ['/styles-layout.css', '/styles-curatorr.css'],
     });
+  }
+  app.get('/blend', requireUser, requireWizardComplete, requireUserWizardComplete, (req,res) => {
+    if(res.locals.uiNext){const params=new URLSearchParams(req.query);params.set('tab','blend');return res.redirect('/playlists?'+params);}
+    return renderBlendPage(req,res);
   });
 
   // ── User settings ─────────────────────────────────────────────────────────
