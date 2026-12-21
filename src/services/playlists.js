@@ -1188,13 +1188,13 @@ function selectLimitedPlaylistTracks(tracks = [], {
 
 function djFlowScore(current, candidate) {
   let score = 0;
-  const currentCamelot = normalizeCamelotKey(current?.camelotKey || '');
-  const candidateCamelot = normalizeCamelotKey(candidate?.camelotKey || '');
+  const currentCamelot = current.camelot;
+  const candidateCamelot = candidate.camelot;
   if (!currentCamelot || !candidateCamelot) {
     score += 2;
   } else if (currentCamelot === candidateCamelot) {
     score += 0;
-  } else if (buildCamelotSet(currentCamelot, 'harmonic').has(candidateCamelot)) {
+  } else if (current.harmonic.has(candidateCamelot)) {
     score += 0.75;
   } else {
     score += 4;
@@ -1215,7 +1215,35 @@ function djFlowScore(current, candidate) {
   return score;
 }
 
+// Keep synchronous builders compatible while runtime syncs yield between DJ steps.
+function finishOrdering(steps) {
+  let step = steps.next();
+  while (!step.done) step = steps.next();
+  return step.value;
+}
+
+async function finishOrderingAsync(steps) {
+  let budgetStarted = performance.now();
+  let step = steps.next();
+  while (!step.done) {
+    if (performance.now() - budgetStarted >= 4) {
+      await new Promise((resolve) => setImmediate(resolve));
+      budgetStarted = performance.now();
+    }
+    step = steps.next();
+  }
+  return step.value;
+}
+
 export function sortPlaylistTracksByAnalysis(tracks = [], sortBy = 'bpmAsc') {
+  return finishOrdering(sortPlaylistTracksByAnalysisSteps(tracks, sortBy));
+}
+
+export function sortPlaylistTracksByAnalysisAsync(tracks = [], sortBy = 'bpmAsc') {
+  return finishOrderingAsync(sortPlaylistTracksByAnalysisSteps(tracks, sortBy));
+}
+
+function* sortPlaylistTracksByAnalysisSteps(tracks = [], sortBy = 'bpmAsc') {
   const items = Array.isArray(tracks) ? [...tracks] : [];
   if (!items.length) return [];
 
@@ -1242,21 +1270,26 @@ export function sortPlaylistTracksByAnalysis(tracks = [], sortBy = 'bpmAsc') {
   const withAnalysis = [];
   const withoutAnalysis = [];
   for (const track of items) {
-    if (track?.bpm != null || normalizeCamelotKey(track?.camelotKey || '')) withAnalysis.push(track);
+    const camelot = normalizeCamelotKey(track?.camelotKey || '');
+    if (track?.bpm != null || camelot) withAnalysis.push({ track, camelot, harmonic: buildCamelotSet(camelot, 'harmonic'), bpm: track.bpm, energy: track.energy });
     else withoutAnalysis.push(track);
   }
   if (withAnalysis.length < 2) {
-    return withAnalysis.sort(baseRatingComparator).concat(withoutAnalysis.sort(baseRatingComparator));
+    return withAnalysis.map((entry) => entry.track).sort(baseRatingComparator).concat(withoutAnalysis.sort(baseRatingComparator));
   }
 
-  const remaining = [...withAnalysis].sort((a, b) => compareNullableAsc(a?.bpm, b?.bpm) || compareNullableAsc(a?.energy, b?.energy) || baseRatingComparator(a, b));
+  const remaining = withAnalysis.sort((a, b) => compareNullableAsc(a.bpm, b.bpm) || compareNullableAsc(a.energy, b.energy) || baseRatingComparator(a.track, b.track));
   const ordered = [remaining.shift()];
   while (remaining.length) {
     const current = ordered[ordered.length - 1];
-    remaining.sort((a, b) => djFlowScore(current, a) - djFlowScore(current, b) || compareNullableAsc(a?.bpm, b?.bpm) || baseRatingComparator(a, b));
+    // Score each candidate once, not twice on every sort comparison. Keep the
+    // stable sort so equal-score tracks retain the previous step's tie order.
+    for (const candidate of remaining) candidate.score = djFlowScore(current, candidate);
+    remaining.sort((a, b) => a.score - b.score || compareNullableAsc(a.bpm, b.bpm) || baseRatingComparator(a.track, b.track));
     ordered.push(remaining.shift());
+    yield;
   }
-  return ordered.concat(withoutAnalysis.sort(baseRatingComparator));
+  return ordered.map((entry) => entry.track).concat(withoutAnalysis.sort(baseRatingComparator));
 }
 
 function hydratePlaylistTracks(masterTracks, tracks = [], fallbackTrackKeys = []) {
@@ -1274,7 +1307,7 @@ function hydratePlaylistTracks(masterTracks, tracks = [], fallbackTrackKeys = []
     .filter(Boolean);
 }
 
-function sortPlaylistTracksByMode(db, userPlexId, tracks = [], sortBy = 'default') {
+function* sortPlaylistTracksByModeSteps(db, userPlexId, tracks = [], sortBy = 'default') {
   const mode = normalizePlaylistBaseSort(sortBy, 'default');
   if (mode === 'default' || mode === 'source') return Array.isArray(tracks) ? [...tracks] : [];
   if (mode === 'random') return shufflePlaylistTracks(tracks);
@@ -1288,7 +1321,7 @@ function sortPlaylistTracksByMode(db, userPlexId, tracks = [], sortBy = 'default
       pc: Number(stat?.playCount || 0),
     };
   });
-  if (isAnalysisSortMode(mode)) return sortPlaylistTracksByAnalysis(items, mode);
+  if (isAnalysisSortMode(mode)) return yield* sortPlaylistTracksByAnalysisSteps(items, mode);
   return items.sort((a, b) => {
     if (mode === 'tierWeight') return (b.tw - a.tw) || (b.rc - a.rc) || (b.pc - a.pc);
     if (mode === 'playCount') return (b.pc - a.pc) || (b.rc - a.rc) || (b.tw - a.tw);
@@ -2845,7 +2878,7 @@ function _buildAverageStatMaps(db, userIds) {
 }
 
 // Core filter: given pre-built artist/track maps, apply all rules and return rating keys.
-function _applyFilterRules(db, masterTracks, artistMap, trackMap, rules, config, ratingMap = null) {
+function* _applyFilterRules(db, masterTracks, artistMap, trackMap, rules, config, ratingMap = null) {
   const smartSettings = config.smartPlaylist || {};
   const skipRank   = Number(smartSettings.artistSkipRank   ?? 2);
   const belterRank = Number(smartSettings.artistBelterRank ?? 8);
@@ -2958,7 +2991,7 @@ function _applyFilterRules(db, masterTracks, artistMap, trackMap, rules, config,
         danceability: fullTrack.danceability ?? null,
       };
     });
-    const orderedTracks = sortPlaylistTracksByAnalysis(selectedTracks, sortBy);
+    const orderedTracks = yield* sortPlaylistTracksByAnalysisSteps(selectedTracks, sortBy);
     const limitedTracks = selectLimitedPlaylistTracks(orderedTracks, {
       sortBy,
       topNPerArtist: topN,
@@ -3002,7 +3035,7 @@ export function isCombinedPersonalPlaylistKey(db, userId, playlistKey) {
   return Boolean(playlist?.rules?.combined);
 }
 
-function buildCombinedPlaylistTracks(db, userId, playlistDef) {
+function* buildCombinedPlaylistTracksSteps(db, userId, playlistDef) {
   const rules = playlistDef?.rules || {};
   const combined = normalizeCombinedPlaylistRules(rules.combined);
   if (!combined) return { eligible: [], selected: [] };
@@ -3011,7 +3044,7 @@ function buildCombinedPlaylistTracks(db, userId, playlistDef) {
   const pooled = combined.sources
     .filter((key) => key !== selfKey && !isCombinedPersonalPlaylistKey(db, userId, key))
     .flatMap((key) => hydratePlaylistTracks(masterTracks, getPlaylistTracks(db, userId, key)));
-  const eligible = sortPlaylistTracksByMode(db, userId, dedupeByRatingKey(pooled), rules.sortBy || 'ratingCount');
+  const eligible = yield* sortPlaylistTracksByModeSteps(db, userId, dedupeByRatingKey(pooled), rules.sortBy || 'ratingCount');
   const selected = selectLimitedPlaylistTracks(eligible, {
     sortBy: 'default',
     topNPerArtist: rules.topNPerArtist,
@@ -3027,11 +3060,11 @@ function countDistinctArtists(tracks) {
 }
 
 export function buildCombinedPlaylistRatingKeys(db, userId, playlistDef) {
-  return buildCombinedPlaylistTracks(db, userId, playlistDef).selected.map((track) => track.ratingKey);
+  return finishOrdering(buildCombinedPlaylistTracksSteps(db, userId, playlistDef)).selected.map((track) => track.ratingKey);
 }
 
-export function previewCombinedPlaylist(db, userId, playlistDef) {
-  const { eligible, selected } = buildCombinedPlaylistTracks(db, userId, playlistDef);
+export async function previewCombinedPlaylist(db, userId, playlistDef) {
+  const { eligible, selected } = await finishOrderingAsync(buildCombinedPlaylistTracksSteps(db, userId, playlistDef));
   return {
     trackCount: selected.length,
     artistCount: countDistinctArtists(selected),
@@ -3041,8 +3074,16 @@ export function previewCombinedPlaylist(db, userId, playlistDef) {
 }
 
 export function buildPlaylistRatingKeysFromRules(db, userId, playlistDef, config) {
+  return finishOrdering(buildPlaylistRatingKeysFromRulesSteps(db, userId, playlistDef, config));
+}
+
+export function buildPlaylistRatingKeysFromRulesAsync(db, userId, playlistDef, config) {
+  return finishOrderingAsync(buildPlaylistRatingKeysFromRulesSteps(db, userId, playlistDef, config));
+}
+
+function* buildPlaylistRatingKeysFromRulesSteps(db, userId, playlistDef, config) {
   if (playlistDef?.rules?.combined) {
-    return buildCombinedPlaylistTracks(db, userId, playlistDef).selected.map((track) => track.ratingKey);
+    return (yield* buildCombinedPlaylistTracksSteps(db, userId, playlistDef)).selected.map((track) => track.ratingKey);
   }
   const masterTracks = applyTrackFilters(getMasterTracks(db), playlistDef.trackFilters);
   if (!masterTracks.length) return [];
@@ -3052,10 +3093,11 @@ export function buildPlaylistRatingKeysFromRules(db, userId, playlistDef, config
   const blendMode  = blendUsers ? (rules.blendMode || 'average') : null;
 
   if (blendMode === 'intersection' || blendMode === 'union' || blendMode === 'veto') {
-    const perUserSets = blendUsers.map((uid) => {
+    const perUserSets = [];
+    for (const uid of blendUsers) {
       const { artistMap, trackMap, ratingMap } = _getUserStatMaps(db, uid);
-      return new Set(_applyFilterRules(db, masterTracks, artistMap, trackMap, rules, config, ratingMap));
-    });
+      perUserSets.push(new Set(yield* _applyFilterRules(db, masterTracks, artistMap, trackMap, rules, config, ratingMap)));
+    }
 
     if (blendMode === 'intersection') {
       if (!perUserSets.length) return [];
@@ -3078,7 +3120,7 @@ export function buildPlaylistRatingKeysFromRules(db, userId, playlistDef, config
   const { artistMap, trackMap, ratingMap } = (blendMode === 'average' && blendUsers)
     ? _buildAverageStatMaps(db, blendUsers)
     : _getUserStatMaps(db, userId);
-  return _applyFilterRules(db, masterTracks, artistMap, trackMap, rules, config, ratingMap);
+  return yield* _applyFilterRules(db, masterTracks, artistMap, trackMap, rules, config, ratingMap);
 }
 
 // ─── Full crescive / curative sync ───────────────────────────────────────────
@@ -4278,7 +4320,7 @@ export function createPlaylistService(ctx) {
     const baseSort = normalizePlaylistBaseSort(options.sortBy, 'default');
     let orderedPlaylist = {
       ...builtPlaylist,
-      tracks: sortPlaylistTracksByMode(db, userPlexId, hydratedTracks, baseSort),
+      tracks: await finishOrderingAsync(sortPlaylistTracksByModeSteps(db, userPlexId, hydratedTracks, baseSort)),
     };
     orderedPlaylist.trackKeys = orderedPlaylist.tracks.map((track) => track.ratingKey);
     orderedPlaylist.trackCount = orderedPlaylist.trackKeys.length;
@@ -4457,7 +4499,7 @@ export function createPlaylistService(ctx) {
     const blendUsersList = Array.isArray(playlistDef.rules?.blendUsers) ? playlistDef.rules.blendUsers : null;
     if (blendUsersList?.length && !blendUsersList.includes(userId)) return;
     if (!ctx.userHasOwnPlexToken(config, userId)) return;
-    const ratingKeys = buildPlaylistRatingKeysFromRules(db, userId, playlistDef, config);
+    const ratingKeys = await buildPlaylistRatingKeysFromRulesAsync(db, userId, playlistDef, config);
     if (!ratingKeys.length) return;
     const builtPlaylist = {
       playlistKey,
@@ -4490,7 +4532,7 @@ export function createPlaylistService(ctx) {
     const { url, apiKey } = config[msType] || {};
     if (!url || !apiKey) return;
 
-    const ratingKeys = buildPlaylistRatingKeysFromRules(db, userId, playlistDef, config);
+    const ratingKeys = await buildPlaylistRatingKeysFromRulesAsync(db, userId, playlistDef, config);
     if (!ratingKeys.length) return;
     const builtPlaylist = {
       playlistKey,
@@ -4518,7 +4560,7 @@ export function createPlaylistService(ctx) {
     if (shouldSkipGeneratedPlaylistSync(db, userId, playlistKey, options)) return getGeneratedByKey(userId, playlistKey);
     if (msType === 'jellyfin' || msType === 'emby' || msType === 'navidrome') return syncPersonalPlaylistJellyfin(userId, playlistDef, config, msType, options);
     if (!ctx.userHasOwnPlexToken(config, userId)) return;
-    const ratingKeys = buildPlaylistRatingKeysFromRules(db, userId, playlistDef, config);
+    const ratingKeys = await buildPlaylistRatingKeysFromRulesAsync(db, userId, playlistDef, config);
     if (!ratingKeys.length) return;
     const builtPlaylist = {
       playlistKey,
@@ -4548,7 +4590,7 @@ export function createPlaylistService(ctx) {
     const playlistKey = `personal:${playlistDef.id}`;
     if (shouldSkipGeneratedPlaylistSync(db, userId, playlistKey, options)) return getGeneratedByKey(userId, playlistKey);
 
-    const ratingKeys = buildPlaylistRatingKeysFromRules(db, userId, playlistDef, config);
+    const ratingKeys = await buildPlaylistRatingKeysFromRulesAsync(db, userId, playlistDef, config);
     if (!ratingKeys.length) return;
     const builtPlaylist = {
       playlistKey,

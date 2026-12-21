@@ -154,4 +154,16 @@ describe('combined playlists', () => {
     assert.deepEqual(saved.rules.combined, { sources: ['personal:newest', 'custom-import-top'] });
     assert.deepEqual(saved.rules.blendUsers, [], 'combined playlists are never blended');
   });
+
+  it('forwards asynchronous preview errors to Express error handling', async () => {
+    app.use((err, _req, res, _next) => res.status(500).json({ error: 'Preview unavailable' }));
+    // A closed database makes the async preview reject before it can produce counts.
+    db.close();
+    const result = await request(app).get('/api/music/playlists/personal/preview')
+      .query({ rules: JSON.stringify({ combined: { sources: ['personal:newest', 'custom-import-top'] }, sortBy: 'djFlow' }) })
+      .timeout({ response: 2000 });
+    assert.equal(result.status, 500);
+    assert.equal(result.body.error, 'Preview unavailable');
+  });
+
 });

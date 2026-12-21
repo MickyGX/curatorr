@@ -331,9 +331,9 @@ function buildPlaylistFeatureRules(payload = {}) {
   };
 }
 
-function buildPlaylistPreviewSnapshot(db, userPlexId, rules, trackFilters, smartSettings, options = {}) {
+async function buildPlaylistPreviewSnapshot(db, userPlexId, rules, trackFilters, smartSettings, options = {}) {
   if (rules?.combined) {
-    const counts = previewCombinedPlaylist(db, userPlexId, { id: options.selfId || '', rules });
+    const counts = await previewCombinedPlaylist(db, userPlexId, { id: options.selfId || '', rules });
     return { counts, featureTrackCount: counts.eligibleTrackCount, dedupeDuplicateCount: 0, dedupeDuplicateMatches: [] };
   }
   const duplicateLimit = Math.max(0, Math.min(10000, Number(options.dedupeReportLimit || 0) || 0));
@@ -7604,28 +7604,32 @@ export function registerApiMusic(app, ctx) {
   }
 
   // GET /api/music/playlists/personal/preview — must be before /:id to avoid route shadowing
-  app.get('/api/music/playlists/personal/preview', requireUser, (req, res) => {
-    const userPlexId = resolveCanonicalUserId(req);
-    let rules;
-    try { rules = JSON.parse(String(req.query?.rules || '{}')); } catch { return res.status(400).json({ error: 'Invalid rules JSON' }); }
-    let trackFilters;
-    try { trackFilters = req.query?.trackFilters ? normaliseTrackFiltersInput(JSON.parse(String(req.query.trackFilters))) : null; } catch { trackFilters = null; }
-    const config = loadConfig();
-    const smartSettings = config.smartPlaylist || {};
-    const preview = buildPlaylistPreviewSnapshot(db, userPlexId, rules, trackFilters, smartSettings, {
-      dedupeReportLimit: Number(req.query?.dedupeReportLimit || 20),
-    });
-    const counts = preview.counts;
-    res.json({
-      ok: true,
-      artistCount: counts.artistCount,
-      trackCount: counts.trackCount,
-      eligibleArtistCount: counts.eligibleArtistCount,
-      eligibleTrackCount: counts.eligibleTrackCount,
-      featureTrackCount: preview.featureTrackCount,
-      dedupeDuplicateCount: preview.dedupeDuplicateCount,
-      dedupeDuplicateMatches: preview.dedupeDuplicateMatches,
-    });
+  app.get('/api/music/playlists/personal/preview', requireUser, async (req, res, next) => {
+    try {
+      const userPlexId = resolveCanonicalUserId(req);
+      let rules;
+      try { rules = JSON.parse(String(req.query?.rules || '{}')); } catch { return res.status(400).json({ error: 'Invalid rules JSON' }); }
+      let trackFilters;
+      try { trackFilters = req.query?.trackFilters ? normaliseTrackFiltersInput(JSON.parse(String(req.query.trackFilters))) : null; } catch { trackFilters = null; }
+      const config = loadConfig();
+      const smartSettings = config.smartPlaylist || {};
+      const preview = await buildPlaylistPreviewSnapshot(db, userPlexId, rules, trackFilters, smartSettings, {
+        dedupeReportLimit: Number(req.query?.dedupeReportLimit || 20),
+      });
+      const counts = preview.counts;
+      res.json({
+        ok: true,
+        artistCount: counts.artistCount,
+        trackCount: counts.trackCount,
+        eligibleArtistCount: counts.eligibleArtistCount,
+        eligibleTrackCount: counts.eligibleTrackCount,
+        featureTrackCount: preview.featureTrackCount,
+        dedupeDuplicateCount: preview.dedupeDuplicateCount,
+        dedupeDuplicateMatches: preview.dedupeDuplicateMatches,
+      });
+    } catch (err) {
+      next(err);
+    }
   });
 
   // GET /api/music/playlists/personal/:id — must be after /preview to avoid route shadowing
@@ -7690,7 +7694,7 @@ export function registerApiMusic(app, ctx) {
     rules.artwork = artwork;
     const config = loadConfig();
     const smartSettings = config.smartPlaylist || {};
-    const preview = buildPlaylistPreviewSnapshot(db, userPlexId, rules, trackFilters, smartSettings);
+    const preview = await buildPlaylistPreviewSnapshot(db, userPlexId, rules, trackFilters, smartSettings);
     const allowEmptyDraft = Boolean(req.body?.allowEmptyDraft) || Boolean(importedSource);
     const removeImportedSourcePlaylistKey = importedSource
       && String(req.body?.removeImportedSourcePlaylistKey || '').trim() === importedSource.playlistKey
@@ -7805,7 +7809,7 @@ export function registerApiMusic(app, ctx) {
     const updated = { ...existing, name, rules, trackFilters };
     const config = loadConfig();
     const smartSettings = config.smartPlaylist || {};
-    const preview = buildPlaylistPreviewSnapshot(db, userPlexId, rules, trackFilters, smartSettings, { selfId: id });
+    const preview = await buildPlaylistPreviewSnapshot(db, userPlexId, rules, trackFilters, smartSettings, { selfId: id });
     const allowEmptyDraft = Boolean(req.body?.allowEmptyDraft);
     if (Number(preview.counts.trackCount || 0) <= 0 && !allowEmptyDraft) {
       return res.status(422).json({
