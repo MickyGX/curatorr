@@ -1,4 +1,4 @@
-// Discovery artwork groups only display images that actually loaded.
+// Editorial artwork groups only display images that actually loaded.
 export async function selectHeroArtwork(candidates, load, limit = 3) {
   const sources = [...new Set(candidates)].slice(0, 24);
   const selected = [];
@@ -32,6 +32,10 @@ function loadCover(src) {
 
 if (typeof document !== 'undefined') {
   const groups = [
+    { grid: '[data-overview-mosaic]', cards: 'template[data-overview-mosaic-card]', limit: 6, unavailable: 'No artist artwork available yet.', empty: 'No listening recorded in this period.' },
+    { grid: '[data-overview-artists]', cards: 'template[data-overview-artist-card]', limit: 6, unavailable: 'No artists with available artwork in this period.', empty: 'No listening recorded in this period.' },
+    { grid: '[data-overview-rediscovery]', cards: 'template[data-overview-rediscovery-card]', limit: 4, unavailable: 'No rediscovery tracks with available artwork yet.', empty: 'Not enough listening history for rediscovery yet.' },
+    { grid: '[data-overview-recent]', cards: 'template[data-overview-recent-card]', limit: 6, unavailable: 'No recent tracks with available artwork yet.', empty: 'No listening recorded.' },
     { grid: '[data-unheard-artwork]', cards: 'template[data-unheard-card]', unavailable: 'No unheard albums with available artwork yet.', empty: 'No unheard albums in your current library.' },
     { grid: '[data-arrivals-artwork]', cards: 'template[data-arrival-card]', unavailable: 'No recently added albums with available artwork yet.', empty: 'No completed requests matched to library albums yet. Music already in your library is above.' },
     { grid: '[data-recommendations-artwork]', cards: 'template[data-recommendation-card]', limit: 10, unavailable: 'No stored artist suggestions with available artwork yet.', empty: 'No stored artist suggestions for this listener.' },
@@ -45,7 +49,7 @@ if (typeof document !== 'undefined') {
       const selected = images.map(image => {
         const template = cards.find(card => card.dataset.artworkSrc === image.getAttribute('src'));
         const card = template.content.firstElementChild.cloneNode(true);
-        card.querySelector('img').addEventListener('error', () => card.remove(), { once: true });
+        (card.matches('img') ? card : card.querySelector('img')).addEventListener('error', () => card.remove(), { once: true });
         return card;
       });
       if (!selected.length) {
