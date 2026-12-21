@@ -1,5 +1,11 @@
 # Release Notes
 
+## v0.1.122 (2026-12-21)
+
+- Added initial Navidrome support through OpenSubsonic, including library indexing, account sign-in, playlist sync and playback polling (#26).
+- Fixed DJ Flow playlist ordering blocking the server on large libraries, keeping the UI and health checks responsive.
+- Clarified setup: each instance uses one primary media server. Another source needs a separate instance with its own configuration and data folders.
+
 ## v0.1.121 (2026-12-20)
 
 - Added saved/favourited TIDAL playlists alongside owned playlists in the import list (#200).
