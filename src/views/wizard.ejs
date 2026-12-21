@@ -57,7 +57,8 @@
         <% var msType = config.mediaServer?.type || 'plex'; %>
         <div class="wizard-body">
           <h2 class="wizard-title">Connect your media server</h2>
-          <p class="wizard-desc">Choose your media server. Curatorr will track plays and build smart playlists from your library. Webhooks are registered automatically where supported.</p>
+          <p class="wizard-desc">Choose the media server for this Curatorr instance. Curatorr will track plays and build smart playlists from its library. Webhooks are registered automatically where supported.</p>
+          <p class="wizard-desc">Each Curatorr instance uses one primary media server, selected during setup. To use a different source, run a separate Curatorr instance with its own configuration and data folders. Do not share these folders between instances.</p>
           <form method="post" action="/wizard/media-server" class="wizard-form" id="wsf2">
             <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
 
