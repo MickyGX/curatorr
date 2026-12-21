@@ -1,11 +1,12 @@
-/* Shared popup surfaces for B, including retained editors and dynamic dialogs. */
+/* Shared popup surfaces for B, including retained editors and dynamic dialogs.
+   Root specificity keeps saved Classic corner preferences out of B. */
 .ui-next :is(.plex-modal-backdrop,.spm-overlay,.cur-confirm-backdrop) {
   background:rgba(0,0,0,.65)!important;
   backdrop-filter:blur(8px);
   padding:20px!important;
   box-sizing:border-box;
 }
-.ui-next :is(.plex-modal,.spm-dialog,.cur-confirm,.b-playlist-dialog,dialog) {
+:root .ui-next :is(.plex-modal,.spm-dialog,.cur-confirm,.b-playlist-dialog,dialog) {
   --panel:var(--next-panel);--line:var(--next-line);--text:var(--next-text);--muted:var(--next-muted);--accent:var(--ui-accent);
   background:var(--next-bg)!important;
   background-image:none!important;
@@ -98,7 +99,7 @@
 .ui-next dialog::backdrop {background:rgba(0,0,0,.65);backdrop-filter:blur(8px)}
 @media(max-width:600px) {
   .ui-next :is(.plex-modal-backdrop,.spm-overlay,.cur-confirm-backdrop) {padding:10px!important}
-  .ui-next :is(.plex-modal,.spm-dialog,.cur-confirm,.b-playlist-dialog,dialog) {max-height:calc(100dvh - 20px)!important;border-radius:12px!important}
+  :root .ui-next :is(.plex-modal,.spm-dialog,.cur-confirm,.b-playlist-dialog,dialog) {max-height:calc(100dvh - 20px)!important;border-radius:12px!important}
   .ui-next :is(.plex-modal-header,.spm-header) {padding:22px 58px 18px 20px!important}
   .ui-next :is(.plex-modal-body,.spm-body) {padding:20px!important}
   .ui-next :is(.plex-modal-title,.spm-title,.cur-confirm-title) {font-size:20px!important;overflow-wrap:anywhere}
@@ -108,7 +109,7 @@
 }
 
 /* Artist and track details share the same edge-to-edge Library drawer. */
-.ui-next .tracks-b-dialog {max-height:100dvh!important;border:0!important;border-radius:0!important}
+:root .ui-next .tracks-b-dialog {max-height:100dvh!important;border:0!important;border-radius:0!important}
 .ui-next .b-artist-drawer {padding:0!important;justify-content:flex-end!important;align-items:stretch!important}
 .ui-next .b-artist-drawer .plex-modal {
   width:min(450px,100%)!important;height:100dvh!important;max-height:100dvh!important;
