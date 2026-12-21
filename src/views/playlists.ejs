@@ -1979,6 +1979,9 @@
           '</div>' +
           '<div class="imported-missing-inline__actions">' +
             '<a class="btn btn-sm btn-ghost" href="/missing-tracks" title="Missing tracks from all your imported playlists">All missing tracks</a>' +
+            <% if(locals.uiNext){ %>
+            '<a class="btn btn-sm btn-ghost" href="/discover?tab=missing&amp;playlist=' + encodeURIComponent(_importedMissingState.playlistKey) + '">This playlist in Discovery</a>' +
+            <% } %>
             '<button class="btn btn-sm btn-ghost" type="button" onclick="rematchImportedMissing(this)" title="Look for these tracks in your library again">Rematch now</button>' +
             '<button class="btn btn-sm btn-ghost" type="button" onclick="setAllImportedMissingSelected(true)">Select all</button>' +
             '<button class="btn btn-sm btn-ghost" type="button" onclick="setAllImportedMissingSelected(false)">Clear</button>' +

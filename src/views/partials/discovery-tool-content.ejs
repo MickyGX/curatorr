@@ -1,0 +1,35 @@
+        <%
+          const _lidarrAutomationEligible = Boolean(lidarrAutomationEligible);
+          const _lidarrQuota = lidarrQuota && typeof lidarrQuota === 'object' ? lidarrQuota : null;
+
+          function fmtQuota(metric, label) {
+            if (!metric) return '';
+            if (metric.unlimited) return '\u221e';
+            return metric.used + '/' + metric.limit;
+          }
+          function fmtQuotaLabel(metric, label) {
+            if (!metric) return '';
+            return label + ' ' + fmtQuota(metric, label);
+          }
+        %>
+
+        <%
+          const _recentAddedAlbums = Array.isArray(recentAddedAlbums) ? recentAddedAlbums : [];
+          const _recentRequestedAlbums = Array.isArray(recentRequestedAlbums) ? recentRequestedAlbums : [];
+          const _disc = locals.discoveryConfig || {};
+        %>
+
+
+<% if(locals.discoveryWorkspace){ %>
+<%- include('./discovery-manual-search',{_lidarrAutomationEligible,_lidarrQuota,_recentAddedAlbums,_recentRequestedAlbums,_disc,fmtQuota,fmtQuotaLabel}) %>
+<%- include('./discovery-artist-pipeline',{_lidarrAutomationEligible,_lidarrQuota,_recentAddedAlbums,_recentRequestedAlbums,_disc,fmtQuota,fmtQuotaLabel}) %>
+<% if(_disc.showTrendingArtists||_disc.showTrendingTracks||_disc.showSimilarArtists){ %><details class="discovery-more"><summary>Trending and related artists<span>Explore a wider direction</span></summary><%- include('./discovery-trending',{_lidarrAutomationEligible,_lidarrQuota,_recentAddedAlbums,_recentRequestedAlbums,_disc,fmtQuota,fmtQuotaLabel}) %></details><% } %>
+<button class="btn" type="button" id="acquisition-preview-open">Preview acquisition options</button>
+<%- include('./acquisition-preview',{compact:true}) %>
+<% }else{ %>
+<%- include('./discovery-recent-carousels',{_lidarrAutomationEligible,_lidarrQuota,_recentAddedAlbums,_recentRequestedAlbums,_disc,fmtQuota,fmtQuotaLabel}) %>
+<%- include('./discovery-trending',{_lidarrAutomationEligible,_lidarrQuota,_recentAddedAlbums,_recentRequestedAlbums,_disc,fmtQuota,fmtQuotaLabel}) %>
+<%- include('./acquisition-preview') %>
+<%- include('./discovery-manual-search',{_lidarrAutomationEligible,_lidarrQuota,_recentAddedAlbums,_recentRequestedAlbums,_disc,fmtQuota,fmtQuotaLabel}) %>
+<%- include('./discovery-artist-pipeline',{_lidarrAutomationEligible,_lidarrQuota,_recentAddedAlbums,_recentRequestedAlbums,_disc,fmtQuota,fmtQuotaLabel}) %>
+<% } %>

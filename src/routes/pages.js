@@ -1,3 +1,6 @@
+import {discoverySection,legacyDiscoveryUrl} from '../services/discovery-navigation.js';
+import { getDiscoveryRecommendations } from '../services/discovery-editorial.js';
+import { buildListeningEditorial } from '../services/listening-editorial.js';
 // Page routes — HTML views
 
 import { ARTIST_RECOMMENDATION_MODEL_VERSION } from '../services/recommendations.js';
@@ -2504,6 +2507,9 @@ export function registerPages(app, ctx) {
   // ── Discover ─────────────────────────────────────────────────────────────
 
   app.get('/discover', requireUser, requireWizardComplete, requireUserWizardComplete, async (req, res) => {
+    const discoveryTab=discoverySection(req.query);
+    if(res.locals.uiNext&&req.query.tools==='1')return res.redirect(legacyDiscoveryUrl('search',req.query));
+    if(res.locals.uiNext&&['missing','requests'].includes(discoveryTab))return renderMissingPage(discoveryTab==='missing'?'tracks':'requests','Discovery — Curatorr')(req,res);
     const config = loadConfig();
     const user = req.session.user;
     const { adminPreview, role, userPlexId, suggestionUserId } = await buildPageScope(req, config);
@@ -2511,6 +2517,15 @@ export function registerPages(app, ctx) {
     const lidarrQuota = lidarrService?.isConfigured() && lidarrAutomationEligible
       ? lidarrService.getRoleQuota(role, getCurrentLidarrUsage(db, userPlexId).usage || {})
       : null;
+    if(res.locals.uiNext && discoveryTab==='for-you') {
+      const hasSource=Boolean(String(config.discovery?.lastfmApiKey||'').trim()) || isListenbrainzFallbackEnabled(config);
+      return res.render('discover-b',{
+        title:'Discover — Curatorr',user,role,actualRole:getActualRole(req),adminPreview,config:safeConfig(config),discoveryTab,
+        recentAddedAlbums:buildDiscoverRecentAlbumCarousels(db,suggestionUserId,{addedLimit:8,requestedLimit:0}).recentAdded,
+        listeningEditorial:buildListeningEditorial(db,userPlexId,Date.now(),{discovery:true}),
+        discoveryRecommendations:getDiscoveryRecommendations(db,suggestionUserId,{includeSimilar:hasSource&&canUserSeeDiscoveryPipeline(config,role)})
+      });
+    }
     const discoverSuggestions = await loadSuggestionBundle(recommendationService, suggestionUserId, { artistLimit: 24 });
     const lidarrStatus = buildLidarrStatusBundle(db, lidarrService, suggestionUserId, discoverSuggestions.artists);
     const recentAlbumCarousels = buildDiscoverRecentAlbumCarousels(db, suggestionUserId, { addedLimit: 16, requestedLimit: 0 });
@@ -2528,7 +2543,9 @@ export function registerPages(app, ctx) {
       ? lidarrStatus.actionableSuggestions
       : lidarrStatus.actionableSuggestions.filter((a) => a.source !== 'lastfm-similar');
 
-    res.render('discover', {
+    res.render(res.locals.uiNext?'discover-b':'discover', {
+      discoveryTab, discoveryQuery:typeof req.query.q==='string'?req.query.q.slice(0,200):'',
+      listeningEditorial: res.locals.uiNext ? buildListeningEditorial(db,userPlexId,Date.now(),{discovery:true}) : null,
       title: 'Discover — Curatorr',
       user,
       role,
@@ -2735,9 +2752,11 @@ export function registerPages(app, ctx) {
   // from /api/music/missing-tracks.
   // Lidarr Requests shares the view; pageMode picks which table it shows.
   const renderMissingPage = (pageMode, title) => async (req, res) => {
+    if(res.locals.uiNext&&req.path!=='/discover')return res.redirect(legacyDiscoveryUrl(pageMode==='requests'?'requests':'missing',req.query));
     const config = loadConfig();
     const { adminPreview, role } = await buildPageScope(req, config);
-    res.render('missing-tracks', {
+    res.render(res.locals.uiNext?'discover-b':'missing-tracks', {
+      discoveryTab:pageMode==='requests'?'requests':'missing',
       title,
       pageMode,
       user: req.session.user,

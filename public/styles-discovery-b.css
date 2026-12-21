@@ -1,0 +1,101 @@
+/* Discovery component rules extracted from the approved B reference. */
+.ui-next .discovery-b{--panel:#1a1c22;--line:#30323b;--text:#f3f2f7;--muted:#abaeba;--accent:#b5a1ff;color:var(--text);font:16px/normal Inter,"Segoe UI",sans-serif;padding-top:30px;margin-bottom:95px}.ui-next .discovery-b *{box-sizing:border-box}
+.ui-next .dash-content--discovery-b .discovery-b button{font:inherit!important}
+.ui-next .dash-content--discovery-b .discovery-b button,.ui-next .dash-content--discovery-b .discovery-b a{touch-action:manipulation!important}
+.ui-next .dash-content--discovery-b .discovery-b button{cursor:pointer!important}
+.ui-next .dash-content--discovery-b .discovery-b a{color:inherit!important;text-decoration:none!important}
+.ui-next .dash-content--discovery-b .discovery-b button:focus-visible,.ui-next .dash-content--discovery-b .discovery-b a:focus-visible{outline:2px solid var(--accent)!important;outline-offset:3px!important}
+.ui-next .dash-content--discovery-b .discovery-b button{color:inherit!important;background:none!important;border:0!important}
+.ui-next .dash-content--discovery-b .discovery-b button:disabled{opacity:.4!important;cursor:default!important}
+.ui-next .dash-content--discovery-b .discovery-b h1,.ui-next .dash-content--discovery-b .discovery-b h2,.ui-next .dash-content--discovery-b .discovery-b h3,.ui-next .dash-content--discovery-b .discovery-b p{margin:0!important}
+.ui-next .dash-content--discovery-b .discovery-b h1{font-size:32px!important;letter-spacing:-1.1px!important;line-height:1.2!important}
+.ui-next .dash-content--discovery-b .discovery-b h2{font-size:18px!important;letter-spacing:-.35px!important}
+.ui-next .dash-content--discovery-b .discovery-b h3{font-size:15px!important}
+.ui-next .dash-content--discovery-b .discovery-b p{line-height:1.55!important}
+.ui-next .dash-content--discovery-b .discovery-b small{color:var(--muted)!important}
+.ui-next .dash-content--discovery-b .discovery-b .muted{color:var(--muted)!important}
+.ui-next .dash-content--discovery-b .discovery-b .eyebrow{font-size:10px!important;letter-spacing:1.7px!important;text-transform:uppercase!important;color:var(--muted)!important;font-weight:700!important}
+.ui-next .dash-content--discovery-b .discovery-b .btn{padding:10px 14px!important;border:1px solid #41434e!important;border-radius:7px!important;font-size:12px!important;font-weight:600!important;display:inline-flex!important;gap:7px!important;align-items:center!important;justify-content:center!important;white-space:nowrap!important}
+.ui-next .dash-content--discovery-b .discovery-b .btn:hover{background:#292b34!important}
+.ui-next .dash-content--discovery-b .discovery-b .btn.primary{background:var(--accent)!important;border-color:var(--accent)!important;color:#221a35!important}
+.ui-next .dash-content--discovery-b .discovery-b .btn.small{padding:6px 10px!important;font-size:11px!important}
+.ui-next .dash-content--discovery-b .discovery-b .section-heading{display:flex!important;justify-content:space-between!important;align-items:center!important;margin:28px 0 15px!important}
+.ui-next .dash-content--discovery-b .discovery-b .text-link{font-size:12px!important;color:var(--accent)!important}
+.ui-next .dash-content--discovery-b .discovery-b .cover-fallback{display:grid!important;place-items:center!important;color:#a59bb5!important;background:linear-gradient(145deg,#433d54,#282733)!important}
+.ui-next .dash-content--discovery-b .discovery-b .identity strong{display:block!important;font-size:12px!important;font-weight:600!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}
+.ui-next .dash-content--discovery-b .discovery-b .identity small{display:block!important;margin-top:4px!important;font-size:11px!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}
+.ui-next .dash-content--discovery-b .discovery-b .status{display:inline-flex!important;padding:4px 7px!important;border-radius:4px!important;font-size:10px!important;white-space:nowrap!important;font-weight:600!important;background:#30333c!important;color:#c2c7d2!important}
+.ui-next .dash-content--discovery-b .discovery-b .status.belter{background:#393321!important;color:#e6cd89!important}
+.ui-next .dash-content--discovery-b .discovery-b .status.decent{background:#253b35!important;color:#a7d1bf!important}
+.ui-next .dash-content--discovery-b .discovery-b .status.half-decent{background:#3e3024!important;color:#dec0a3!important}
+.ui-next .dash-content--discovery-b .discovery-b .status.skip{background:#422c33!important;color:#e2a8b4!important}
+.ui-next .dash-content--discovery-b .discovery-b .status.unplayed{background:#2b2b38!important;color:#b9b6d1!important}
+.ui-next .dash-content--discovery-b .discovery-b .empty{padding:50px 20px!important;text-align:center!important;color:var(--muted)!important;font-size:13px!important}
+.ui-next .dash-content--discovery-b .discovery-b .notice{padding:13px 15px!important;border:1px solid #4e425e!important;background:#262130!important;border-radius:7px!important;font-size:12px!important;line-height:1.6!important;color:#d1c5e0!important;margin:18px 0!important}
+[data-theme="day"] .ui-next .dash-content--discovery-b .discovery-b .notice{background:#f0eaf7!important;color:#5c4874!important;border-color:#d3c4e2!important}
+[data-theme="day"] .ui-next .dash-content--discovery-b .discovery-b .btn.primary{color:white!important}
+[data-theme="day"] .ui-next .dash-content--discovery-b .discovery-b .btn:hover{background:#e9e4f0!important}
+@media(max-width:580px){.ui-next .dash-content--discovery-b .discovery-b h1{font-size:28px!important}
+}
+.ui-next .dash-content--discovery-b .discovery-b .discovery-intro{display:flex!important;justify-content:space-between!important;align-items:flex-end!important;gap:30px!important;margin:20px 0 32px!important}
+.ui-next .dash-content--discovery-b .discovery-b .discovery-intro h1{font-size:58px!important;line-height:1.03!important;letter-spacing:-2.4px!important;margin:15px 0!important}
+.ui-next .dash-content--discovery-b .discovery-b .discovery-intro p{font-size:13px!important;color:var(--muted)!important}
+.ui-next .dash-content--discovery-b .discovery-b .discovery-grid{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:22px!important}
+.ui-next .dash-content--discovery-b .discovery-b .discovery-card{padding:0!important;text-align:left!important;min-width:0!important}
+.ui-next .dash-content--discovery-b .discovery-b .discovery-cover{width:100%!important;aspect-ratio:1!important;height:auto!important;object-fit:cover!important;border-radius:9px!important;display:flex!important}
+.ui-next .dash-content--discovery-b .discovery-b .discovery-copy{padding:14px 0 8px!important}
+.ui-next .dash-content--discovery-b .discovery-b .discovery-copy strong{display:block!important;font-size:14px!important;line-height:1.4!important;margin:8px 0 4px!important}
+.ui-next .dash-content--discovery-b .discovery-b .discovery-copy small{font-size:12px!important;display:block!important}
+.ui-next .dash-content--discovery-b .discovery-b .album-foot{display:block!important;margin-top:9px!important;font-size:10px!important;color:var(--muted)!important}
+.ui-next .dash-content--discovery-b .discovery-b .discovery-intro{min-height:280px!important;align-items:center!important;margin-bottom:25px!important}
+.ui-next .dash-content--discovery-b .discovery-b .discovery-intro .btn{margin-top:23px!important}
+.ui-next .dash-content--discovery-b .discovery-b .discovery-fan{display:flex!important;width:46%!important;padding:25px 0!important;align-items:center!important;justify-content:center!important}
+.ui-next .dash-content--discovery-b .discovery-b .fan-cover{width:39%!important;aspect-ratio:1!important;object-fit:cover!important;border-radius:9px!important;box-shadow:0 10px 30px #0005!important}
+.ui-next .dash-content--discovery-b .discovery-b .fan-cover:first-child{transform:rotate(-13deg) translateX(22px)!important}
+.ui-next .dash-content--discovery-b .discovery-b .fan-cover:nth-child(2){transform:translateY(-13px)!important;z-index:1!important}
+.ui-next .dash-content--discovery-b .discovery-b .fan-cover:last-child{transform:rotate(13deg) translateX(-22px)!important}
+.ui-next .dash-content--discovery-b .discovery-b .discover-links{display:flex!important;gap:25px!important;padding:18px 0!important;border-top:1px solid var(--line)!important;border-bottom:1px solid var(--line)!important;font-size:12px!important;color:var(--muted)!important;margin-bottom:28px!important}
+.ui-next .dash-content--discovery-b .discovery-b .discover-links a:hover{color:var(--accent)!important}
+.ui-next .dash-content--discovery-b .discovery-b .rediscovery-list{display:grid!important;grid-template-columns:1fr 1fr!important;gap:15px!important}
+.ui-next .dash-content--discovery-b .discovery-b .rediscovery-item{padding:17px!important;background:var(--panel)!important;border:1px solid var(--line)!important;border-radius:9px!important;display:flex!important;gap:15px!important;align-items:center!important;text-align:left!important}
+.ui-next .dash-content--discovery-b .discovery-b .rediscovery-art{width:65px!important;height:65px!important;border-radius:6px!important;object-fit:cover!important}
+.ui-next .dash-content--discovery-b .discovery-b .rediscovery-item .identity{flex:1!important}
+.ui-next .dash-content--discovery-b .discovery-b .suggestion-grid{display:grid!important;grid-template-columns:1fr 1fr!important;gap:16px!important}
+.ui-next .dash-content--discovery-b .discovery-b .suggestion-card{display:flex!important;gap:18px!important;background:var(--panel)!important;border:1px solid var(--line)!important;border-radius:10px!important;overflow:hidden!important}
+.ui-next .dash-content--discovery-b .discovery-b .suggestion-art{width:115px!important;min-height:145px!important;object-fit:cover!important;flex-shrink:0!important}
+.ui-next .dash-content--discovery-b .discovery-b .suggestion-copy{padding:17px 13px 17px 0!important;display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:10px!important;min-width:0!important}
+.ui-next .dash-content--discovery-b .discovery-b .suggestion-copy small{font-size:10px!important}
+.ui-next .dash-content--discovery-b .discovery-b .suggestion-copy .text-link{font-size:11px!important;margin-top:auto!important}
+@media(max-width:850px){.ui-next .dash-content--discovery-b .discovery-b .discovery-intro h1{font-size:44px!important}
+.ui-next .dash-content--discovery-b .discovery-b .discovery-grid{grid-template-columns:repeat(3,1fr)!important}
+.ui-next .dash-content--discovery-b .discovery-b .suggestion-art{width:85px!important}
+}
+@media(max-width:580px){.ui-next .dash-content--discovery-b .discovery-b .discovery-intro h1{font-size:40px!important}
+.ui-next .dash-content--discovery-b .discovery-b .discovery-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:16px!important}
+.ui-next .dash-content--discovery-b .discovery-b .discovery-intro{min-height:0!important}
+.ui-next .dash-content--discovery-b .discovery-b .discovery-fan{display:none!important}
+.ui-next .dash-content--discovery-b .discovery-b .discover-links{gap:13px!important;font-size:10px!important;flex-wrap:wrap!important}
+.ui-next .dash-content--discovery-b .discovery-b .rediscovery-list,.ui-next .dash-content--discovery-b .discovery-b .suggestion-grid{grid-template-columns:1fr!important}
+.ui-next .dash-content--discovery-b .discovery-b .suggestion-art{width:100px!important}
+.ui-next .dash-content--discovery-b .discovery-b .discovery-copy strong{font-size:12px!important}
+}
+.ui-next .dash-content--discovery-b .discovery-b .discovery-intro{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;overflow:hidden!important}
+.ui-next .dash-content--discovery-b .discovery-b .discovery-fan{width:100%!important;min-width:0!important}
+.ui-next .dash-content--discovery-b .discovery-b .fan-cover{width:33%!important;flex:0 0 33%!important}
+@media(max-width:580px){.ui-next .dash-content--discovery-b .discovery-b .discovery-intro{display:block!important}
+}
+
+.ui-next .dash-content--discovery-b{padding:0 34px 25px!important}.ui-next .dash-content--discovery-b .local-admin-banner{margin-inline:-34px!important;padding-inline:34px!important;height:52px!important;min-height:52px!important}
+.ui-next .dash-content--discovery-b .discovery-b h1{font-weight:700!important}
+.ui-next .dash-content--discovery-b .discovery-b .discovery-copy{display:block!important}
+.ui-next .dash-content--discovery-b .discovery-b .section-kicker{margin-bottom:7px!important}
+.ui-next .dash-content--discovery-b .discovery-b .section-description{font-size:12px!important;margin-top:7px!important}
+.ui-next .dash-content--discovery-b .discovery-b .btn.primary{background:#e5e3e9!important;color:#24222c!important;border-color:#e5e3e9!important}
+.ui-next .dash-content--discovery-b .discovery-b .notice .text-link{margin-left:9px!important;font-size:11px!important;display:inline-block!important}
+.ui-next .discovery-b section{scroll-margin-top:90px}
+[data-theme="day"] .ui-next .discovery-b{--panel:#fff;--line:#dddbe3;--text:#24222c;--muted:#696674;--accent:#7050ad}
+@media(min-width:1600px){.ui-next .dash-content--discovery-b{padding-inline:48px!important}.ui-next .dash-content--discovery-b .local-admin-banner{margin-inline:-48px!important;padding-inline:48px!important}.ui-next .discovery-b{padding-top:38px}}
+@media(max-width:1150px){.ui-next .dash-content--discovery-b{padding-inline:25px!important}.ui-next .dash-content--discovery-b .local-admin-banner{margin-inline:-25px!important;padding-inline:25px!important}.ui-next .discovery-b{padding-top:25px}}
+@media(max-width:850px){.ui-next .dash-content--discovery-b{padding-inline:20px!important}.ui-next .dash-content--discovery-b .local-admin-banner{margin-inline:-20px!important;padding-inline:20px!important}.ui-next .discovery-b{padding-top:23px}}
+@media(max-width:580px){.ui-next .dash-content--discovery-b{padding-inline:15px!important}.ui-next .dash-content--discovery-b .local-admin-banner{margin-inline:-15px!important;padding-inline:15px!important;height:auto!important}.ui-next .discovery-b{padding-top:24px}.ui-next .discovery-b .identity{min-width:0}}
+[data-theme="day"] .ui-next .dash-content--discovery-b .discovery-b .btn.primary{background:var(--text)!important;border-color:var(--text)!important;color:#fff!important}
