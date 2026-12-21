@@ -181,7 +181,7 @@
     }).join('');
   }
 
-  function renderDetailSections(container, sections) {
+  function renderDetailSections(container, sections, collapseBiography) {
     var items = Array.isArray(sections) ? sections.filter(Boolean) : [];
     if (!items.length) {
       container.innerHTML = '';
@@ -192,9 +192,15 @@
         return row && row.label && typeof row.value !== 'undefined' && row.value !== null && row.value !== '';
       }) : [];
       var text = String(section.text || '').trim();
+      var textHtml = text ? '<p class="cur-overview-detail-text">' + escHtml(text) + '</p>' : '';
+      if (collapseBiography && text.length > 360) {
+        var end = text.lastIndexOf(' ', 240);
+        if (end < 160) end = 240;
+        textHtml = '<div class="b-biography"><p class="b-biography-excerpt cur-overview-detail-text">' + escHtml(text.slice(0,end)) + '…</p><details><summary><span class="b-biography-more">Read more</span><span class="b-biography-less">Read less</span></summary><p class="cur-overview-detail-text">' + escHtml(text) + '</p></details></div>';
+      }
       return '<div class="plex-section">' +
         (section.title ? '<h4>' + escHtml(section.title) + '</h4>' : '') +
-        (text ? '<p class="cur-overview-detail-text">' + escHtml(text) + '</p>' : '') +
+        textHtml +
         (rows.length
           ? '<div class="cur-overview-detail-grid">' + rows.map(function(row) {
             return '<div class="cur-overview-detail-row">' +
@@ -298,7 +304,7 @@
     title.textContent = item.title || 'Untitled';
     subtitle.textContent = item.subtitle || '';
     renderPills(kindPills, item.pills);
-    renderDetailSections(detailSections, sections);
+    renderDetailSections(detailSections, sections, backdrop.classList.contains('b-artist-drawer'));
     renderStats(statsPills, item.stats);
     if (trackHeading) trackHeading.textContent = item.trackSectionTitle || 'Tracks';
     renderTrackList(trackList, item.trackList);
@@ -314,6 +320,7 @@
     var url = buildUrl(trigger);
     if (!url) return;
     modalState.lastTrigger = trigger;
+    ensureModal().classList.toggle('b-artist-drawer', document.body.classList.contains('ui-next') && trigger.dataset.curOverviewKind === 'artist');
     renderItem({
       title: 'Loading…',
       subtitle: '',

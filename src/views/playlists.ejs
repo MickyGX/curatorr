@@ -4471,13 +4471,16 @@
       reader.readAsDataURL(file);
     });
 
-    function renameCardPlaylist(card) {
+    async function renameCardPlaylist(card) {
       if (!card) return;
       closeAllCardMenus();
       var playlistKey = String(card.dataset.plKey || '').trim();
       var currentTitle = String(card.dataset.plTitle || '').trim();
       if (!playlistKey) return;
-      var nextTitle = prompt('Plex playlist name. Leave blank to reset to the default system name.', currentTitle);
+      var renameMessage = MS_LABEL + ' playlist name. Leave blank to reset to the default system name.';
+      var nextTitle = document.body.classList.contains('ui-next')
+        ? await window.CuratorrUI.prompt(renameMessage, { title: 'Rename playlist', defaultValue: currentTitle, inputLabel: 'Playlist name', confirmLabel: 'Save name' })
+        : prompt(renameMessage, currentTitle);
       if (nextTitle === null) return;
       var status = document.getElementById('syncStatus');
       status.textContent = 'Renaming…';
