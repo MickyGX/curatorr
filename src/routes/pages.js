@@ -1,3 +1,5 @@
+import { getArtistLibraryPage } from '../services/artist-library.js';
+import { getLibraryPage } from '../services/library-page.js';
 import {discoverySection,legacyDiscoveryUrl} from '../services/discovery-navigation.js';
 import { getDiscoveryRecommendations } from '../services/discovery-editorial.js';
 import { buildListeningEditorial } from '../services/listening-editorial.js';
@@ -2465,7 +2467,23 @@ export function registerPages(app, ctx) {
 
   // ── Artists ───────────────────────────────────────────────────────────────
 
+  app.get('/library', requireUser, requireWizardComplete, requireUserWizardComplete, async (req, res) => {
+    const tab = req.query.tab === 'artists' ? 'artists' : 'tracks';
+    if (!res.locals.uiNext) {
+      const params = new URLSearchParams(req.query); params.delete('tab');
+      return res.redirect('/' + tab + (params.size ? '?' + params : ''));
+    }
+    const config = loadConfig(), user = req.session.user;
+    const {adminPreview, role, userPlexId} = await buildPageScope(req, config);
+    const libraryPage = tab === 'tracks' ? getLibraryPage(db, userPlexId, req.query) : null;
+    if (libraryPage) libraryPage.rows = libraryPage.rows.map(track => ({...track, track_title:stripArtistSuffix(track.track_title,track.artist_name),curatorrTier:deriveTrackTier(track)}));
+    // Artists represents the selected listener's stored artist profiles, not the full media catalogue.
+    const artistPage = tab === 'artists' ? getArtistLibraryPage(userPlexId ? getTopArtists(db,userPlexId,-1).map(artist => ({...artist,curatorrTier:deriveArtistTier(artist,config)})) : [], req.query) : null;
+    return res.render('tracks-b',{title:'Library — Curatorr',user,role,actualRole:getActualRole(req),adminPreview,config:safeConfig(config),libraryPage,artistPage,libraryTab:tab});
+  });
+
   app.get('/artists', requireUser, requireWizardComplete, requireUserWizardComplete, async (req, res) => {
+    if (res.locals.uiNext) { const params = new URLSearchParams(req.query); params.set('tab','artists'); return res.redirect('/library?' + params); }
     const config = loadConfig();
     const user = req.session.user;
     const { adminPreview, role, userPlexId, suggestionUserId } = await buildPageScope(req, config);
@@ -2566,6 +2584,7 @@ export function registerPages(app, ctx) {
   // ── Tracks ────────────────────────────────────────────────────────────────
 
   app.get('/tracks', requireUser, requireWizardComplete, requireUserWizardComplete, async (req, res) => {
+    if (res.locals.uiNext) { const params = new URLSearchParams(req.query); params.set('tab','tracks'); return res.redirect('/library?' + params); }
     const config = loadConfig();
     const user = req.session.user;
     const { adminPreview, role, userPlexId, suggestionUserId } = await buildPageScope(req, config);
