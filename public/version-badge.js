@@ -67,7 +67,9 @@
     '"': '&quot;',
     "'": '&#039;',
   }[char]));
-  const buildReleaseUrl = (versionTag) => releaseBase + encodeURIComponent(String(versionTag || '').trim());
+  const buildReleaseUrl = (versionTag) => /preview/i.test(String(versionTag || ''))
+    ? 'https://github.com/MickyGX/curatorr/blob/codex/1.0-ui-refresh/docs/wiki/1.0-Preview.md'
+    : releaseBase + encodeURIComponent(String(versionTag || '').trim());
 
   const maybeShowReleaseWelcome = ({ current, highlights, releaseNotesUrl }) => {
     const versionTag = normalizeVersionTag(current);
