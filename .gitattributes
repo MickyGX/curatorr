@@ -1,0 +1,2 @@
+# Linux executes this file directly, including in archives made on Windows.
+/docker-entrypoint.sh text eol=lf
