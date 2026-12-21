@@ -36,3 +36,9 @@ test('unheard cards fill eight slots in candidate order without scanning the who
   assert.deepEqual(await selectHeroArtwork(candidates, async src=>{missing.push(src);return null;},8),[]);
   assert.equal(missing.length,24);
 });
+
+test('artist cards skip failed portraits and retain ten recommendations in ranking order',async()=>{
+ const candidates=Array.from({length:24},(_,i)=>'artist-'+i);
+ const selected=await selectHeroArtwork(candidates,async src=>Number(src.split('-')[1])%2?{src}:null,10);
+ assert.deepEqual(selected.map(row=>row.src),candidates.filter((_,i)=>i%2).slice(0,10));
+});

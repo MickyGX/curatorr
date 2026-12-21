@@ -2591,7 +2591,7 @@ export function registerPages(app, ctx) {
         title:'Discover — Curatorr',user,role,actualRole:getActualRole(req),adminPreview,config:safeConfig(config),discoveryTab,
         recentAddedAlbums:buildDiscoverRecentAlbumCarousels(db,suggestionUserId,{addedLimit:24,requestedLimit:0}).recentAdded,
         listeningEditorial:buildListeningEditorial(db,userPlexId,Date.now(),{discovery:true}),
-        discoveryRecommendations:getDiscoveryRecommendations(db,suggestionUserId,{includeSimilar:hasSource&&canUserSeeDiscoveryPipeline(config,role)})
+        discoveryRecommendations:getDiscoveryRecommendations(db,suggestionUserId,{limit:24,includeSimilar:hasSource&&canUserSeeDiscoveryPipeline(config,role)})
       });
     }
     const discoverSuggestions = await loadSuggestionBundle(recommendationService, suggestionUserId, { artistLimit: 24 });

@@ -1,4 +1,4 @@
-// Discovery artwork groups only display album covers that actually loaded.
+// Discovery artwork groups only display images that actually loaded.
 export async function selectHeroArtwork(candidates, load, limit = 3) {
   const sources = [...new Set(candidates)].slice(0, 24);
   const selected = [];
@@ -34,12 +34,13 @@ if (typeof document !== 'undefined') {
   const groups = [
     { grid: '[data-unheard-artwork]', cards: 'template[data-unheard-card]', unavailable: 'No unheard albums with available artwork yet.', empty: 'No unheard albums in your current library.' },
     { grid: '[data-arrivals-artwork]', cards: 'template[data-arrival-card]', unavailable: 'No recently added albums with available artwork yet.', empty: 'No completed requests matched to library albums yet. Music already in your library is above.' },
+    { grid: '[data-recommendations-artwork]', cards: 'template[data-recommendation-card]', limit: 10, unavailable: 'No stored artist suggestions with available artwork yet.', empty: 'No stored artist suggestions for this listener.' },
   ];
   for (const group of groups) {
     const grid = document.querySelector(group.grid);
     if (!grid) continue;
     const cards = [...document.querySelectorAll(group.cards)];
-    selectHeroArtwork(cards.map(card => card.dataset.artworkSrc), loadCover, 8).then(images => {
+    selectHeroArtwork(cards.map(card => card.dataset.artworkSrc), loadCover, group.limit || 8).then(images => {
       const selected = images.map(image => {
         const template = cards.find(card => card.dataset.artworkSrc === image.getAttribute('src'));
         const card = template.content.firstElementChild.cloneNode(true);
