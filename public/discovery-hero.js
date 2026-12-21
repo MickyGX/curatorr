@@ -1,4 +1,4 @@
-// The decorative hero only displays album covers that actually loaded.
+// Discovery artwork groups only display album covers that actually loaded.
 export async function selectHeroArtwork(candidates, load, limit = 3) {
   const sources = [...new Set(candidates)].slice(0, 24);
   const selected = [];
@@ -9,8 +9,10 @@ export async function selectHeroArtwork(candidates, load, limit = 3) {
   return selected;
 }
 
+const coverRequests = new Map();
 function loadCover(src) {
-  return new Promise(resolve => {
+  if (coverRequests.has(src)) return coverRequests.get(src);
+  const request = new Promise(resolve => {
     const image = new Image();
     const finish = result => {
       clearTimeout(timer);
@@ -24,9 +26,31 @@ function loadCover(src) {
     image.alt = '';
     image.src = src;
   });
+  coverRequests.set(src, request);
+  return request;
 }
 
 if (typeof document !== 'undefined') {
+  const grid = document.querySelector('[data-unheard-artwork]');
+  if (grid) {
+    const cards = [...document.querySelectorAll('template[data-unheard-card]')];
+    selectHeroArtwork(cards.map(card => card.dataset.artworkSrc), loadCover, 8).then(images => {
+      const selected = images.map(image => {
+        const template = cards.find(card => card.dataset.artworkSrc === image.getAttribute('src'));
+        const card = template.content.firstElementChild.cloneNode(true);
+        card.querySelector('img').addEventListener('error', () => card.remove(), { once: true });
+        return card;
+      });
+      if (!selected.length) {
+        const empty = document.createElement('p');
+        empty.className = 'empty';
+        empty.textContent = cards.length ? 'No unheard albums with available artwork yet.' : 'No unheard albums in your current library.';
+        selected.push(empty);
+      }
+      grid.replaceChildren(...selected);
+      grid.removeAttribute('aria-busy');
+    });
+  }
   const fan = document.querySelector('.discovery-fan[data-artwork-candidates]');
   if (fan) {
     const candidates = JSON.parse(fan.dataset.artworkCandidates);

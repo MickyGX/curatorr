@@ -22,3 +22,17 @@ test('Discovery hero tolerates request failures and uses fewer covers when artwo
   assert.deepEqual(await selectHeroArtwork([], async () => assert.fail()), []);
   assert.deepEqual(await selectHeroArtwork(['missing'], async () => null), []);
 });
+
+test('unheard cards fill eight slots in candidate order without scanning the whole library', async () => {
+  const requested = [];
+  const candidates = Array.from({length:50}, (_,i) => 'album-'+i);
+  const selected = await selectHeroArtwork(candidates, async src => {
+    requested.push(src);
+    return Number(src.split('-')[1]) < 3 ? null : {src};
+  }, 8);
+  assert.deepEqual(selected.map(i=>i.src), candidates.slice(3,11));
+  assert.equal(requested.length,12);
+  const missing = [];
+  assert.deepEqual(await selectHeroArtwork(candidates, async src=>{missing.push(src);return null;},8),[]);
+  assert.equal(missing.length,24);
+});

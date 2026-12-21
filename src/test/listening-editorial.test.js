@@ -26,3 +26,18 @@ test('empty listener has honest empty states and rediscovery excludes opted-out 
  const empty=buildListeningEditorial(db,'',now);assert.equal(empty.heard,0);assert.equal(empty.periods['30d'].total,0);assert.equal(empty.periods['30d'].peakHour,null);assert.deepEqual(empty.periods.all.trends,[]);
  }finally{db.close();}
 });
+
+test('artwork candidates extend the unheard pool while retaining listener scope and the original eight-album list',()=>{
+ const db=fixture();try{
+  const add=db.prepare('INSERT INTO master_tracks VALUES (?,?,?,?,?)');
+  for(let i=0;i<30;i++)add.run(String(i),'Track','Artist','Album '+i,100-i);
+  db.prepare('INSERT INTO play_events VALUES (?,?,?,?,?,?,?,?)').run('alice','0','Artist','Album 0',now-1,1000,0,'plex');
+  const data=buildListeningEditorial(db,'alice',now,{discovery:true});
+  assert.equal(data.freshArtworkCandidates.length,24);
+  assert.equal(data.fresh.length,8);
+  assert.equal(data.freshArtworkCandidates[0].album,'Album 1');
+  assert.deepEqual(data.fresh,data.freshArtworkCandidates.slice(0,8));
+  assert.equal(buildListeningEditorial(db,'bob',now,{discovery:true}).freshArtworkCandidates[0].album,'Album 0');
+  assert.deepEqual(buildListeningEditorial(db,'alice',now).freshArtworkCandidates,[]);
+ }finally{db.close();}
+});
