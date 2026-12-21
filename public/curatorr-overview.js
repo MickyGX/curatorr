@@ -320,6 +320,7 @@
     var url = buildUrl(trigger);
     if (!url) return;
     modalState.lastTrigger = trigger;
+    ensureModal().classList.toggle('b-overview-drawer', document.body.classList.contains('ui-next') && ['artist', 'track', 'album'].includes(trigger.dataset.curOverviewKind));
     ensureModal().classList.toggle('b-artist-drawer', document.body.classList.contains('ui-next') && trigger.dataset.curOverviewKind === 'artist');
     renderItem({
       title: 'Loading…',

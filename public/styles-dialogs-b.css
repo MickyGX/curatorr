@@ -110,32 +110,32 @@
 
 /* Artist and track details share the same edge-to-edge Library drawer. */
 :root .ui-next .tracks-b-dialog {max-height:100dvh!important;border:0!important;border-radius:0!important}
-.ui-next .b-artist-drawer {padding:0!important;justify-content:flex-end!important;align-items:stretch!important}
-.ui-next .b-artist-drawer .plex-modal {
+.ui-next .b-overview-drawer {padding:0!important;justify-content:flex-end!important;align-items:stretch!important}
+.ui-next .b-overview-drawer .plex-modal {
   width:min(450px,100%)!important;height:100dvh!important;max-height:100dvh!important;
   margin:0 0 0 auto!important;border:0!important;border-left:1px solid var(--next-line)!important;border-radius:0!important;
   background:#1c1e25!important;animation:b-drawer-in .2s ease-out;
 }
-[data-theme="day"] .ui-next .b-artist-drawer .plex-modal {background:#fff!important}
-.ui-next .b-artist-drawer .plex-modal-header {padding:29px 65px 20px 29px!important}
-.ui-next .b-artist-drawer .plex-modal-title {font-size:25px!important}
-.ui-next .b-artist-drawer .plex-modal-body {padding:24px 29px!important}
-.ui-next .b-artist-drawer .plex-modal-hero {height:auto!important;min-height:0!important;border:0!important;background:none!important;overflow:visible!important}
+[data-theme="day"] .ui-next .b-overview-drawer .plex-modal {background:#fff!important}
+.ui-next .b-overview-drawer .plex-modal-header {padding:29px 65px 20px 29px!important}
+.ui-next .b-overview-drawer .plex-modal-title {font-size:25px!important}
+.ui-next .b-overview-drawer .plex-modal-body {padding:24px 29px!important}
+.ui-next .b-overview-drawer .plex-modal-hero {height:auto!important;min-height:0!important;border:0!important;background:none!important;overflow:visible!important}
 .ui-next .plex-modal-hero::before {display:none!important}
-.ui-next .b-artist-drawer .plex-modal-content {display:flex!important;flex-direction:column!important;align-items:stretch!important;padding:0!important;gap:24px!important;height:auto!important}
-.ui-next .b-artist-drawer .plex-modal-poster {width:140px!important;height:140px!important;min-height:140px!important;flex:none!important;align-self:flex-start!important;margin:0!important;border:0!important;border-radius:10px!important}
-.ui-next .b-artist-drawer .plex-modal-poster img {width:100%!important;height:100%!important;object-fit:cover!important}
-.ui-next .b-artist-drawer :is(.plex-modal-meta,.plex-modal-meta-scroll) {width:100%!important;max-height:none!important;overflow:visible!important;padding:0!important;background:none!important;border:0!important}
-.ui-next .b-artist-drawer .plex-section {margin:20px 0!important;background:none!important;border:0!important;padding:0!important}
-.ui-next .b-artist-drawer .plex-section h4 {font-size:11px!important;font-weight:500!important;letter-spacing:.8px!important;text-transform:uppercase;color:var(--next-muted)!important;margin:0 0 12px!important}
-.ui-next .b-artist-drawer .cur-overview-detail-text {font-size:13px!important;line-height:1.75!important;font-weight:400!important;color:var(--next-text)!important;white-space:pre-line}
-.ui-next .b-artist-drawer .plex-pills--stats {display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px!important}
-.ui-next .b-artist-drawer .plex-pill2--stat {padding:12px!important;min-width:0!important;display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:5px!important}
-.ui-next .b-artist-drawer .plex-pill2-stat-value {font-size:17px!important;color:var(--next-text)!important;font-weight:600!important}
-.ui-next .b-artist-drawer .plex-modal-footer {padding:18px 29px!important}
+.ui-next .b-overview-drawer .plex-modal-content {display:flex!important;flex-direction:column!important;align-items:stretch!important;padding:0!important;gap:24px!important;height:auto!important}
+.ui-next .b-overview-drawer .plex-modal-poster {width:140px!important;height:140px!important;min-height:140px!important;flex:none!important;align-self:flex-start!important;margin:0!important;border:0!important;border-radius:10px!important}
+.ui-next .b-overview-drawer .plex-modal-poster img {width:100%!important;height:100%!important;object-fit:cover!important}
+.ui-next .b-overview-drawer :is(.plex-modal-meta,.plex-modal-meta-scroll) {width:100%!important;max-height:none!important;overflow:visible!important;padding:0!important;background:none!important;border:0!important}
+.ui-next .b-overview-drawer .plex-section {margin:20px 0!important;background:none!important;border:0!important;padding:0!important}
+.ui-next .b-overview-drawer .plex-section h4 {font-size:11px!important;font-weight:500!important;letter-spacing:.8px!important;text-transform:uppercase;color:var(--next-muted)!important;margin:0 0 12px!important}
+.ui-next .b-overview-drawer .cur-overview-detail-text {font-size:13px!important;line-height:1.75!important;font-weight:400!important;color:var(--next-text)!important;white-space:pre-line}
+.ui-next .b-overview-drawer .plex-pills--stats {display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px!important}
+.ui-next .b-overview-drawer .plex-pill2--stat {padding:12px!important;min-width:0!important;display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:5px!important}
+.ui-next .b-overview-drawer .plex-pill2-stat-value {font-size:17px!important;color:var(--next-text)!important;font-weight:600!important}
+.ui-next .b-overview-drawer .plex-modal-footer {padding:18px 29px!important}
 .ui-next .b-biography details>summary {cursor:pointer;color:var(--ui-accent);font-size:12px;font-weight:500;padding:8px 0;list-style:none}
 .ui-next .b-biography-less,.ui-next .b-biography details[open] .b-biography-more {display:none}
 .ui-next .b-biography details[open] .b-biography-less {display:inline}
 .ui-next .b-biography:has(details[open])>.b-biography-excerpt {display:none}
 @keyframes b-drawer-in {from{transform:translateX(35px);opacity:.5}to{transform:translateX(0);opacity:1}}
-@media(prefers-reduced-motion:reduce) {.ui-next .b-artist-drawer .plex-modal{animation:none}}
+@media(prefers-reduced-motion:reduce) {.ui-next .b-overview-drawer .plex-modal{animation:none}}

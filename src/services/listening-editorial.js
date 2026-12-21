@@ -20,7 +20,8 @@ export function buildListeningEditorial(db, userId, now = Date.now(), { discover
     const since = days ? alignDays ? +today-(days-1)*DAY : now-days*DAY : (events[0]?.at || now);
     const rows=events.filter(e=>e.at>=since), previous=days?events.filter(e=>e.at>=since-days*DAY&&e.at<since):[];
     const artists=countBy(rows,e=>e.artist), previousArtists=new Map(countBy(previous,e=>e.artist));
-    const albums=countBy(rows,e=>JSON.stringify([e.artist||'',e.album||''])).slice(0,6).map(([key,plays])=>({artist:JSON.parse(key)[0],album:JSON.parse(key)[1],plays}));
+    const albumArtworkCandidates=countBy(rows,e=>JSON.stringify([e.artist||'',e.album||''])).slice(0,24).map(([key,plays])=>({artist:JSON.parse(key)[0],album:JSON.parse(key)[1],plays}));
+    const albums=albumArtworkCandidates.slice(0,6);
     const hours=Array(24).fill(0); for(const row of rows) hours[new Date(row.at).getUTCHours()]++;
     const dayMap=new Map(countBy(rows,e=>new Date(e.at).toISOString().slice(0,10)));
     const start=new Date(since);start.setUTCHours(0,0,0,0);
@@ -32,8 +33,10 @@ export function buildListeningEditorial(db, userId, now = Date.now(), { discover
       duration:rows.reduce((s,e)=>s+Math.max(0,Number(e.duration)||0),0),skips:rows.filter(e=>e.skip).length,
       tracks:new Set(rows.map(e=>e.key).filter(Boolean)).size,artistCount:artists.length,albumCount:new Set(rows.filter(e=>e.album).map(e=>JSON.stringify([e.artist,e.album]))).size,
       artistArtworkCandidates:artists.slice(0,24).map(([artist,plays])=>({artist,plays})),
+      albumArtworkCandidates,
       artists:artists.slice(0,6).map(([artist,plays])=>({artist,plays})),albums,daily,bucket,
       peakHour:rows.length?hours.indexOf(Math.max(...hours)):null,
+      trendArtworkCandidates:days?artists.map(([artist,current])=>({artist,current,previous:previousArtists.get(artist)||0})).sort((a,b)=>(b.current-b.previous)-(a.current-a.previous)||b.current-a.current).slice(0,24):[],
       trends:days?artists.map(([artist,current])=>({artist,current,previous:previousArtists.get(artist)||0})).sort((a,b)=>(b.current-b.previous)-(a.current-a.previous)||b.current-a.current).slice(0,5):[],
       sources:countBy(rows,e=>e.source||'Unknown').map(([source,plays])=>({source,plays}))}];
   }));

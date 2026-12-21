@@ -24,3 +24,16 @@ test('B report uses exactly 90 UTC days and has honest empty states',()=>{
  assert.equal(buildReportPatterns(db,undefined,now,options)['30d'].total,0);
  }finally{db.close();}
 });
+
+test('Report artwork pools extend ranked albums and rotation artists without changing totals or existing lists',()=>{
+ const db=initDb(':memory:');try{
+  const add=db.prepare('INSERT INTO play_events(user_plex_id,plex_rating_key,artist_name,album_name,started_at) VALUES (?,?,?,?,?)');
+  for(let i=0;i<30;i++)for(let j=0;j<30-i;j++)add.run('alice',String(i),'Artist '+i,'Album '+i,now-j*1000);
+  add.run('bob','private','Private','Private',now);add.run('alice','future','Future','Future',now+1);
+  const d=buildListeningEditorial(db,'alice',now,options).periods['30d'];
+  assert.equal(d.albumArtworkCandidates.length,24);assert.equal(d.trendArtworkCandidates.length,24);
+  assert.deepEqual(d.albums,d.albumArtworkCandidates.slice(0,6));assert.deepEqual(d.trends,d.trendArtworkCandidates.slice(0,5));
+  assert.equal(d.total,465);assert.equal(d.albumCount,30);assert.equal(d.artistCount,30);
+  assert.deepEqual(d.albumArtworkCandidates.map(a=>a.artist),Array.from({length:24},(_,i)=>'Artist '+i));
+ }finally{db.close();}
+});

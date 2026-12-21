@@ -32,6 +32,9 @@ function loadCover(src) {
 
 if (typeof document !== 'undefined') {
   const groups = [
+    { grid: '[data-report-artists]', cards: 'template[data-report-artist-card]', limit: 4, unavailable: 'No artist artwork available for this period.', empty: 'No listening recorded this period.' },
+    { grid: '[data-report-albums]', cards: 'template[data-report-album-card]', limit: 6, unavailable: 'No albums with available artwork in this period.', empty: 'No albums heard this period.' },
+    { grid: '[data-report-trends]', cards: 'template[data-report-trend-card]', limit: 5, unavailable: 'No rotation artists with available artwork in this period.', empty: 'No listening recorded this period.' },
     { grid: '[data-overview-mosaic]', cards: 'template[data-overview-mosaic-card]', limit: 6, unavailable: 'No artist artwork available yet.', empty: 'No listening recorded in this period.' },
     { grid: '[data-overview-artists]', cards: 'template[data-overview-artist-card]', limit: 6, unavailable: 'No artists with available artwork in this period.', empty: 'No listening recorded in this period.' },
     { grid: '[data-overview-rediscovery]', cards: 'template[data-overview-rediscovery-card]', limit: 4, unavailable: 'No rediscovery tracks with available artwork yet.', empty: 'Not enough listening history for rediscovery yet.' },
