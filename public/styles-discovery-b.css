@@ -99,3 +99,5 @@
 @media(max-width:850px){.ui-next .dash-content--discovery-b{padding-inline:20px!important}.ui-next .dash-content--discovery-b .local-admin-banner{margin-inline:-20px!important;padding-inline:20px!important}.ui-next .discovery-b{padding-top:23px}}
 @media(max-width:580px){.ui-next .dash-content--discovery-b{padding-inline:15px!important}.ui-next .dash-content--discovery-b .local-admin-banner{margin-inline:-15px!important;padding-inline:15px!important;height:auto!important}.ui-next .discovery-b{padding-top:24px}.ui-next .discovery-b .identity{min-width:0}}
 [data-theme="day"] .ui-next .dash-content--discovery-b .discovery-b .btn.primary{background:var(--text)!important;border-color:var(--text)!important;color:#fff!important}
+
+.ui-next .dash-content--discovery-b .discovery-b .discovery-fan[hidden]{display:none!important}
