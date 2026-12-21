@@ -1,3 +1,4 @@
+import {samplePlaylistPreview} from '../services/playlist-preview-sample.js';
 // Music stats, smart playlist management, and Lidarr integration
 
 import fs from 'fs';
@@ -7617,7 +7618,9 @@ export function registerApiMusic(app, ctx) {
         dedupeReportLimit: Number(req.query?.dedupeReportLimit || 20),
       });
       const counts = preview.counts;
+      const sample=Number(req.query?.sampleLimit)>0?await samplePlaylistPreview(db,userPlexId,{rules,trackFilters,limit:req.query.sampleLimit},config):{};
       res.json({
+        ...sample,
         ok: true,
         artistCount: counts.artistCount,
         trackCount: counts.trackCount,
