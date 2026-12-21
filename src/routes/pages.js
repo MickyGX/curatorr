@@ -2589,7 +2589,7 @@ export function registerPages(app, ctx) {
       const hasSource=Boolean(String(config.discovery?.lastfmApiKey||'').trim()) || isListenbrainzFallbackEnabled(config);
       return res.render('discover-b',{
         title:'Discover — Curatorr',user,role,actualRole:getActualRole(req),adminPreview,config:safeConfig(config),discoveryTab,
-        recentAddedAlbums:buildDiscoverRecentAlbumCarousels(db,suggestionUserId,{addedLimit:8,requestedLimit:0}).recentAdded,
+        recentAddedAlbums:buildDiscoverRecentAlbumCarousels(db,suggestionUserId,{addedLimit:24,requestedLimit:0}).recentAdded,
         listeningEditorial:buildListeningEditorial(db,userPlexId,Date.now(),{discovery:true}),
         discoveryRecommendations:getDiscoveryRecommendations(db,suggestionUserId,{includeSimilar:hasSource&&canUserSeeDiscoveryPipeline(config,role)})
       });

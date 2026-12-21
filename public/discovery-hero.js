@@ -31,9 +31,14 @@ function loadCover(src) {
 }
 
 if (typeof document !== 'undefined') {
-  const grid = document.querySelector('[data-unheard-artwork]');
-  if (grid) {
-    const cards = [...document.querySelectorAll('template[data-unheard-card]')];
+  const groups = [
+    { grid: '[data-unheard-artwork]', cards: 'template[data-unheard-card]', unavailable: 'No unheard albums with available artwork yet.', empty: 'No unheard albums in your current library.' },
+    { grid: '[data-arrivals-artwork]', cards: 'template[data-arrival-card]', unavailable: 'No recently added albums with available artwork yet.', empty: 'No completed requests matched to library albums yet. Music already in your library is above.' },
+  ];
+  for (const group of groups) {
+    const grid = document.querySelector(group.grid);
+    if (!grid) continue;
+    const cards = [...document.querySelectorAll(group.cards)];
     selectHeroArtwork(cards.map(card => card.dataset.artworkSrc), loadCover, 8).then(images => {
       const selected = images.map(image => {
         const template = cards.find(card => card.dataset.artworkSrc === image.getAttribute('src'));
@@ -44,7 +49,7 @@ if (typeof document !== 'undefined') {
       if (!selected.length) {
         const empty = document.createElement('p');
         empty.className = 'empty';
-        empty.textContent = cards.length ? 'No unheard albums with available artwork yet.' : 'No unheard albums in your current library.';
+        empty.textContent = cards.length ? group.unavailable : group.empty;
         selected.push(empty);
       }
       grid.replaceChildren(...selected);
