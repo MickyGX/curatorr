@@ -76,3 +76,11 @@
 @media(max-width:760px){.ui-next .settings-b .b-settings-categories{grid-template-columns:repeat(2,minmax(0,1fr))!important}.ui-next .settings-b .settings-type-grid{grid-template-columns:1fr!important}.ui-next .settings-b .settings-job-overview .connection{flex-wrap:wrap}.ui-next .settings-b .settings-job-overview .identity{flex-basis:100%}.ui-next .settings-b .gp-card-header{align-items:flex-start}}
 
 .ui-next:has(.settings-b) .plex-modal{--panel:var(--next-panel);--line:var(--next-line);--text:var(--next-text);--muted:var(--next-muted);font-family:Inter,"Segoe UI",sans-serif!important}
+
+/* Compact category cards: all seven destinations in one desktop row. */
+.ui-next .settings-b .b-settings-categories.settings-cards{grid-template-columns:repeat(7,minmax(0,1fr))!important;gap:8px!important;margin-bottom:20px!important}
+.ui-next .settings-b .b-settings-category.settings-choice{padding:13px 10px!important;min-width:0!important;min-height:74px!important;text-align:center!important}
+.ui-next .settings-b .b-settings-category.settings-choice img{width:18px!important;height:18px!important;margin:0 auto!important}
+.ui-next .settings-b .b-settings-category.settings-choice h3{font-size:12px!important;letter-spacing:0!important;margin:8px 0 0!important}
+.ui-next .settings-b .b-settings-category.settings-choice p{display:none!important}
+@media(max-width:620px){.ui-next .settings-b .b-settings-categories.settings-cards{display:flex!important;overflow-x:auto!important;gap:7px!important;padding-bottom:8px!important}.ui-next .settings-b .b-settings-category.settings-choice{flex:0 0 92px!important}}

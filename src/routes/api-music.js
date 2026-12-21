@@ -7121,27 +7121,29 @@ export function registerApiMusic(app, ctx) {
     try {
       for (const searchTerm of getArtistLookupTerms(artistName)) {
         for (const key of selectedKeys) {
-          const searchUrl = buildAppApiUrl(url, `library/sections/${key}/all`);
-          searchUrl.searchParams.set('type', '8');
-          searchUrl.searchParams.set('title', searchTerm);
-          const searchRes = await fetch(searchUrl.toString(), {
-            signal: AbortSignal.timeout(8000),
-            headers: buildPlexAuthHeaders(token, { Accept: 'application/json' }),
-          });
-          if (!searchRes.ok) continue;
-          const searchJson = await searchRes.json();
-          const artistMeta = (searchJson?.MediaContainer?.Metadata || []).find((item) => {
-            return artistNamesMatch(item?.title, artistName);
-          });
-          const artistThumb = artistMeta?.thumb || artistMeta?.art;
-          if (!artistThumb) continue;
-          const ir = await fetch(`${base}${artistThumb}`, {
-            signal: AbortSignal.timeout(8000),
-            headers: buildPlexAuthHeaders(token, { Accept: 'image/*,*/*' }),
-          });
-          if (!ir.ok) continue;
-          const buf = await ir.arrayBuffer();
-          return sendThumbImage(res, cacheKey, ir.headers.get('Content-Type') || 'image/jpeg', Buffer.from(buf));
+          try {
+            const searchUrl = buildAppApiUrl(url, `library/sections/${key}/all`);
+            searchUrl.searchParams.set('type', '8');
+            searchUrl.searchParams.set('title', searchTerm);
+            const searchRes = await fetch(searchUrl.toString(), {
+              signal: AbortSignal.timeout(8000),
+              headers: buildPlexAuthHeaders(token, { Accept: 'application/json' }),
+            });
+            if (!searchRes.ok) continue;
+            const searchJson = await searchRes.json();
+            const artistMeta = (searchJson?.MediaContainer?.Metadata || []).find((item) => {
+              return artistNamesMatch(item?.title, artistName);
+            });
+            const artistThumb = artistMeta?.thumb || artistMeta?.art;
+            if (!artistThumb) continue;
+            const ir = await fetch(`${base}${artistThumb}`, {
+              signal: AbortSignal.timeout(8000),
+              headers: buildPlexAuthHeaders(token, { Accept: 'image/*,*/*' }),
+            });
+            if (!ir.ok) continue;
+            const buf = await ir.arrayBuffer();
+            return sendThumbImage(res, cacheKey, ir.headers.get('Content-Type') || 'image/jpeg', Buffer.from(buf));
+          } catch (_) { /* Continue with the stored track metadata fallback. */ }
         }
       }
 
@@ -7247,7 +7249,7 @@ export function registerApiMusic(app, ctx) {
     const albumName = String(req.query?.album || '').trim();
     const noArtistFallback = /^(1|true|yes)$/i.test(String(req.query?.noArtistFallback || '').trim());
     if (!artistName || !albumName) return res.status(404).end();
-    const cacheKey = `album:${normalizeArtistMatchText(artistName)}::${normalizeAlbumMatchText(albumName)}`;
+    const cacheKey = `album:${normalizeArtistMatchText(artistName)}::${normalizeAlbumMatchText(albumName)}${noArtistFallback ? ":album-only" : ""}`;
     const cached = getThumbCache(cacheKey);
     if (cached) return sendCachedThumbResponse(res, cached);
 
@@ -7261,9 +7263,10 @@ export function registerApiMusic(app, ctx) {
         try {
           const trackRows = db.prepare('SELECT rating_key, album_name FROM master_tracks WHERE artist_name = ? LIMIT 500').all(artistName);
           const wanted = normalizeAlbumMatchText(albumName);
-          const trackRow = trackRows.find((r) => normalizeAlbumMatchText(r?.album_name) === wanted)
+          const trackRow = db.prepare('SELECT rating_key, album_name FROM master_tracks WHERE artist_name = ? AND album_name = ? LIMIT 1').get(artistName, albumName)
+            || trackRows.find((r) => normalizeAlbumMatchText(r?.album_name) === wanted)
             || trackRows.find((r) => normalizeAlbumMatchText(r?.album_name).includes(wanted) || wanted.includes(normalizeAlbumMatchText(r?.album_name)))
-            || trackRows[0];
+            || (!noArtistFallback ? trackRows[0] : null);
           if (trackRow?.rating_key) {
             const imgUrl = new URL(`/Items/${encodeURIComponent(trackRow.rating_key)}/Images/Primary`, msUrl);
             imgUrl.searchParams.set('maxWidth', '600');
@@ -7314,7 +7317,8 @@ export function registerApiMusic(app, ctx) {
     };
     if (!trackRows.length) return lidarrDbFallback();
     const wanted = normalizeAlbumMatchText(albumName);
-    const trackRow = trackRows.find((row) => normalizeAlbumMatchText(row?.album_name) === wanted)
+    const trackRow = db.prepare('SELECT rating_key, album_name FROM master_tracks WHERE artist_name = ? AND album_name = ? LIMIT 1').get(artistName, albumName)
+      || trackRows.find((row) => normalizeAlbumMatchText(row?.album_name) === wanted)
       || trackRows.find((row) => normalizeAlbumMatchText(row?.album_name).startsWith(wanted))
       || trackRows.find((row) => normalizeAlbumMatchText(row?.album_name).includes(wanted) || wanted.includes(normalizeAlbumMatchText(row?.album_name)))
       || null;

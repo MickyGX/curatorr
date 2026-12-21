@@ -57,8 +57,8 @@
   if(!tabs)return;
   const buttons=[...tabs.querySelectorAll('.settings-tab-btn')];
   const categories=[
-    ['server','Server','Identity and analysis','server.svg',['general']],
-    ['connections','Connections','Services and library','link.svg',['plex','jellyfin','emby','navidrome','tautulli','music-assistant','lidarr']],
+    ['server','Server','Identity and analysis','next/settings.svg',['general']],
+    ['connections','Connections','Services and library','next/settings.svg',['plex','jellyfin','emby','navidrome','tautulli','music-assistant','lidarr']],
     ['curation','Curation','Playlists and discovery','music.svg',['smart-playlist','discovery']],
     ['people','Users','Listening, accounts and permissions','user-profile.svg',['users']],
     ['jobs','Jobs','Schedules and background tasks','activity-queue.svg',['jobs']],

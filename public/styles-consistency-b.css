@@ -191,3 +191,5 @@
 .ui-next .settings-b-profile :is(.settings-filter-card,.settings-filter-picker,.settings-filter-picker-panel,.settings-filter-options,.settings-filter-option){min-width:0!important;max-width:100%!important}
 .ui-next .settings-b-profile .settings-filter-option-name{min-width:0!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}
 @media(max-width:760px){.ui-next .settings-b-profile .settings-filter-grid{grid-template-columns:minmax(0,1fr)!important}}
+
+.ui-next :is(.report-b,.discovery-b,.tracks-b,.playlists-b,.history-b) img[src$="/icons/next/music.svg"]{object-fit:contain!important;background:var(--next-panel)!important;box-sizing:border-box;border:12px solid transparent}

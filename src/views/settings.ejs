@@ -1359,6 +1359,7 @@
               </div>
             </form>
 
+            <script src="/settings-preview-lazy.js?v=<%= assetVersion %>"></script>
             <script>
             (function() {
               var INPUT_MAP = {
@@ -1400,7 +1401,7 @@
                   var el = document.querySelector('[name="' + name + '"]');
                   if (el) el.addEventListener('input', schedule);
                 });
-                fetchPreview(prefix);
+                CuratorrSettingsPreview.whenVisible(document.getElementById(prefix + '-prev-tracks'), function() { fetchPreview(prefix); });
               });
             })();
             </script>
@@ -2866,7 +2867,7 @@
                 window.location.replace('/playlists?editGlobal=' + encodeURIComponent(editId));
               })();
 
-              runPreview();
+              CuratorrSettingsPreview.whenVisible(document.getElementById('gp-prev-tracks'), runPreview);
             })();
             </script>
             <% } %>
@@ -3675,7 +3676,14 @@
       tabPanels.forEach(function(p) { p.classList.toggle('is-active', p.dataset.tab === id); });
       try { localStorage.setItem('curatorr-settings-tab', id); } catch(e) {}
       if (opts.updateHash !== false) {
-        try { history.replaceState(null, '', '#' + id); } catch(e) {}
+        try {
+          var nextUrl = new URL(location.href);
+          if (nextUrl.searchParams.get('tab') !== id) nextUrl.searchParams.delete('section');
+          nextUrl.searchParams.set('tab', id);
+          if (id !== 'jobs') nextUrl.searchParams.delete('group');
+          nextUrl.hash = id;
+          history.replaceState(null, '', nextUrl.pathname + nextUrl.search + nextUrl.hash);
+        } catch(e) {}
       }
       if (opts.focus) {
         var btn = tabBtns.find(function(b) { return b.dataset.tab === id; });
@@ -4196,13 +4204,14 @@
       var fallbackLatest = normalizeVersionTag(settingsAboutLatest && settingsAboutLatest.textContent || '');
       if (fallbackLatest && settingsAboutLatest) settingsAboutLatest.textContent = fallbackLatest;
       if (fallbackCurrent && settingsAboutVersion) settingsAboutVersion.textContent = fallbackCurrent;
-      if (fallbackCurrent && fallbackLatest && fallbackCurrent === fallbackLatest) {
-        setVersionState('Up to Date', 'ok');
-      } else if (fallbackLatest) {
-        setVersionState('Update Available', 'warn');
-      } else {
-        setVersionState('Unknown', '');
-      }
+      // Use the same semantic comparison as the release bell, including previews.
+      var showReleaseVersionState = function(current, latest) {
+        import('/release-notice.js').then(function(module) {
+          var state = module.releaseNotice({ current: current, latest: latest }).state;
+          setVersionState(state === 'available' ? 'Update Available' : state === 'current' ? 'Up to Date' : 'Version Info', state === 'available' ? 'warn' : state === 'current' ? 'ok' : '');
+        }).catch(function() { setVersionState('Version Info', ''); });
+      };
+      showReleaseVersionState(fallbackCurrent, fallbackLatest);
 
       fetch('/api/version')
         .then(function(response) { return response.ok ? response.json() : null; })
@@ -4212,13 +4221,7 @@
           var latest = normalizeVersionTag(payload.latest || fallbackLatest);
           if (settingsAboutVersion && current) settingsAboutVersion.textContent = current;
           if (settingsAboutLatest && latest) settingsAboutLatest.textContent = latest;
-          if (current && latest && current === latest) {
-            setVersionState('Up to Date', 'ok');
-          } else if (current && latest && current !== latest) {
-            setVersionState('Update Available', 'warn');
-          } else {
-            setVersionState('Version Info', '');
-          }
+          showReleaseVersionState(current, latest);
         })
         .catch(function() {
           setVersionState('Version Info', '');

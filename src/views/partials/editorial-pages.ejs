@@ -3,7 +3,7 @@
  const n=v=>Number(v||0).toLocaleString();
  const date=v=>new Date(v).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
  const artistArt=a=>'/api/music/thumb/artist/'+encodeURIComponent(a);
- const albumArt=a=>'/api/music/thumb/album?artist='+encodeURIComponent(a.artist)+'&album='+encodeURIComponent(a.album);
+ const albumArt=a=>'/api/music/thumb/album?artist='+encodeURIComponent(a.artist)+'&album='+encodeURIComponent(a.album)+'&noArtistFallback=1';
  const chosen=ed.periods[locals.editorialPeriod] || ed.periods['30d'];
  const options=[['7d','7 days'],['30d','30 days'],['3m','90 days']];
 %>

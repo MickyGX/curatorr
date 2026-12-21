@@ -2,7 +2,7 @@
 const ed=listeningEditorial,name=locals.adminPreview?.selectedName||locals.user?.username||'Your';
 const n=v=>Number(v||0).toLocaleString();
 const date=v=>new Date(v).toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'UTC'});
-const albumArt=a=>'/api/music/thumb/album?artist='+encodeURIComponent(a.artist)+'&album='+encodeURIComponent(a.album);
+const albumArt=a=>'/api/music/thumb/album?artist='+encodeURIComponent(a.artist)+'&album='+encodeURIComponent(a.album)+'&noArtistFallback=1';
 const artistArt=a=>'/api/music/thumb/artist/'+encodeURIComponent(a);
 const search=a=>'/tracks?q='+encodeURIComponent(a);
 %>

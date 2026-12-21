@@ -4,7 +4,7 @@ const date=at=>Number(at)?new Date(Number(at)).toLocaleDateString('en-GB',{day:'
 const url=changes=>'/library?'+new URLSearchParams({tab:'tracks',q:lp.q,scope:lp.scope,sort:lp.sort,direction:lp.direction,tier:lp.tier,page:String(lp.page),...changes}).toString();
 const art=t=>'/api/music/thumb/track/'+encodeURIComponent(t.rating_key);
 const tier=t=>t.curatorrTier?.key||'unplayed',label=t=>({belter:'Belter',decent:'Decent','half-decent':'Half decent',skip:'Skip tier'}[tier(t)]||'Not ranked');
-const albumArt=t=>'/api/music/thumb/album?artist='+encodeURIComponent(t.artist_name||'')+'&album='+encodeURIComponent(t.album_name||'');
+const albumArt=t=>'/api/music/thumb/album?artist='+encodeURIComponent(t.artist_name||'')+'&album='+encodeURIComponent(t.album_name||'')+'&noArtistFallback=1';
 %>
 <div class="tracks-b tracks-b-page">
 <div class="page-heading"><div><div class="eyebrow track-kicker">Your library · <%= name %></div><h1 tabindex="-1">Library</h1><p>Your whole library. Your own listening context.</p></div></div>

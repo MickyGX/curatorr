@@ -257,7 +257,7 @@
                       onkeydown="if(event.target===this && (event.key==='Enter'||event.key===' ')) { event.preventDefault(); selectPlaylist(this); }">
                       <div class="plex-poster-wrap cur-discover-poster-wrap cur-playlist-carousel-poster-wrap">
                         <div class="plex-poster-well cur-discover-result-art cur-playlist-carousel-art<%= p.artUrl ? '' : ' is-empty' %>">
-                          <% if(locals.uiNext && p.nextCovers?.length){ %><div class="next-playlist-collage" aria-hidden="true"><% p.nextCovers.forEach(function(cover){ %><img src="/api/music/thumb/album?artist=<%= encodeURIComponent(cover.artist) %>&album=<%= encodeURIComponent(cover.album) %>" alt="" loading="lazy" onerror="this.style.visibility='hidden'" /><% }) %></div><% } %><% if (p.artUrl) { %>
+                          <% if(locals.uiNext && p.nextCovers?.length){ %><div class="next-playlist-collage" aria-hidden="true"><% p.nextCovers.forEach(function(cover){ %><img src="/api/music/thumb/album?artist=<%= encodeURIComponent(cover.artist) %>&album=<%= encodeURIComponent(cover.album) %>&noArtistFallback=1" alt="" loading="lazy" onerror="this.style.visibility='hidden'" /><% }) %></div><% } %><% if (p.artUrl) { %>
                             <img src="<%= p.artUrl %>" alt="" loading="lazy" onerror="this.parentElement.classList.add('is-empty');this.remove()" />
                           <% } %>
                           <% if (p.playlistKey && p.playlistKind !== 'draft') { %>

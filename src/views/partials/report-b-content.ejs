@@ -1,7 +1,7 @@
 <%
 const chosen=locals.editorialPeriod||'30d',d=listeningEditorial.periods[chosen],v=reportPatterns[chosen];
 const n=value=>Number(value||0).toLocaleString(),date=value=>new Date(value).toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'UTC'}),year=value=>new Date(value).getUTCFullYear();
-const artistArt=artist=>'/api/music/thumb/artist/'+encodeURIComponent(artist),albumArt=a=>'/api/music/thumb/album?artist='+encodeURIComponent(a.artist)+'&album='+encodeURIComponent(a.album);
+const artistArt=artist=>'/api/music/thumb/artist/'+encodeURIComponent(artist),albumArt=a=>'/api/music/thumb/album?artist='+encodeURIComponent(a.artist)+'&album='+encodeURIComponent(a.album)+'&noArtistFallback=1';
 const listener=locals.adminPreview?.selectedName||user.username,leader=d.artists[0],max=Math.max(...d.daily.map(day=>day.plays),1),hourly=Array.from({length:24},(_,hour)=>v.rhythm.reduce((sum,value,index)=>sum+(index%24===hour?value:0),0)),hourMax=Math.max(...hourly,1),rhythmMax=Math.max(...v.rhythm,1),decadeMax=Math.max(...v.decades.map(row=>row[1]),1),tagMax=Math.max(...v.tags.map(row=>row[1]),1);
 %>
 <div class="report-b">
