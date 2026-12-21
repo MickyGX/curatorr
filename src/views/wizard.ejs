@@ -94,7 +94,7 @@
               <div class="wizard-field">
                 <label class="wizard-label" for="plexToken">Plex token</label>
                 <input class="wizard-input" type="text" id="plexToken" name="plexToken" value="" placeholder="<%= config.plex?.tokenSet ? '(saved — leave blank to keep)' : 'Paste a Plex server token or fetch one below' %>" />
-                <div class="wizard-hint">Recommended: use Fetch from Plex to sign in as the server owner and save the token automatically.</div>
+                <div class="wizard-hint">Enter your Plex server URL to enable Fetch from Plex, then sign in as the server owner to save the token automatically.</div>
               </div>
             </div>
 
@@ -321,6 +321,14 @@
       var radios = document.querySelectorAll('input[name="mediaServerType"]');
       if (!radios.length) return;
       var plexFetchButton = document.getElementById('plex-fetch-token-btn');
+      var plexUrlInput = document.getElementById('plexUrl');
+      function updatePlexFetchButton() {
+        if (!plexFetchButton) return;
+        var selected = document.querySelector('input[name="mediaServerType"]:checked');
+        plexFetchButton.disabled = !selected || selected.value !== 'plex'
+          || !plexUrlInput || !plexUrlInput.value.trim() || !plexUrlInput.validity.valid;
+      }
+      if (plexUrlInput) plexUrlInput.addEventListener('input', updatePlexFetchButton);
       function showPanel(type) {
         document.querySelectorAll('.ms-fields').forEach(function (el) {
           el.classList.add('ms-fields--hidden');
@@ -332,7 +340,12 @@
           panel.classList.remove('ms-fields--hidden');
           panel.querySelectorAll('input, select, textarea').forEach(function (f) { f.disabled = false; });
         }
-        if (plexFetchButton) plexFetchButton.hidden = type !== 'plex';
+        if (plexFetchButton) {
+          plexFetchButton.hidden = type !== 'plex';
+          // Button styles set display explicitly, which overrides the hidden attribute.
+          plexFetchButton.style.display = type === 'plex' ? '' : 'none';
+          updatePlexFetchButton();
+        }
         var activeLabel = document.querySelector('.wizard-radio-item input[value="' + type + '"]');
         if (activeLabel) activeLabel.closest('.wizard-radio-item').classList.add('wizard-radio-item--active');
       }

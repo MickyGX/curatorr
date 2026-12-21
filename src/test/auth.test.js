@@ -8088,6 +8088,19 @@ describe('security guards', () => {
     }
   });
 
+  it('requires a Plex URL before starting the server wizard token fetch', async () => {
+    const { client, response } = await login('testadmin', 'TestPassword1!');
+    assert.equal(response.status, 302);
+    const before = await readConfig();
+    const result = await client.postForm('/wizard/plex/fetch-token', {
+      plexUrl: '   ', mediaServerType: 'plex',
+    }, '/wizard');
+    assert.equal(result.status, 200);
+    assert.equal(result.location, '');
+    assert.ok(result.text.includes('Plex server URL is required.'));
+    assert.deepEqual(await readConfig(), before);
+  });
+
   it('redirects the server wizard token fetch action into Plex auth', async () => {
     const { client, response } = await login('testadmin', 'TestPassword1!');
     assert.equal(response.status, 302);
