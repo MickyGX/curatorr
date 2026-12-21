@@ -36,10 +36,11 @@ export function buildListeningEditorial(db, userId, now = Date.now(), { discover
       trends:days?artists.map(([artist,current])=>({artist,current,previous:previousArtists.get(artist)||0})).sort((a,b)=>(b.current-b.previous)-(a.current-a.previous)||b.current-a.current).slice(0,5):[],
       sources:countBy(rows,e=>e.source||'Unknown').map(([source,plays])=>({source,plays}))}];
   }));
-  const rediscovery=userId?db.prepare(`SELECT m.rating_key key,m.track_title title,m.artist_name artist,m.album_name album,
+  const rediscoveryArtworkCandidates=userId?db.prepare(`SELECT m.rating_key key,m.track_title title,m.artist_name artist,m.album_name album,
     s.play_count plays,s.last_played_at lastPlayed FROM master_tracks m JOIN track_stats s ON s.plex_rating_key=m.rating_key
     AND s.user_plex_id=? WHERE s.play_count>=3 AND s.last_played_at<? AND s.manually_excluded=0
-    ORDER BY s.play_count DESC,m.track_title LIMIT 4`).all(userId,now-90*DAY):[];
+    ORDER BY s.play_count DESC,m.track_title LIMIT ?`).all(userId,now-90*DAY,discovery?24:4):[];
+  const rediscovery=rediscoveryArtworkCandidates.slice(0,4);
   const freshArtworkCandidates=discovery ? db.prepare(`SELECT m.artist_name artist,m.album_name album,COUNT(*) tracks,MAX(m.library_added_at) added
     FROM master_tracks m WHERE m.album_name IS NOT NULL AND m.album_name!='' AND NOT EXISTS
     (SELECT 1 FROM play_events p WHERE p.user_plex_id=? AND p.artist_name=m.artist_name AND p.album_name=m.album_name AND p.started_at<=?)
@@ -47,5 +48,5 @@ export function buildListeningEditorial(db, userId, now = Date.now(), { discover
   const fresh=freshArtworkCandidates.slice(0,8);
   const recent=overview&&userId?db.prepare('SELECT plex_rating_key key,track_title title,artist_name artist,album_name album,started_at at,duration_ms duration,is_skip skip FROM play_events WHERE user_plex_id=? AND started_at<=? ORDER BY started_at DESC,id DESC LIMIT 6').all(userId,now):[];
   const playlists=overview&&playlistOwner?db.prepare('SELECT playlist_title title,track_count tracks,missing_count missing,last_synced_at synced FROM user_generated_playlists WHERE user_plex_id=? AND active=1 ORDER BY last_synced_at DESC,playlist_key LIMIT 4').all(playlistOwner):[];
-  return {periods,library,heard,rediscovery,fresh,freshArtworkCandidates,recent,playlists};
+  return {periods,library,heard,rediscovery,rediscoveryArtworkCandidates,fresh,freshArtworkCandidates,recent,playlists};
 }

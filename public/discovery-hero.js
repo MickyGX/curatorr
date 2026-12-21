@@ -35,6 +35,7 @@ if (typeof document !== 'undefined') {
     { grid: '[data-unheard-artwork]', cards: 'template[data-unheard-card]', unavailable: 'No unheard albums with available artwork yet.', empty: 'No unheard albums in your current library.' },
     { grid: '[data-arrivals-artwork]', cards: 'template[data-arrival-card]', unavailable: 'No recently added albums with available artwork yet.', empty: 'No completed requests matched to library albums yet. Music already in your library is above.' },
     { grid: '[data-recommendations-artwork]', cards: 'template[data-recommendation-card]', limit: 10, unavailable: 'No stored artist suggestions with available artwork yet.', empty: 'No stored artist suggestions for this listener.' },
+    { grid: '[data-rediscovery-artwork]', cards: 'template[data-rediscovery-card]', limit: 4, unavailable: 'No rediscovery tracks with available artwork yet.', empty: 'Not enough listening history for rediscovery yet.' },
   ];
   for (const group of groups) {
     const grid = document.querySelector(group.grid);

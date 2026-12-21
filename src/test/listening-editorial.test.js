@@ -41,3 +41,24 @@ test('artwork candidates extend the unheard pool while retaining listener scope 
   assert.deepEqual(buildListeningEditorial(db,'alice',now).freshArtworkCandidates,[]);
  }finally{db.close();}
 });
+
+test('rediscovery artwork pool keeps play, date, exclusion and listener rules with original four-track consumers intact',()=>{
+ const db=fixture();try{
+  const track=db.prepare('INSERT INTO master_tracks VALUES (?,?,?,?,?)'),stat=db.prepare('INSERT INTO track_stats VALUES (?,?,?,?,?)');
+  for(let i=0;i<30;i++){
+   track.run(String(i),'Track '+i,'Artist','Album '+i,i);
+   stat.run(String(i),'alice',100-i,now-100*DAY,0);
+  }
+  track.run('recent','Recent','Artist','Recent',0);stat.run('recent','alice',999,now-DAY,0);
+  track.run('excluded','Excluded','Artist','Excluded',0);stat.run('excluded','alice',999,now-100*DAY,1);
+  track.run('twice','Twice','Artist','Twice',0);stat.run('twice','alice',2,now-100*DAY,0);
+  stat.run('0','bob',999,now-100*DAY,0);
+  const result=buildListeningEditorial(db,'alice',now,{discovery:true});
+  assert.equal(result.rediscoveryArtworkCandidates.length,24);
+  assert.deepEqual(result.rediscoveryArtworkCandidates.map(t=>t.key),Array.from({length:24},(_,i)=>String(i)));
+  assert.deepEqual(result.rediscovery,result.rediscoveryArtworkCandidates.slice(0,4));
+  assert.equal(buildListeningEditorial(db,'alice',now).rediscoveryArtworkCandidates.length,4);
+  assert.deepEqual(buildListeningEditorial(db,'',now,{discovery:true}).rediscoveryArtworkCandidates,[]);
+  assert.equal(buildListeningEditorial(db,'bob',now,{discovery:true}).rediscoveryArtworkCandidates.length,1);
+ }finally{db.close();}
+});

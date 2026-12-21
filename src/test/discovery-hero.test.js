@@ -42,3 +42,11 @@ test('artist cards skip failed portraits and retain ten recommendations in ranki
  const selected=await selectHeroArtwork(candidates,async src=>Number(src.split('-')[1])%2?{src}:null,10);
  assert.deepEqual(selected.map(row=>row.src),candidates.filter((_,i)=>i%2).slice(0,10));
 });
+
+test('rediscovery fills four tracks in order while skipping missing and failed track artwork',async()=>{
+ const selected=await selectHeroArtwork(['missing','track-1','error','track-2','track-3','track-4','later'],async src=>{
+  if(src==='error')throw Error('Image request failed');
+  return src==='missing'?null:{src};
+ },4);
+ assert.deepEqual(selected.map(t=>t.src),['track-1','track-2','track-3','track-4']);
+});
