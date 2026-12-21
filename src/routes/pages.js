@@ -1372,7 +1372,28 @@ export function registerPages(app, ctx) {
 
   // ── Admin users ────────────────────────────────────────────────────────────
 
+  app.get('/settings/users/overview', requireAdmin, requireWizardComplete, async (req,res) => {
+    const config = loadConfig();
+    const usersOverview = await buildAdminUsersPageData({
+      db,
+      config,
+      resolveLocalUsers,
+      normalizeIdentityList,
+      loadAdmins,
+      loadCoAdmins,
+      loadPowerUsers,
+      loadGuestUsers,
+      loadDisabledUsers,
+      fetchPlexUser: ctx.fetchPlexUser,
+      fetchPlexHomeUsers: ctx.fetchPlexHomeUsers,
+      parsePlexUsers: ctx.parsePlexUsers,
+      currentUser: req.session?.user,
+    });
+    return res.render('partials/users-overview-b',{usersOverview,mediaServerType:String(config?.mediaServer?.type||'plex')});
+  });
+
   app.get('/admin/users', requireAdmin, requireWizardComplete, async (req, res) => {
+    if(res.locals.uiNext)return res.redirect('/settings?tab=users&section=overview');
     const config = loadConfig();
     const adminUsersData = await buildAdminUsersPageData({
       db,

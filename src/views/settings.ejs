@@ -2963,6 +2963,7 @@
         <div class="settings-tab-panel<%= _tab === 'users' ? ' is-active' : '' %>" data-tab="users">
           <div class="dash-panel">
             <div class="settings-form settings-users">
+              <% if(locals.uiNext){ %><section id="settings-users-overview" class="settings-users-overview" data-users-overview="<%= actualRole==='admin'?'allowed':'unavailable' %>" hidden><p class="muted" role="status">Loading listener overview…</p></section><% } %>
               <%
                 const _users = Array.isArray(users) ? users : [];
                 const usersQueryError = _tab === 'users' ? String(error || '') : '';
@@ -4990,5 +4991,6 @@
     if (usersTabBtn && usersTabBtn.classList.contains('is-active')) fetchUsers();
   })();
   </script>
+<% if(locals.uiNext){ %><script type="module" src="/settings-users-b.js?v=<%= assetVersion %>"></script><% } %>
 </body>
 </html>
