@@ -150,7 +150,7 @@
   observeAll();
   if (document.body) {
     new MutationObserver(function (records) {
-      if (records.some(function (record) { return record.addedNodes.length; })) observeAll();
+      if (records.some(function (record) { return record.addedNodes.length || record.removedNodes.length; })) observeAll();
     }).observe(document.body, { childList: true });
   }
   document.addEventListener('DOMContentLoaded', observeAll);
