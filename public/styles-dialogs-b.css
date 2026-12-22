@@ -207,3 +207,4 @@ html:has(body.ui-next.b-dialog-open),body.ui-next.b-dialog-open {overflow:hidden
 :root .ui-next .playlist-artwork-body,:root .ui-next .playlist-artwork-field {align-content:start!important;align-items:start!important}
 :root .ui-next .playlist-artwork-control {width:100%;min-height:40px;height:auto!important}
 :root .ui-next .b-overview-drawer .plex-modal-poster.is-contain img {object-fit:contain!important}
+:root .ui-next :is(.plex-modal-backdrop,.spm-overlay,.cur-confirm-backdrop,.next-playlist-popup,#playlist-builder-modal) {inset:0!important;height:100dvh!important}
