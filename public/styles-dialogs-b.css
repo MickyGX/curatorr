@@ -408,7 +408,7 @@ html:has(body.ui-next.b-dialog-open),body.ui-next.b-dialog-open {overflow:hidden
 .ui-next button.drawer-art-play:focus-visible {outline:2px solid var(--next-accent,#a799ff);outline-offset:3px}
 
 /* Queue choices sit beside the artwork play overlay in every B drawer. */
-.ui-next button.drawer-queue-action{position:absolute;inset:8px 8px auto auto;width:28px;height:28px;min-width:0;margin:0;padding:5px;display:grid;place-items:center;border:1px solid #ffffff55;border-radius:6px;background:#10121888;color:#fff;backdrop-filter:blur(8px);cursor:pointer;z-index:3}
-.ui-next button.drawer-queue-action svg{display:block;width:18px;height:18px;pointer-events:none}
+.ui-next button.drawer-queue-action{position:absolute;inset:6px 6px auto auto;width:24px;height:24px;min-width:0;margin:0;padding:4px;display:grid;place-items:center;border:1px solid #ffffff55;border-radius:6px;background:#10121888;color:#fff;backdrop-filter:blur(8px);cursor:pointer;z-index:3}
+.ui-next button.drawer-queue-action svg{display:block;width:14px;height:14px;pointer-events:none}
 .ui-next button.drawer-queue-action:hover{background:#101218bb}
 .ui-next button.drawer-queue-action:focus-visible{outline:2px solid var(--ui-accent,#b5a1ff);outline-offset:3px}
