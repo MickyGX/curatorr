@@ -2,12 +2,12 @@ import { releaseNotice } from './release-notice.js';
 if(document.body.classList.contains('ui-next')){
  const nav=document.querySelector('.dash-nav'),menu=document.querySelector('.user-menu'),avatar=document.querySelector('.dash-user'),sidebar=document.querySelector('.dash-sidebar');
  if(nav&&menu&&avatar&&sidebar){
-  const routes=['/overview','/report','/discover','/history','/playlists','/library'];
+  const routes=['/overview','/report','/discover','/history','/playlists','/library','/listening-room'];
   const links=[...nav.querySelectorAll('a.nav-item')],settings=links.find(a=>['/settings','/user-settings'].includes(a.getAttribute('href')));
   const ordered=routes.map(route=>links.find(a=>a.getAttribute('href')===route)).filter(Boolean);if(settings)ordered.push(settings);
   const extras=links.filter(a=>!ordered.includes(a));
   if(extras.length){const more=document.createElement('details');more.className='b-more-pages';const summary=document.createElement('summary');summary.textContent='More pages';more.append(summary);for(const link of extras){link.className='user-menu-item';link.querySelector('.nav-label')?.classList.replace('nav-label','user-menu-text');const icon=link.querySelector('.nav-icon');if(icon){icon.classList.replace('nav-icon','user-menu-icon');}more.append(link);}menu.append(more);}
-  for(const link of ordered){nav.append(link);const path=link.getAttribute('href');const key=path.includes('settings')?'settings':path==='/library'?'tracks':path.slice(1);const icon=link.querySelector('img');if(icon)icon.src='/icons/next/'+key+'.svg';}
+  for(const link of ordered){nav.append(link);const path=link.getAttribute('href');const key=path.includes('settings')?'settings':path==='/library'?'tracks':path==='/listening-room'?'player':path.slice(1);const icon=link.querySelector('img');if(icon)icon.src='/icons/next/'+key+'.svg';}
   const theme=menu.querySelector('.theme-toggle');if(theme){theme.classList.add('user-menu-item','user-menu-item--button');theme.querySelector('img')?.classList.add('user-menu-icon');const label=document.createElement('span');label.className='user-menu-text';theme.append(label);const sync=()=>{label.textContent=theme.getAttribute('aria-label')||'Switch colour mode';};new MutationObserver(sync).observe(theme,{attributes:true,attributeFilter:['aria-label']});sync();menu.prepend(theme);}
   const bell=document.createElement('button');bell.className='b-notifications';bell.type='button';bell.setAttribute('aria-label','Release notifications');bell.setAttribute('aria-expanded','false');bell.setAttribute('aria-controls','b-release-notifications');
   const icon=document.createElement('img');icon.src='/icons/next/bell.svg';icon.alt='';bell.append(icon);

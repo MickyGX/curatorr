@@ -33,7 +33,8 @@ test('preview welcome renders and links to a guide rather than an unpublished re
   const dialog = (await render()).find(node => node.id === 'releaseWelcomeBackdrop');
   assert(dialog, 'Welcome must render rather than silently fail');
   assert(dialog.innerHTML.includes('Preview guide'));
-  assert(dialog.innerHTML.includes('visual previews'));
+  assert(dialog.innerHTML.includes('Listening Room now plays Plex audio'));
+  assert(dialog.innerHTML.includes('Direct acquisition remains a visual preview'));
   assert(!dialog.innerHTML.includes('releases/tag/'));
   assert(!dialog.innerHTML.includes('Dashboard Settings'));
 });

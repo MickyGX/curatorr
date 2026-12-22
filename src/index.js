@@ -15,6 +15,7 @@ import { registerApiPlex } from './routes/api-plex.js';
 import { registerWizard, refreshMasterTrackCache } from './routes/wizard.js';
 import { syncLastfmTags } from './services/lastfm-tags.js';
 import { registerPages } from './routes/pages.js';
+import { registerPlayer } from './routes/api-player.js';
 import { registerApiMusic } from './routes/api-music.js';
 import { registerPlaylistBackup } from './routes/api-playlist-backup.js';
 import { registerWebhooks } from './routes/webhooks.js';
@@ -2427,6 +2428,7 @@ export async function start() {
     registerWizard(app, _routeCtx);
     registerPages(app, _routeCtx);
     registerApiMusic(app, _routeCtx);
+    registerPlayer(app, _routeCtx);
     registerPlaylistBackup(app, _routeCtx);
     registerWebhooks(app, _routeCtx);
     registerSettings(app, _routeCtx);
