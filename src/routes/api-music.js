@@ -4086,7 +4086,7 @@ export function registerApiMusic(app, ctx) {
   app.get('/api/music/overview/tracks', requireUser, (req,res)=>{
     const artist=String(req.query.artist||'').trim(),album=String(req.query.album||'').trim();
     if(!artist)return res.status(400).json({error:'artist is required.'});
-    return res.json({ok:true,...getDrawerTracks(db,artist,album,req.query.offset,resolveOverviewUserId(req))});
+    return res.json({ok:true,...getDrawerTracks(db,artist,album,req.query.offset,resolveOverviewUserId(req),req.query.sort)});
   });
 
   app.get('/api/music/overview/artist/:name', requireUser, async (req, res) => {
@@ -4141,8 +4141,10 @@ export function registerApiMusic(app, ctx) {
         ok: true,
         item: {
           kind: 'artist',
-          ...getDrawerTracks(db,artistName,'',0,userPlexId),
-          trackSectionTitle: 'Library tracks · most played by you',
+          ...getDrawerTracks(db,artistName,'',0,userPlexId,req.query.sort),
+          trackSort: req.query.sort==='popularity'?'popularity':'personal',
+          trackArtist: artistName, trackUser: userPlexId,
+          trackSectionTitle: 'Library tracks',
           title: artistName,
           subtitle: `${Number(libraryStats.album_count || 0)} album${Number(libraryStats.album_count || 0) === 1 ? '' : 's'} · ${Number(libraryStats.track_count || 0)} track${Number(libraryStats.track_count || 0) === 1 ? '' : 's'}`,
           overview: buildOverviewText(

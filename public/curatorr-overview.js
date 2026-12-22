@@ -314,6 +314,12 @@
     renderStats(statsPills, item.stats);
     if (trackHeading) trackHeading.textContent = item.trackSectionTitle || 'Tracks';
     renderTrackList(trackList, item.trackList, item.trackMore);
+    modal.querySelector('.drawer-track-sort')?.remove();
+    if(item.kind==='artist'&&item.trackArtist){
+      var sortControls=document.createElement('div');sortControls.className='drawer-track-sort';sortControls.setAttribute('role','group');sortControls.setAttribute('aria-label','Artist track order');
+      [['personal','Your most played'],['popularity','Plex popularity']].forEach(function(choice){var button=document.createElement('button');button.type='button';button.className='btn';button.textContent=choice[1];button.setAttribute('aria-pressed',String(choice[0]===item.trackSort));if(choice[0]==='popularity')button.title='Overall Plex rating count, where available';button.addEventListener('click',async function(){if(button.getAttribute('aria-pressed')==='true')return;sortControls.querySelectorAll('button').forEach(function(b){b.disabled=true;});try{var response=await fetch('/api/music/overview/tracks?'+new URLSearchParams({artist:item.trackArtist,user:item.trackUser||'',sort:choice[0]}));if(!response.ok)throw Error('Track order could not be loaded.');var data=await response.json();if(!sortControls.isConnected)return;renderTrackList(trackList,data.trackList,data.trackMore);sortControls.querySelectorAll('button').forEach(function(b){b.setAttribute('aria-pressed',String(b===button));});}catch(error){window.CuratorrUI?.toast(error.message,{type:'error'});}finally{sortControls.querySelectorAll('button').forEach(function(b){b.disabled=false;});}});sortControls.append(button);});
+      trackList.before(sortControls);
+    }
     renderActions(actions, item.actions);
     if (scroll) scroll.scrollTop = 0;
 

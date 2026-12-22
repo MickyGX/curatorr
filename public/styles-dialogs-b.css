@@ -452,3 +452,7 @@ html:has(body.ui-next.b-dialog-open),body.ui-next.b-dialog-open {overflow:hidden
 
 .ui-next .dash-content--overview .overview-b .player-track-row>.track-mini{padding-right:44px!important}
 .ui-next .dash-content--overview .overview-b .player-track-row:not(:last-child)>.track-mini{border-bottom:1px solid var(--line)!important}
+
+.ui-next .drawer-track-sort{display:flex;gap:8px;margin:8px 0 12px;flex-wrap:wrap}
+.ui-next .drawer-track-sort .btn{font-size:11px;padding:7px 10px}
+.ui-next .drawer-track-sort [aria-pressed=true]{background:var(--next-line);color:var(--next-text)}
