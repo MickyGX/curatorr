@@ -310,7 +310,7 @@
     title.textContent = item.title || 'Untitled';
     subtitle.textContent = item.subtitle || '';
     renderPills(kindPills, item.pills);
-    renderDetailSections(detailSections, sections, backdrop.classList.contains('b-artist-drawer'));
+    renderDetailSections(detailSections, sections, backdrop.classList.contains('b-overview-drawer'));
     renderStats(statsPills, item.stats);
     if (trackHeading) trackHeading.textContent = item.trackSectionTitle || 'Tracks';
     renderTrackList(trackList, item.trackList, item.trackMore);
