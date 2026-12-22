@@ -208,3 +208,14 @@ html:has(body.ui-next.b-dialog-open),body.ui-next.b-dialog-open {overflow:hidden
 :root .ui-next .playlist-artwork-control {width:100%;min-height:40px;height:auto!important}
 :root .ui-next .b-overview-drawer .plex-modal-poster.is-contain img {object-fit:contain!important}
 :root .ui-next :is(.plex-modal-backdrop,.spm-overlay,.cur-confirm-backdrop,.next-playlist-popup,#playlist-builder-modal) {inset:0!important;height:100dvh!important}
+
+/* Library keeps its listener actions while sharing the same detail-card anatomy. */
+:root .ui-next #tracks-b-dialog .drawer {display:flex!important;flex-direction:column!important;width:100%!important;height:100%!important;max-height:100%!important;min-height:0!important;padding:0!important;border:0!important;overflow:hidden!important;background:var(--next-panel)!important}
+:root .ui-next #tracks-b-dialog .plex-modal-title {margin:0!important;line-height:1.25!important}
+:root .ui-next #tracks-b-dialog .plex-modal-subtitle {margin:10px 0 0!important}
+:root .ui-next #tracks-b-dialog .plex-modal-header form {margin:0}
+:root .ui-next #tracks-b-dialog .detail-actions {margin:16px 0 0!important}
+:root .ui-next #tracks-b-dialog .track-action-help {margin:10px 0 0!important;font-size:11px!important;line-height:1.6!important;color:var(--next-muted)!important}
+:root .ui-next #tracks-b-dialog .track-action-status {margin:8px 0 0!important;font-size:12px!important;color:var(--next-text)!important}
+:root .ui-next #tracks-b-dialog .track-action-status:empty {display:none}
+:root .ui-next #tracks-b-dialog .plex-modal-close {position:absolute!important;right:20px!important;top:20px!important;width:32px!important;height:32px!important;min-height:32px!important;padding:0!important;display:grid!important;place-items:center;border:1px solid var(--next-line)!important;border-radius:8px!important;background:transparent!important;color:var(--next-muted)!important;font-size:18px!important;line-height:1!important}
