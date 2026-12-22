@@ -402,13 +402,13 @@ html:has(body.ui-next.b-dialog-open),body.ui-next.b-dialog-open {overflow:hidden
 
 /* One consistent, keyboard-accessible playback control on drawer artwork. */
 .ui-next :is(.plex-modal-poster,.overview-playlist-art,.next-playlist-detail-art) {position:relative}
-.ui-next button.drawer-art-play {position:absolute;inset:0;margin:auto;width:44px;height:44px;min-width:0;padding:12px;display:grid;place-items:center;border:0;border-radius:4px;background:transparent;color:#fff;opacity:.28;backdrop-filter:none;box-shadow:none;cursor:pointer;z-index:2;transition:opacity .15s}
-.ui-next button.drawer-art-play svg {display:block;width:20px;height:20px;pointer-events:none}
+.ui-next button.drawer-art-play {position:absolute;inset:0;margin:auto;width:44px;height:44px;min-width:0;padding:6px;display:grid;place-items:center;border:0;border-radius:4px;background:transparent;color:#fff!important;opacity:.6;backdrop-filter:none;box-shadow:none;cursor:pointer;z-index:2;transition:opacity .15s}
+.ui-next button.drawer-art-play svg {display:block;width:32px;height:32px;pointer-events:none}
 @media(hover:hover){.ui-next :is(.plex-modal-poster,.overview-playlist-art,.next-playlist-detail-art):hover>.drawer-art-play,.ui-next button.drawer-art-play:hover {opacity:.9}}
-.ui-next button.drawer-art-play:focus-visible {opacity:1;outline:2px solid var(--next-accent,#a799ff);outline-offset:3px}
+.ui-next button.drawer-art-play:focus-visible {opacity:1;outline:2px solid #ffffffb3;outline-offset:3px}
 
 /* Keep the artwork clear; queue choices sit beside the drawer title. */
-.ui-next button.drawer-queue-action{position:static;flex:0 0 28px;width:28px;height:28px;min-width:0;margin:0;padding:7px;display:grid;place-items:center;border:0;border-radius:6px;background:transparent;color:var(--next-muted,#9c9ba8);backdrop-filter:none;cursor:pointer}
+.ui-next button.drawer-queue-action{position:static;flex:0 0 auto;width:auto;min-width:64px;height:28px;margin:0;padding:5px 8px;display:flex;align-items:center;justify-content:center;gap:5px;border:1px solid var(--next-border,#ffffff18);border-radius:6px;background:color-mix(in srgb,currentColor 4%,transparent);color:var(--next-text,#eeeef4);backdrop-filter:none;font-size:10px;line-height:1;cursor:pointer}
 .ui-next button.drawer-queue-action svg{display:block;width:14px;height:14px;pointer-events:none}
 .ui-next button.drawer-queue-action:hover{background:color-mix(in srgb,currentColor 8%,transparent)}
 .ui-next button.drawer-queue-action:focus-visible{outline:2px solid var(--ui-accent,#b5a1ff);outline-offset:3px}
@@ -418,3 +418,5 @@ html:has(body.ui-next.b-dialog-open),body.ui-next.b-dialog-open {overflow:hidden
 @media(prefers-reduced-motion:reduce){.ui-next button.drawer-art-play{transition:none}}
 
 .ui-next .drawer-title-row>.drawer-queue-action{margin-top:12px}
+
+.ui-next button.drawer-art-play svg,.ui-next button.drawer-art-play svg path{fill:#fff!important;stroke:none!important}
