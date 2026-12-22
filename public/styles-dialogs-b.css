@@ -416,3 +416,5 @@ html:has(body.ui-next.b-dialog-open),body.ui-next.b-dialog-open {overflow:hidden
 .ui-next .drawer-title-row{display:flex;align-items:flex-start;gap:8px;min-width:0}
 .ui-next .drawer-title-row>h2{flex:1;min-width:0}
 @media(prefers-reduced-motion:reduce){.ui-next button.drawer-art-play{transition:none}}
+
+.ui-next .drawer-title-row>.drawer-queue-action{margin-top:12px}
