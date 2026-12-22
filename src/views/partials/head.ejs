@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title><%= locals.pageTitle || 'Curatorr' %></title>
-  <% const uiAssetVersion = String(assetVersion || 'dev') + '-ui-b-review-67'; %>
+  <% const uiAssetVersion = String(assetVersion || 'dev') + '-ui-b-review-68'; %>
   <%- include('./theme-init') %>
   <link rel="stylesheet" href="/styles.css?v=<%= uiAssetVersion %>" />
   <% (locals.extraCss || []).forEach(function(href) { %>
@@ -24,6 +24,7 @@
   <% if (locals.uiNext) { %>
   <link rel="stylesheet" href="/styles-next.css?v=<%= uiAssetVersion %>" />
   <link rel="stylesheet" href="/styles-playlists-next.css?v=<%= uiAssetVersion %>" />
+  <script defer src="/detail-drawer.js?v=<%= uiAssetVersion %>"></script>
   <script defer src="/next-ui.js?v=<%= uiAssetVersion %>"></script>
   <script defer src="/next-playlists.js?v=<%= uiAssetVersion %>"></script>
   <link rel="stylesheet" href="/styles-b-parity.css?v=<%= uiAssetVersion %>" />

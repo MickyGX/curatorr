@@ -112,6 +112,7 @@
           '<div class="plex-modal-actions"></div>' +
         '</div>' +
       '</div>';
+    if (window.CuratorrDetailDrawer) window.CuratorrDetailDrawer.prepare(backdrop);
     document.body.appendChild(backdrop);
     backdrop.addEventListener('click', function(event) {
       if (event.target === backdrop) closeModal();
@@ -287,7 +288,7 @@
     var statsPills = modal.querySelector('.plex-pills--stats');
     var actions = modal.querySelector('.plex-modal-actions');
     var detailSections = modal.querySelector('.cur-overview-details');
-    var scroll = modal.querySelector('.plex-modal-meta-scroll');
+    var scroll = modal.querySelector(document.body.classList.contains('ui-next') ? '.plex-modal-body' : '.plex-modal-meta-scroll');
     var trackList = modal.querySelector('.cur-overview-track-list');
     var trackHeading = modal.querySelector('.plex-section--tracks h4');
     var kindPills = pills;

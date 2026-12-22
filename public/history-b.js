@@ -26,7 +26,7 @@
    const link=event.target.closest('a[data-history-nav]');if(link&&!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey&&event.button===0){event.preventDefault();clearTimeout(timer);update(link.href,{mode:'push'});return;}
    const row=event.target.closest('[data-history-event]');if(!row)return;
    const template=document.getElementById('history-event-'+row.dataset.historyEvent);if(!template)return;
-   returnFocus=row;dialog.replaceChildren(template.content.cloneNode(true));dialog.showModal();
+   returnFocus=row;dialog.replaceChildren(template.content.cloneNode(true));window.CuratorrDetailDrawer?.prepare(dialog);dialog.showModal();
  });
  dialog.addEventListener('close',()=>{returnFocus?.focus();});
  dialog.addEventListener('click',event=>{if(event.target!==dialog)return;const box=dialog.getBoundingClientRect();if(event.clientX<box.left||event.clientX>box.right||event.clientY<box.top||event.clientY>box.bottom)dialog.close();});

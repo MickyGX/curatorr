@@ -8,7 +8,7 @@
    }catch(error){if(error.name!=='AbortError'){status.classList.add('is-error');status.textContent=error.message;}return false;}finally{if(controller===current){document.querySelector('.tracks-b-page').removeAttribute('aria-busy');controller=null;}}
  }
  const filters=()=>'/library?'+new URLSearchParams(new FormData(document.getElementById('tracks-b-filters'))).toString();
- function renderDrawer(){const template=document.getElementById('track-detail-'+key);if(!template)return false;drawer.replaceChildren(template.content.cloneNode(true));return true;}
+ function renderDrawer(){const template=document.getElementById('track-detail-'+key);if(!template)return false;drawer.replaceChildren(template.content.cloneNode(true));window.CuratorrDetailDrawer?.prepare(drawer);return true;}
  document.addEventListener('input',event=>{if(event.target.id!=='track-search'||event.isComposing)return;clearTimeout(timer);controller?.abort();timer=setTimeout(()=>update(filters(),{searchFocus:true}),220);});
  document.addEventListener('change',event=>{if(event.target.closest('#tracks-b-filters')&&event.target.tagName==='SELECT'){clearTimeout(timer);update(filters());}});
  document.addEventListener('submit',event=>{if(event.target.id==='tracks-b-filters'){event.preventDefault();clearTimeout(timer);update(filters(),{searchFocus:true});}});
