@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Curatorr</title><%- include('partials/theme-init') %><link rel="stylesheet" href="/player-workspace.css?v=<%= assetVersion %>"><link rel="stylesheet" href="/player-queue.css?v=<%= assetVersion %>"></head>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Curatorr</title><%- include('partials/theme-init') %><link rel="stylesheet" href="/player-workspace.css?v=<%= assetVersion %>"><link rel="stylesheet" href="/player-queue.css?v=<%= assetVersion %>"><link rel="stylesheet" href="/player-settings.css?v=<%= assetVersion %>"></head>
 <body class="player-workspace<%= locals.uiNext?' ui-next':'' %>" data-can-save="<%= locals.canSave?'1':'0' %>" data-csrf="<%= csrfToken %>" data-identity="<%= JSON.stringify([user.username,user.source||'']) %>">
 <iframe id="workspace-content" title="Curatorr page" hidden></iframe>
 <iframe allowfullscreen allow="autoplay; fullscreen" id="workspace-room" title="Listening Room" hidden></iframe>
@@ -16,4 +16,4 @@
  <button type="button" class="btn" id="mini-retry" hidden>Retry playback</button><span id="mini-status" role="status"></span>
 </footer>
 <audio id="workspace-audio" preload="none"></audio><div id="queue-backdrop" class="queue-backdrop" hidden></div><dialog id="player-queue-drawer" class="player-queue-drawer" aria-label="Queue and Related"><button id="queue-drawer-close" class="queue-drawer-close" aria-label="Close queue">×</button><div id="queue-panel"></div></dialog>
-<script type="module" src="/player-workspace.js?v=<%= assetVersion %>"></script></body></html>
+<%- include('partials/player-settings') %><script type="module" src="/player-workspace.js?v=<%= assetVersion %>"></script></body></html>

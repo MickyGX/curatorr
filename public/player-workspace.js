@@ -1,3 +1,4 @@
+import {mountPlayerSettings} from './player-settings.js';
 import {createMiniPreferences} from './player-preferences.js';
 import {progressPath} from './player-progress.js';
 import {createPlayerHost} from './player-host.js';
@@ -8,7 +9,9 @@ const preferences=createMiniPreferences({document,fetch:window.fetch.bind(window
 let compact=false,contentPath='',path='',roomReady=false,state=null,identity=document.body.dataset.identity,queueTrigger=null;
 const canSave=document.body.dataset.canSave==='1';
 const panel=mountQueuePanel({root:$('queue-panel'),send:queueCommand,fetch:window.fetch.bind(window),csrf:document.body.dataset.csrf,canSave});panel.setActive(false);
-const host=createPlayerHost({audio:$('workspace-audio'),document,window,onState:value=>{state={...state,...value,queue:value.queue||state?.queue||[],canSave};render();panel.update(state);tell({type:'curatorr:player-state',state:{...value,canSave}});}});
+let playerSettings;
+const host=createPlayerHost({audio:$('workspace-audio'),document,window,onState:value=>{state={...state,...value,queue:value.queue||state?.queue||[],canSave};render();panel.update(state);playerSettings?.update(state);tell({type:'curatorr:player-state',state:{...value,canSave}});}});
+playerSettings=mountPlayerSettings({document,window,host,getState:()=>state,onPreferences:preferences=>tell({type:'curatorr:room-preferences',preferences})});
 function safePath(value){try{const url=new URL(value,location.origin);return url.origin===location.origin&&routes.has(url.pathname)&&url.searchParams.get('ui')!=='classic'?url.pathname+url.search+url.hash:null;}catch{return null;}}
 function tell(message){if(message.type==='curatorr:command'){host.engine.command(message.action,message.value);return;}room.contentWindow?.postMessage(message,location.origin);}
 function ensureRoom(){if(!room.getAttribute('src')){roomReady=false;room.src='/listening-room';}}
@@ -27,7 +30,7 @@ function queueCommand(command){const c=command||{},engine=host.engine,snapshot=e
  default:if(['toggle','play','pause','previous','next','stop','shuffle','repeat','mute','volume','seek','undo'].includes(c.action))engine.command(c.action,c.value);
 }}
 window.addEventListener('storage',event=>{if(!['curatorr-theme','curatorr-brand-theme'].includes(event.key))return;const theme=localStorage.getItem('curatorr-theme'),brand=localStorage.getItem('curatorr-brand-theme');if(['day','night'].includes(theme))document.documentElement.dataset.theme=theme;if(brand)document.documentElement.dataset.brandTheme=brand;tell({type:'curatorr:theme',theme,brand});});
-function navigate(value,push=true){const next=safePath(value);if(!next)return;preferences.close();closeQueue();path=next;const full=new URL(path,location.origin).pathname==='/listening-room';if(full){ensureRoom();host.seed();room.hidden=false;content.hidden=true;$('workspace-loading').hidden=roomReady;tell({type:'curatorr:room-visible',visible:true});}else{room.hidden=true;content.hidden=false;if(contentPath!==path){$('workspace-loading').hidden=false;contentPath=path;content.src=path;}else $('workspace-loading').hidden=true;tell({type:'curatorr:room-visible',visible:false});}if(push&&location.pathname+location.search+location.hash!==path)history.pushState({},'',path);render();}
+function navigate(value,push=true){const next=safePath(value);if(!next)return;preferences.close();closeQueue();playerSettings.close();path=next;const full=new URL(path,location.origin).pathname==='/listening-room';if(full){ensureRoom();host.seed();room.hidden=false;content.hidden=true;$('workspace-loading').hidden=roomReady;tell({type:'curatorr:room-visible',visible:true});}else{room.hidden=true;content.hidden=false;if(contentPath!==path){$('workspace-loading').hidden=false;contentPath=path;content.src=path;}else $('workspace-loading').hidden=true;tell({type:'curatorr:room-visible',visible:false});}if(push&&location.pathname+location.search+location.hash!==path)history.pushState({},'',path);render();}
 function render(){$('mini-retry').hidden=!state?.canRetry;const visible=!!state?.track&&!compact;
  const header={type:'curatorr:header-state',compact,track:state?.track?{title:state.track.title,artist:state.track.artist}:null,paused:state?.paused??true,canNext:!!state?.canNext};
  for(const frame of [content,room])frame.contentWindow?.postMessage(header,location.origin);
@@ -41,7 +44,7 @@ window.addEventListener('message',event=>{
   if(m.identity&&m.identity!==identity){host.engine.command('stop');location.replace(safePath(m.path)||'/overview');return;}
   if(event.source===room.contentWindow){if(!room.hidden)$('workspace-loading').hidden=true;}
   else{const next=safePath(m.path);if(next){contentPath=next;if(content.hidden)return;path=next;history.replaceState({},'',next);document.title=m.title||'Curatorr';$('workspace-loading').hidden=true;render();}}
- }else if(m.type==='curatorr:room-ready'&&event.source===room.contentWindow){roomReady=true;if(!room.hidden)$('workspace-loading').hidden=true;tell({type:'curatorr:room-visible',visible:!room.hidden});tell({type:'curatorr:player-state',state:{...host.engine.snapshot(true),...state,canSave}});}
+ }else if(m.type==='curatorr:room-ready'&&event.source===room.contentWindow){roomReady=true;tell({type:'curatorr:room-preferences',preferences:playerSettings.preferences()});if(!room.hidden)$('workspace-loading').hidden=true;tell({type:'curatorr:room-visible',visible:!room.hidden});tell({type:'curatorr:player-state',state:{...host.engine.snapshot(true),...state,canSave}});}
  else if(m.type==='curatorr:state-request')event.source.postMessage({type:'curatorr:player-state',state:{...host.engine.snapshot(true),canSave}},location.origin);
  else if(m.type==='curatorr:visualiser-request'&&event.source===room.contentWindow&&!room.hidden)tell({type:'curatorr:visualiser-frame',sample:host.sample([0,1,2].includes(m.mode)?m.mode:0)});
  else if(m.type==='curatorr:location'&&event.source===content.contentWindow&&!content.hidden){const next=safePath(m.path);if(next){path=next;contentPath=next;history[m.replace?'replaceState':'pushState']({},'',next);render();}}
@@ -54,6 +57,7 @@ window.addEventListener('message',event=>{
  else if(m.type==='curatorr:cache-clear'&&event.source===room.contentWindow)host.clearCache();
  else if(m.type==='curatorr:header-ready')render();
  else if(m.type==='curatorr:compact'){compact=!!m.compact;preferences.close();render();}
+ else if(m.type==='curatorr:open-player-settings'){closeQueue();playerSettings.open(()=>event.source.postMessage({type:'curatorr:settings-closed'},location.origin));}
  else if(m.type==='curatorr:open-queue')openQueue();
  else if(m.type==='curatorr:command'&&['toggle','previous','next','play','pause'].includes(m.action))host.engine.command(m.action);
  else if(m.type==='curatorr:queue-command')queueCommand(m.command);
