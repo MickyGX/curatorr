@@ -1,3 +1,4 @@
+import {playerRatingChoice,rememberPlayerRating} from '../services/player-preferences.js';
 import {createPlayerHistory} from '../services/player-history.js';
 import {getPlayerSelection} from '../services/player-selection.js';
 import {Readable} from 'node:stream';
@@ -26,6 +27,39 @@ export function registerPlayer(app,{db,requireUser,loadConfig,buildAppApiUrl,bui
    if(row.user_id!==user.username||row.rating_key!==key)return res.sendStatus(404);
    return res.json(history.report({id,user:user.username,sequence,listenedMs,state,config}));
   }catch{return res.status(502).json({error:'Listening history could not be saved.'});}
+ });
+ const preferenceListener=(req,res,next)=>{
+  res.set('Cache-Control','no-store');
+  if((loadConfig().mediaServer?.type||'plex')!=='plex'||req.session.user.source!=='plex'||!req.session.plexServerToken||req.session.previewUserId)return res.status(403).json({error:'Sign in as your own Plex listener to rate tracks.'});
+  const key=String(req.params.key||'');
+  if(!/^\d{1,20}$/.test(key)||!db.prepare('SELECT 1 FROM master_tracks WHERE rating_key=?').get(key))return res.status(404).json({error:'This track is not in the stored library.'});
+  next();
+ };
+ async function ownRatedTrack(req) {
+  const config=loadConfig(),key=req.params.key;
+  const response=await fetch(buildAppApiUrl(config.plex.url,'library/metadata/'+key),{headers:buildPlexAuthHeaders(req.session.plexServerToken,{Accept:'application/json'}),redirect:'error',signal:AbortSignal.timeout(15000)});
+  if(!response.ok)throw Error('Your Plex account could not read this track.');
+  const track=(await response.json())?.MediaContainer?.Metadata?.[0];
+  if(track?.type!=='track'||String(track.ratingKey)!==key||!(config.plex.libraries||[]).map(String).includes(String(track.librarySectionID)))throw Error('This track is outside your configured music libraries.');
+  return track;
+ }
+ app.get('/api/player/preferences/:key',requireUser,preferenceListener,async(req,res)=>{
+  try{const track=await ownRatedTrack(req);res.json(rememberPlayerRating(db,req.session.user.username,req.params.key,track.userRating||0));}
+  catch{return res.status(502).json({error:'Your Plex rating could not be loaded. Try again.'});}
+ });
+ app.post('/api/player/preferences/:key',requireUser,preferenceListener,async(req,res)=>{
+  const {rating,favourite}=req.body||{},change=Object.fromEntries(Object.entries({rating,favourite}).filter(([,value])=>value!==undefined));
+  let stars;try{stars=playerRatingChoice(change);}catch{return res.status(400).json({error:'Choose a rating from 0 to 5 or a favourite state.'});}
+  try{
+   await ownRatedTrack(req);
+   const config=loadConfig(),url=new URL(buildAppApiUrl(config.plex.url,':/rate'));
+   url.searchParams.set('identifier','com.plexapp.plugins.library');url.searchParams.set('key',req.params.key);url.searchParams.set('rating',String(stars*2));
+   const response=await fetch(url,{method:'PUT',headers:buildPlexAuthHeaders(req.session.plexServerToken,{Accept:'application/json'}),redirect:'error',signal:AbortSignal.timeout(15000)});
+   if(!response.ok)throw Error('Rating was not accepted.');
+   const confirmed=await ownRatedTrack(req);
+   if(Number(confirmed.userRating||0)!==stars*2)throw Error('Rating was not confirmed.');
+   res.json(rememberPlayerRating(db,req.session.user.username,req.params.key,stars*2));
+  }catch{return res.status(502).json({error:'Plex could not confirm your rating. Try again.'});}
  });
  const listener=req=>String(getPreviewUserId?.(req)||req.session?.user?.username||'').trim();
  app.get('/api/player/queue',requireUser,(req,res)=>{

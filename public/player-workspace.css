@@ -3,3 +3,24 @@
 @media(max-width:650px){#mini-player{grid-template-columns:minmax(0,1fr) 130px;gap:12px;padding:9px 16px 26px;height:112px}body.has-mini iframe{height:calc(100% - 112px)}.mini-volume{display:none}.mini-playback{display:contents}.mini-transport{gap:8px;grid-column:2;grid-row:1}#mini-time{display:none}.mini-progress{position:absolute;bottom:12px;left:16px;right:16px;height:20px}.mini-identity img{width:38px;height:38px}#mini-status{bottom:2px;left:16px;font-size:8px}}
 
 .mini-transport button{display:grid;place-items:center}.mini-volume button{display:grid;place-items:center}
+
+/* Compact listener choices, kept beside the track on every viewport. */
+#mini-player{grid-template-columns:minmax(120px,1fr) 68px minmax(200px,1.6fr) minmax(110px,1fr);gap:18px}
+.mini-feedback{position:relative;display:flex;gap:2px;align-items:center}
+.mini-feedback>button{position:relative;width:32px;height:34px;padding:6px;color:var(--mini-muted)}
+.mini-feedback svg{display:block;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linejoin:round}
+.mini-star-outline,.mini-star-fill{position:absolute;inset:7px 6px}
+.mini-star-fill{color:var(--mini-accent);clip-path:inset(0 100% 0 0)}
+.mini-star-fill svg{fill:currentColor;stroke:currentColor}
+#mini-favourite[aria-pressed=true]{color:var(--mini-accent)}
+#mini-favourite[aria-pressed=true] svg{fill:currentColor}
+.mini-rating-menu{position:absolute;bottom:calc(100% + 16px);left:-12px;width:204px;padding:12px;background:var(--mini-panel);border:1px solid var(--mini-line);border-radius:12px;box-shadow:0 12px 36px #0005;z-index:30}
+.mini-rating-caption{display:block;margin:0 4px 8px;font-size:10px;color:var(--mini-muted)}
+.mini-rating-options{display:flex}
+.mini-rating-options button{padding:7px;width:35px;height:36px;color:var(--mini-muted)}
+.mini-rating-options button.is-filled{color:var(--mini-accent)}
+.mini-rating-options button.is-filled svg{fill:currentColor}
+.mini-rating-clear{width:100%;padding:8px 4px 0;margin-top:5px;border-top:1px solid var(--mini-line);font-size:11px;text-align:left;color:var(--mini-muted)}
+.mini-feedback-status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.mini-feedback-status.is-error{bottom:calc(100% + 16px);right:0;width:230px;height:auto;padding:10px;clip-path:none;border:1px solid var(--mini-line);border-radius:8px;background:var(--mini-panel);font-size:11px;box-shadow:0 8px 24px #0004}
+@media(max-width:650px){#mini-player{grid-template-columns:minmax(0,1fr) 64px 104px;gap:6px}.mini-feedback{grid-column:2;grid-row:1}.mini-transport{grid-column:3;grid-row:1;gap:6px}.mini-rating-menu{left:auto;right:-80px}}
