@@ -109,7 +109,7 @@
   }
 
   document.addEventListener('keydown', function (event) {
-    if (event.defaultPrevented) return;
+    if (event.defaultPrevented || document.querySelector('dialog[open]')) return;
     var overlay = topmostOverlay();
     if (!overlay) return;
 
