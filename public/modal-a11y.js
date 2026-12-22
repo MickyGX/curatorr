@@ -74,6 +74,7 @@
 
   function handleVisibilityChange(overlay, wasOpen) {
     var nowOpen = isOpen(overlay);
+    if (document.body.classList.contains('ui-next')) document.body.classList.toggle('b-dialog-open', openOverlays().length > 0);
     if (nowOpen === wasOpen) return;
     if (nowOpen) {
       var active = document.activeElement;
@@ -104,6 +105,7 @@
 
   function observeAll() {
     Array.prototype.forEach.call(document.querySelectorAll(OVERLAY_SELECTOR), observe);
+    if (document.body.classList.contains('ui-next')) document.body.classList.toggle('b-dialog-open', openOverlays().length > 0);
   }
 
   document.addEventListener('keydown', function (event) {

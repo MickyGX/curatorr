@@ -203,7 +203,7 @@
         textHtml +
         (rows.length
           ? '<div class="cur-overview-detail-grid">' + rows.map(function(row) {
-            return '<div class="cur-overview-detail-row">' +
+            return '<div class="cur-overview-detail-row' + (String(row.value).length > 64 ? ' is-wide' : '') + '">' +
               '<span class="cur-overview-detail-label">' + escHtml(row.label) + '</span>' +
               '<span class="cur-overview-detail-value">' + escHtml(row.value) + '</span>' +
             '</div>';
@@ -320,8 +320,8 @@
     var url = buildUrl(trigger);
     if (!url) return;
     modalState.lastTrigger = trigger;
-    ensureModal().classList.toggle('b-overview-drawer', document.body.classList.contains('ui-next') && ['artist', 'track', 'album'].includes(trigger.dataset.curOverviewKind));
-    ensureModal().classList.toggle('b-artist-drawer', document.body.classList.contains('ui-next') && trigger.dataset.curOverviewKind === 'artist');
+    ensureModal().classList.toggle('b-overview-drawer', document.body.classList.contains('ui-next'));
+    ensureModal().classList.toggle('b-artist-drawer', document.body.classList.contains('ui-next') && ['artist', 'manual-curatorr-pick'].includes(trigger.dataset.curOverviewKind));
     renderItem({
       title: 'Loading…',
       subtitle: '',

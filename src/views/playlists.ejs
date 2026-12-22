@@ -1327,7 +1327,7 @@
   <script src="/version-badge.js?v=<%= assetVersion %>"></script>
   <script src="/brand-menu.js?v=<%= assetVersion %>"></script>
   <script src="/curatorr-overview.js?v=<%= assetVersion %>"></script>
-  <script src="/modal-a11y.js?v=<%= assetVersion %>"></script>
+  <% if(!locals.uiNext){ %><script src="/modal-a11y.js?v=<%= assetVersion %>"></script><% } %>
   <script>
     var _offset = 0;
     var _total = 0;

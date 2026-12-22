@@ -139,3 +139,71 @@
 .ui-next .b-biography:has(details[open])>.b-biography-excerpt {display:none}
 @keyframes b-drawer-in {from{transform:translateX(35px);opacity:.5}to{transform:translateX(0);opacity:1}}
 @media(prefers-reduced-motion:reduce) {.ui-next .b-overview-drawer .plex-modal{animation:none}}
+
+/* All B dialogs use the same right-hand card. Larger workspaces keep room for tables and controls. */
+:root .ui-next :is(.plex-modal-backdrop,.spm-overlay,.cur-confirm-backdrop,.next-playlist-popup,#playlist-builder-modal) {
+ padding:0!important;justify-content:flex-end!important;align-items:stretch!important;
+ background:rgba(0,0,0,.65)!important;backdrop-filter:blur(8px)!important;overflow:hidden!important;
+}
+:root .ui-next :is(.plex-modal,.spm-dialog,.cur-confirm,.b-playlist-dialog,dialog,#history-event-dialog,#tracks-b-dialog,#playlist-builder-modal .workspace) {
+ --drawer-width:450px;box-sizing:border-box!important;width:min(var(--drawer-width),100%)!important;max-width:100%!important;
+ height:100dvh!important;max-height:100dvh!important;min-height:0!important;
+ margin:0 0 0 auto!important;border:0!important;border-left:1px solid var(--next-line)!important;border-radius:0!important;
+ background:var(--next-panel)!important;color:var(--next-text)!important;overflow:auto!important;overscroll-behavior:contain;
+ animation:b-drawer-in .2s ease-out;
+}
+:root .ui-next :is(dialog,#history-event-dialog,#tracks-b-dialog) {position:fixed!important;inset:0 0 0 auto!important;padding:28px!important}
+:root .ui-next #tracks-b-dialog {padding:0!important;overflow:hidden!important}
+:root .ui-next :is(.plex-modal,.spm-dialog) {overflow:hidden!important}
+:root .ui-next :is(.spm-dialog,.b-playlist-dialog,#playlist-builder-modal .workspace) {--drawer-width:860px}
+:root .ui-next #playlist-builder-modal .workspace {--drawer-width:1200px;padding:28px!important}
+:root .ui-next :is(.playlist-artwork-dialog,.imported-playlist-dialog) {--drawer-width:540px}
+:root .ui-next :is(.history-event-dialog,.users-profile-dialog,.next-acquisition-dialog) {padding:28px!important}
+:root .ui-next .cur-confirm {display:flex;flex-direction:column;padding:28px!important}
+:root .ui-next .cur-confirm-actions {margin-top:auto;padding-top:24px;flex-wrap:wrap}
+:root .ui-next .b-playlist-dialog {padding:28px!important}
+:root .ui-next .b-overview-drawer .plex-modal-footer {display:block!important}
+:root .ui-next .b-overview-drawer .plex-pills--stats {grid-template-columns:repeat(4,minmax(0,1fr));gap:12px!important}
+:root .ui-next .b-overview-drawer .plex-pill2--stat {border:0!important;background:none!important;padding:0!important;gap:4px!important}
+:root .ui-next .b-overview-drawer .plex-modal-actions {display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+:root .ui-next .b-overview-drawer .cur-overview-detail-grid {display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:16px 20px!important}
+:root .ui-next .b-overview-drawer .cur-overview-detail-row {min-width:0}
+:root .ui-next .b-overview-drawer .cur-overview-detail-label {font-size:10px!important;font-weight:500!important;letter-spacing:.7px!important;color:var(--next-muted)!important}
+:root .ui-next .b-overview-drawer .cur-overview-detail-value {font-size:13px!important;font-weight:400!important;overflow-wrap:anywhere;line-height:1.6!important}
+:root .ui-next .b-overview-drawer .plex-section {padding-top:20px!important;border-top:1px solid var(--next-line)!important}
+html:has(body.ui-next :is(.plex-modal-backdrop:not(.plex-hidden),.spm-overlay[style*="display: flex"],.spm-overlay[style*="display: block"],.next-playlist-popup:not([hidden]),dialog[open],.cur-confirm-backdrop)),
+body.ui-next:has(:is(.plex-modal-backdrop:not(.plex-hidden),.spm-overlay[style*="display: flex"],.spm-overlay[style*="display: block"],.next-playlist-popup:not([hidden]),dialog[open],.cur-confirm-backdrop)) {overflow:hidden!important}
+@media(max-width:600px) {
+ :root .ui-next :is(.cur-confirm,.b-playlist-dialog,.history-event-dialog,.users-profile-dialog,.next-acquisition-dialog,#playlist-builder-modal .workspace) {padding:20px!important}
+ :root .ui-next .b-overview-drawer .plex-pills--stats {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(prefers-reduced-motion:reduce) {
+ :root .ui-next :is(.plex-modal,.spm-dialog,.cur-confirm,.b-playlist-dialog,dialog,#playlist-builder-modal .workspace) {animation:none!important}
+}
+
+/* Compact shared detail typography and a single, unboxed row of summary stats. */
+:root .ui-next .b-overview-drawer .plex-pills--stats {grid-template-columns:none!important;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:12px!important;width:100%}
+:root .ui-next .b-overview-drawer .plex-pill2-stat-label {font-size:9px!important;letter-spacing:.7px;overflow-wrap:anywhere}
+:root .ui-next .b-overview-drawer .plex-pill2-stat-value {font-size:18px!important;font-weight:600!important;overflow-wrap:anywhere}
+:root .ui-next .b-overview-drawer .cur-overview-detail-row {display:flex!important;flex-direction:column!important;gap:5px!important;padding:0!important;background:none!important;border:0!important}
+:root .ui-next .b-overview-drawer .cur-overview-detail-row.is-wide {grid-column:1/-1}
+:root .ui-next .b-overview-drawer .plex-modal-content {gap:20px!important}
+:root .ui-next .b-overview-drawer .plex-section h4 {font-weight:500!important;font-size:10px!important;letter-spacing:1.1px!important;margin-bottom:16px!important}
+:root .ui-next .b-overview-drawer .plex-pills:not(.plex-pills--stats) {gap:8px;flex-wrap:wrap}
+:root .ui-next .b-overview-drawer .plex-pill2:not(.plex-pill2--stat) {border:0!important;background:none!important;padding:0!important;font-size:10px!important;letter-spacing:.8px}
+:root .ui-next :is(.history-event-dialog,.users-profile-dialog,.next-acquisition-dialog) h2 {font:600 25px/1.25 Inter,"Segoe UI",sans-serif!important;letter-spacing:-.6px!important}
+:root .ui-next :is(.history-event-dialog,.users-profile-dialog,.next-acquisition-dialog) p {font-size:13px!important;font-weight:400!important;line-height:1.7!important}
+:root .ui-next :is(.history-event-dialog,.users-profile-dialog,.next-acquisition-dialog) h3 {font-size:11px!important;font-weight:500!important;letter-spacing:.8px!important;text-transform:uppercase;color:var(--next-muted)!important}
+
+/* Legacy overlays remove their display property when opened; the shared observer locks page scrolling. */
+html:has(body.ui-next.b-dialog-open),body.ui-next.b-dialog-open {overflow:hidden!important}
+:root .ui-next :is(.plex-modal,.spm-dialog,#importPlDialog) {overflow:hidden!important}
+:root .ui-next .b-overview-drawer .plex-modal-body {scrollbar-gutter:stable;overscroll-behavior:contain}
+:root .ui-next .spm-body {overscroll-behavior:contain}
+
+:root .ui-next .spm-dialog:is(.spm-dialog,#importPlDialog) {overflow:hidden!important}
+:root .ui-next #playlist-builder-modal {inset:0!important;height:100dvh!important}
+:root .ui-next #playlistArtworkModal .spm-dialog,:root .ui-next #importedPlaylistModal .spm-dialog {--drawer-width:540px}
+:root .ui-next .playlist-artwork-body,:root .ui-next .playlist-artwork-field {align-content:start!important;align-items:start!important}
+:root .ui-next .playlist-artwork-control {width:100%;min-height:40px;height:auto!important}
+:root .ui-next .b-overview-drawer .plex-modal-poster.is-contain img {object-fit:contain!important}
