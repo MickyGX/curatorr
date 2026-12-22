@@ -1,13 +1,12 @@
 import {getRoomTracks} from './listening-room.js';
 import {resolveUserSmartConfig} from '../db.js';
-import {relatedSongKey} from './player-related.js';
-const artistKey=value=>String(value||'').trim().toLocaleLowerCase();
+import {uniqueRelatedSongs,recommendationArtistResolver} from './player-related.js';
 export function radioPolicy(candidates,history=[],{balance='balanced',mode='related',cooldown=3}={}){
- const recent=history.slice(-200),songs=new Set(recent.map(relatedSongKey)),artists=new Set(recent.slice(-Math.min(10,Math.max(0,Number(cooldown)||0))).map(t=>artistKey(t.artist))),seen=new Set();
- const usable=candidates.filter(t=>{const key=relatedSongKey(t);if(songs.has(key)||seen.has(key)||artists.has(artistKey(t.artist)))return false;seen.add(key);return true;});
+ const recent=history.slice(-200),resolveArtist=recommendationArtistResolver([...candidates,...recent]),cool=Math.min(10,Math.max(0,Number(cooldown)||0));
+ const usable=uniqueRelatedSongs(candidates,recent);
  const score=t=>balance==='familiar'?Math.log2(2+Number(t.plays||0)):balance==='discovery'?-Number(t.plays||0):0;
  const ranked=usable.map((t,i)=>({...t,policyScore:score(t)+(mode==='sonic'&&t.basis==='sonic'?100:0),order:i})).sort((a,b)=>b.policyScore-a.policyScore||a.order-b.order);
- const output=[];let last=artistKey(recent.at(-1)?.artist);while(ranked.length&&output.length<12){let at=ranked.findIndex(t=>artistKey(t.artist)!==last);if(at<0)break;const [track]=ranked.splice(at,1);last=artistKey(track.artist);const {policyScore,order,...clean}=track;output.push({...clean,reason:track.reason+' · '+(balance==='familiar'?'familiar listening':balance==='discovery'?'less heard by you':'balanced listening')+(mode==='sonic'?' · sonic matches first':'')});}
+ const output=[];while(ranked.length&&output.length<12){const prior=[...recent,...output],blocked=new Set(cool?prior.slice(-cool).map(resolveArtist):[]);const at=ranked.findIndex(t=>!blocked.has(resolveArtist(t)));if(at<0)break;const [track]=ranked.splice(at,1);const {policyScore,order,...clean}=track;output.push({...clean,reason:track.reason+' · '+(balance==='familiar'?'familiar listening':balance==='discovery'?'less heard by you':'balanced listening')+(mode==='sonic'?' · sonic matches first':'')});}
  return output;
 }
 export function searchPlayerLibrary(db,user,{q='',kind='tracks',page=1}={}){

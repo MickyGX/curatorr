@@ -1,3 +1,4 @@
+import {findArtistOverview} from '../services/artist-overview.js';
 import {getDrawerTracks} from '../services/drawer-tracks.js';
 import {samplePlaylistPreview} from '../services/playlist-preview-sample.js';
 // Music stats, smart playlist management, and Lidarr integration
@@ -3040,10 +3041,10 @@ export function registerApiMusic(app, ctx) {
     return 'curatorr';
   }
 
-  async function fetchPlexMetadata(base, token, ratingKey) {
+  async function fetchPlexMetadata(base, token, ratingKey, {signal=AbortSignal.timeout(8000)}={}) {
     if (!base || !token || !ratingKey) return null;
     const response = await fetch(`${base}/library/metadata/${encodeURIComponent(ratingKey)}`, {
-      headers: buildPlexAuthHeaders(token, { Accept: 'application/json' }),
+      headers: buildPlexAuthHeaders(token, { Accept: 'application/json' }),redirect:'error',signal,
     });
     if (!response.ok) return null;
     const payload = await response.json();
@@ -4106,10 +4107,7 @@ export function registerApiMusic(app, ctx) {
     const progress = userPlexId ? getLidarrArtistProgress(db, userPlexId, artistName) : null;
     if (!sampleTrack?.rating_key && !suggestion && !progress) return res.status(404).json({ error: 'Artist not found.' });
     try {
-      const sampleMeta = sampleTrack?.rating_key ? await fetchPlexMetadata(base, token, sampleTrack.rating_key) : null;
-      const artistMeta = sampleMeta?.grandparentRatingKey
-        ? await fetchPlexMetadata(base, token, sampleMeta.grandparentRatingKey)
-        : null;
+      const artistMeta=sampleTrack?.rating_key?await findArtistOverview(db,artistName,{fetchMetadata:(key,options)=>fetchPlexMetadata(base,token,key,options),namesMatch:artistNamesMatch,libraries:config.plex?.libraries||[]}):null;
       const stats = userPlexId
         ? db.prepare(`
           SELECT play_count, skip_count, consecutive_skips, ranking_score, excluded_from_smart
