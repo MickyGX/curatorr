@@ -1,3 +1,4 @@
+import {getDrawerTracks} from '../services/drawer-tracks.js';
 import {samplePlaylistPreview} from '../services/playlist-preview-sample.js';
 // Music stats, smart playlist management, and Lidarr integration
 
@@ -4082,6 +4083,12 @@ export function registerApiMusic(app, ctx) {
 
   // ── Music overview popup data ────────────────────────────────────────────
 
+  app.get('/api/music/overview/tracks', requireUser, (req,res)=>{
+    const artist=String(req.query.artist||'').trim(),album=String(req.query.album||'').trim();
+    if(!artist)return res.status(400).json({error:'artist is required.'});
+    return res.json({ok:true,...getDrawerTracks(db,artist,album,req.query.offset)});
+  });
+
   app.get('/api/music/overview/artist/:name', requireUser, async (req, res) => {
     const config = loadConfig();
     const userPlexId = resolveOverviewUserId(req);
@@ -4134,6 +4141,8 @@ export function registerApiMusic(app, ctx) {
         ok: true,
         item: {
           kind: 'artist',
+          ...getDrawerTracks(db,artistName),
+          trackSectionTitle: 'Library tracks',
           title: artistName,
           subtitle: `${Number(libraryStats.album_count || 0)} album${Number(libraryStats.album_count || 0) === 1 ? '' : 's'} · ${Number(libraryStats.track_count || 0)} track${Number(libraryStats.track_count || 0) === 1 ? '' : 's'}`,
           overview: buildOverviewText(
@@ -4201,6 +4210,8 @@ export function registerApiMusic(app, ctx) {
         ok: true,
         item: {
           kind: 'album',
+          ...getDrawerTracks(db,artistName,albumName),
+          trackSectionTitle: 'Library tracks',
           title: albumName,
           subtitle: artistName,
           overview: buildOverviewText(albumMeta?.summary, `${albumName} by ${artistName} currently has ${Number(stats.total_plays || 0)} plays and ${Number(stats.total_skips || 0)} skips across ${Number(stats.track_count || 0)} tracked songs.`),

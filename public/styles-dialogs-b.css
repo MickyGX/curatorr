@@ -434,3 +434,5 @@ html:has(body.ui-next.b-dialog-open),body.ui-next.b-dialog-open {overflow:hidden
 .ui-next .player-track-row:has(>.player-row-queue)>.overview-playlist-track{padding-right:44px}
 .ui-next .dash-content--history-b .history-b .player-track-row:has(>.player-row-queue)>.journal-row{padding-right:46px!important}
 .ui-next .next-playlist-popup .cur-pl-col-act{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+
+.ui-next .cur-overview-track-row.player-track-row{padding:10px 44px 10px 0;border-bottom:1px solid var(--next-line);min-height:54px}

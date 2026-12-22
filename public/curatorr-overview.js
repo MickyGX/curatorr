@@ -214,7 +214,7 @@
     }).join('');
   }
 
-  function renderTrackList(container, tracks) {
+  function renderTrackList(container, tracks, more, append) {
     var items = Array.isArray(tracks) ? tracks.filter(function(track) {
       return track && track.title;
     }) : [];
@@ -235,14 +235,14 @@
       });
     var hasDiscHeaders = (new Set(mediaNumbers)).size > 1;
     var currentMedium = null;
-    container.innerHTML = items.map(function(track) {
+    var rowsHtml = items.map(function(track) {
       var mediumNumber = Number(track.mediumNumber || 0) || 0;
       var html = '';
       if (hasDiscHeaders && mediumNumber > 0 && mediumNumber !== currentMedium) {
         currentMedium = mediumNumber;
         html += '<div class="cur-overview-track-group">CD ' + escHtml(mediumDisplayMap.get(mediumNumber) || mediumNumber) + '</div>';
       }
-      html += '<div class="cur-overview-track-row' + (track.thumb ? ' has-thumb' : '') + '">' +
+      html += '<div class="cur-overview-track-row' + (track.thumb ? ' has-thumb' : '') + (track.key ? ' player-track-row' : '') + '"' + (track.key ? ' data-player-track-key="' + escHtml(track.key) + '" data-player-track-title="' + escHtml(track.title) + '"' : '') + '>' +
         '<span class="cur-overview-track-index">' + escHtml(track.index || '') + '</span>' +
         (track.thumb
           ? '<span class="cur-overview-track-thumb"><img src="' + escHtml(track.thumb) + '" alt="" loading="lazy" /></span>'
@@ -254,6 +254,9 @@
       '</div>';
       return html;
     }).join('');
+    container.querySelector('[data-drawer-more]')?.remove();
+    if(append)container.insertAdjacentHTML('beforeend',rowsHtml);else container.innerHTML=rowsHtml;
+    if(more){var button=document.createElement('button');button.type='button';button.className='btn';button.dataset.drawerMore='true';button.textContent='Show more tracks';button.addEventListener('click',async function(){button.disabled=true;try{var response=await fetch(more);if(!response.ok)throw Error('Tracks could not be loaded.');var data=await response.json();if(button.isConnected)renderTrackList(container,data.trackList,data.trackMore,true);}catch(error){button.disabled=false;button.textContent='Retry loading tracks';}});container.append(button);}
     if (section) section.classList.remove('plex-hidden');
   }
 
@@ -308,7 +311,7 @@
     renderDetailSections(detailSections, sections, backdrop.classList.contains('b-artist-drawer'));
     renderStats(statsPills, item.stats);
     if (trackHeading) trackHeading.textContent = item.trackSectionTitle || 'Tracks';
-    renderTrackList(trackList, item.trackList);
+    renderTrackList(trackList, item.trackList, item.trackMore);
     renderActions(actions, item.actions);
     if (scroll) scroll.scrollTop = 0;
 
