@@ -1,3 +1,4 @@
+import {createSleepTimer} from '../../public/player-sleep.js';
 import {createStreamRecovery} from '../../public/player-recovery.js';
 import test from 'node:test';import assert from 'node:assert/strict';
 import {createPlayerEngine} from '../../public/player-engine.js';
@@ -34,7 +35,7 @@ test('queue restoration migrates the existing listener queue; destruction keeps 
 });
 
 test('queue IDs also work on a LAN HTTP origin without randomUUID',async()=>{
- const {default:vm}=await import('node:vm'),{default:fs}=await import('node:fs');const source=fs.readFileSync(new URL('../../public/player-engine.js',import.meta.url),'utf8').replace(/^import[^\n]+\n/gm,'').replace('export function createPlayerEngine','function createPlayerEngine')+'\nthis.createPlayerEngine=createPlayerEngine;';let counter=0;const context={createStreamRecovery,setTimeout,clearTimeout,Date,crypto:{getRandomValues(bytes){bytes.fill(++counter);return bytes;}},Uint8Array,URLSearchParams};vm.runInNewContext(source,context);const engine=context.createPlayerEngine({audio:new Audio(),fetch:async()=>{}});engine.setQueue([track(1),track(1)]);const queue=engine.snapshot(true).queue;assert.match(queue[0].id,/^[a-f0-9]{32}$/);assert.notEqual(queue[0].id,queue[1].id);engine.destroy();
+ const {default:vm}=await import('node:vm'),{default:fs}=await import('node:fs');const source=fs.readFileSync(new URL('../../public/player-engine.js',import.meta.url),'utf8').replace(/^import[^\n]+\n/gm,'').replace('export function createPlayerEngine','function createPlayerEngine')+'\nthis.createPlayerEngine=createPlayerEngine;';let counter=0;const context={createSleepTimer,createStreamRecovery,setTimeout,clearTimeout,Date,crypto:{getRandomValues(bytes){bytes.fill(++counter);return bytes;}},Uint8Array,URLSearchParams};vm.runInNewContext(source,context);const engine=context.createPlayerEngine({audio:new Audio(),fetch:async()=>{}});engine.setQueue([track(1),track(1)]);const queue=engine.snapshot(true).queue;assert.match(queue[0].id,/^[a-f0-9]{32}$/);assert.notEqual(queue[0].id,queue[1].id);engine.destroy();
 });
 
 test('drawer Play next and Add to queue preserve playback and insert complete selections in order',async()=>{

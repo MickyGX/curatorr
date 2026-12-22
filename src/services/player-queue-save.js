@@ -3,6 +3,7 @@ import {saveUserGeneratedPlaylist,setPlaylistTracks} from '../db.js';
 export function savePlayerQueue(db,user,{name,keys},allowed=[]) {
  const title=String(name||'').trim();
  if(!title||title.length>100||!Array.isArray(keys)||!keys.length||keys.length>5000||keys.some(k=>typeof k!=='string'||!/^\d{1,20}$/.test(k)))throw new TypeError('Use a name of up to 100 characters and a queue of 1–5,000 library tracks.');
+ if(db.prepare('SELECT 1 FROM user_generated_playlists WHERE user_plex_id=? AND playlist_title=? COLLATE NOCASE').get(user,title))throw new TypeError('You already have a playlist with this name. Choose another name; nothing was overwritten.');
  const unique=[...new Set(keys)],stmt=db.prepare('SELECT * FROM master_tracks WHERE rating_key=?');
  const tracks=unique.map(key=>stmt.get(key));
  if(tracks.some(t=>!t||t.library_key&&allowed.length&&!allowed.includes(String(t.library_key))))throw new TypeError('The queue contains tracks outside the stored music library.');

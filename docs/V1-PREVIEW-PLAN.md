@@ -1,6 +1,6 @@
 # Curatorr 1.0 trial and migration plan
 
-Status: local development on `codex/1.0-ui-refresh`. No release, push, image publication or production deployment is authorised by this document. Package version remains 0.1.122 until an approved release is prepared.
+Status: isolated QNAP preview on `codex/1.0-ui-refresh`, PR #219 unmerged. Preview updates are authorised; image publication, release and stable deployment remain separate. Package version remains 0.1.122 until an approved release is prepared.
 
 ## Two experiences, one installation
 
@@ -8,13 +8,13 @@ The Classic / New UI switch changes a browser preference cookie. Both presentati
 
 Do not call this a read-only switch. Changes made through either presentation are real changes to that installation. The local review uses copied configuration and a SQLite backup, separate cookie name, disabled background jobs, cached artwork and an outbound-denial harness. Those isolation measures are separate from UI selection.
 
-The current UI work adds no schema migration. Future playback, acquisition and queue schemas must use explicit versioned migrations and restore tests. Classic presentation on a 1.0 binary is not a binary/database rollback to 0.1.
+The candidate adds local player-session and per-listener rating storage. A copied-data upgrade and database rollback rehearsal is recorded in the release-readiness checklist. Future schema changes need restore tests. Classic presentation on a 1.0 binary is not a binary/database rollback to 0.1.
 
 ## Dedicated image and announcement
 
 Proposed channel: a dedicated `1.0-preview` image tag plus immutable revision tags from this branch, never `latest` or the main development tag. An eventual manual preview workflow should build only the app and use its own concurrency/cache scope. The existing release workflow publishes `latest` for version tags, so do not use a `v1.0.0-*` tag without reviewing that workflow first.
 
-Keep the stable 0.1 line available. A separately approved 0.1 maintenance release can announce the trial, link to the exact image and trial guide, explain limitations and invite feedback. Do not announce 1.0 as complete while the player and direct acquisition remain visual previews.
+Keep the stable 0.1 line available. A separately approved 0.1 maintenance release can announce the trial, link to the exact image and trial guide, explain limitations and invite feedback. Announce only the verified capability set. Direct acquisition remains a visual preview, and the player still has explicit audio/device gates.
 
 ## Testing with an existing installation
 
@@ -31,11 +31,11 @@ For stable and trial side by side:
 
 A UI trial has no automatic merge-back. Keep the stable instance authoritative during parallel testing. Before a final move, stop writers, take a fresh backup, migrate a fresh copy using the approved version, verify it, then change routing/webhook delivery. Preserve the old image and untouched backup. Trial listening/acquisition changes need an explicit conflict-aware export/import design before they can be merged into stable data.
 
-## Listening Room player, planned for 1.0
+## Listening Room player
 
-The current route is a visual preview using the selected listener's real recent history as a sample queue. Play, volume, pin and exclude controls do not stream or mutate preferences. The page says so explicitly.
+Plex playback is functional with own-account direct streams, a navigation-persistent engine, queue editing, radio policies, sonic suggestions where available, local history, stars/favourites and bounded memory preparation. Curatorr administrator preview mode cannot borrow the Plex owner's credentials. Queue restoration requires explicit Play. The preview keeps provider playlist writes and Plex timeline reporting disabled; local history remains in the preview copy.
 
-Implementation work still required: provider streaming and authorization for Plex/Jellyfin/Emby/Navidrome, codec/range/transcoding support, queue persistence, background navigation/player continuity, playback reporting and scrobbling, skip/completion semantics, accessible keyboard/media controls, volume handling and testing to prevent double-counting an existing playback source. Curatorr context should explain real selection evidence, not invent recommendation reasons.
+Sleep timers and optional track/album loudness attenuation are being tested in the dedicated preview. No gapless/crossfade, persistent offline downloads, non-Plex playback, lyrics or remote-output parity is claimed. See the [review and release-readiness checklist](1.0-REVIEW-CHECKLIST.md) for the exact evidence and open gates.
 
 ## Optional direct slskd acquisition, planned for 1.0
 

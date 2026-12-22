@@ -41,12 +41,15 @@ window.addEventListener('message',event=>{
   if(m.identity&&m.identity!==identity){host.engine.command('stop');location.replace(safePath(m.path)||'/overview');return;}
   if(event.source===room.contentWindow){if(!room.hidden)$('workspace-loading').hidden=true;}
   else{const next=safePath(m.path);if(next){contentPath=next;if(content.hidden)return;path=next;history.replaceState({},'',next);document.title=m.title||'Curatorr';$('workspace-loading').hidden=true;render();}}
- }else if(m.type==='curatorr:room-ready'&&event.source===room.contentWindow){roomReady=true;if(!room.hidden)$('workspace-loading').hidden=true;tell({type:'curatorr:room-visible',visible:!room.hidden});tell({type:'curatorr:player-state',state:{...host.engine.snapshot(true),canSave}});}
+ }else if(m.type==='curatorr:room-ready'&&event.source===room.contentWindow){roomReady=true;if(!room.hidden)$('workspace-loading').hidden=true;tell({type:'curatorr:room-visible',visible:!room.hidden});tell({type:'curatorr:player-state',state:{...host.engine.snapshot(true),...state,canSave}});}
  else if(m.type==='curatorr:state-request')event.source.postMessage({type:'curatorr:player-state',state:{...host.engine.snapshot(true),canSave}},location.origin);
  else if(m.type==='curatorr:visualiser-request'&&event.source===room.contentWindow&&!room.hidden)tell({type:'curatorr:visualiser-frame',sample:host.sample([0,1,2].includes(m.mode)?m.mode:0)});
  else if(m.type==='curatorr:location'&&event.source===content.contentWindow&&!content.hidden){const next=safePath(m.path);if(next){path=next;contentPath=next;history[m.replace?'replaceState':'pushState']({},'',next);render();}}
  else if(m.type==='curatorr:rating-changed'){window.dispatchEvent(new CustomEvent('curatorr:rating-changed',{detail:{...m,relayed:true}}));for(const frame of [room,content])if(frame.contentWindow!==event.source)frame.contentWindow?.postMessage(m,location.origin);}
  else if(m.type==='curatorr:cache-option'&&event.source===room.contentWindow)host.setCacheEnabled(m.enabled!==false);
+ else if(m.type==='curatorr:sound-option'&&event.source===room.contentWindow)host.setSoundMode(m.mode);
+ else if(m.type==='curatorr:radio-option'&&event.source===room.contentWindow)host.engine.command('radio',m.value);
+ else if(m.type==='curatorr:sleep-option'&&event.source===room.contentWindow)host.engine.command('sleep',m.value);
  else if(m.type==='curatorr:cache-clear'&&event.source===room.contentWindow)host.clearCache();
  else if(m.type==='curatorr:header-ready')render();
  else if(m.type==='curatorr:compact'){compact=!!m.compact;preferences.close();render();}

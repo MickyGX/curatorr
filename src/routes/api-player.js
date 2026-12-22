@@ -1,3 +1,4 @@
+import {radioPolicy,searchPlayerLibrary,listeningContext,listeningEntryPoints} from '../services/player-discovery.js';
 import {reportPlexPlayback} from '../services/player-plex-reporting.js';
 import {resolveRatedItem} from '../services/player-item-preferences.js';
 import {relatedLibraryTracks,sonicLibraryTracks,uniqueRelatedSongs} from '../services/player-related.js';
@@ -11,6 +12,9 @@ import {getRoomTracks,getRoomPlaylists,validPartPath,validRange,audioMime} from 
 
 export function registerPlayer(app,{db,requireUser,loadConfig,buildAppApiUrl,buildPlexAuthHeaders,getPreviewUserId}){
  const history=createPlayerHistory(db);
+ app.get('/api/player/entrypoints',requireUser,(req,res)=>{res.set('Cache-Control','no-store');res.json({items:listeningEntryPoints(db,String(getPreviewUserId?.(req)||req.session.user.username||''))});});
+ app.get('/api/player/search',requireUser,(req,res)=>{res.set('Cache-Control','no-store');res.json(searchPlayerLibrary(db,String(getPreviewUserId?.(req)||req.session.user.username||''),req.query));});
+ app.get('/api/player/context/:key',requireUser,(req,res)=>{res.set('Cache-Control','no-store');const value=listeningContext(db,String(getPreviewUserId?.(req)||req.session.user.username||''),String(req.params.key),loadConfig());if(!value)return res.sendStatus(404);res.json(value);});
  app.get('/listening-workspace',requireUser,(req,res)=>{res.set('Cache-Control','no-store');res.render('listening-workspace',{user:req.session.user,canSave:(loadConfig().mediaServer?.type||'plex')==='plex'&&req.session.user.source==='plex'&&!!req.session.plexServerToken&&!req.session.previewUserId});});
  app.get('/api/player/selection',requireUser,(req,res)=>{res.set('Cache-Control','no-store');try{res.json(getPlayerSelection(db,String(getPreviewUserId?.(req)||req.session.user.username||''),{kind:String(req.query.kind||''),key:String(req.query.key||'').slice(0,256),artist:String(req.query.artist||'').slice(0,300),album:String(req.query.album||'').slice(0,300)}));}catch(error){res.status(400).json({error:error.message});}});
  app.post('/api/player/listen',requireUser,async(req,res)=>{
@@ -49,7 +53,8 @@ export function registerPlayer(app,{db,requireUser,loadConfig,buildAppApiUrl,bui
  }
  app.get('/api/player/info/:key',requireUser,preferenceListener,async(req,res)=>{
   try{const track=await ownRatedTrack(req),media=track.Media?.[0]||{},part=media.Part?.[0]||{},stream=(part.Stream||[]).find(s=>Number(s.streamType)===2)||{};
-   res.json({codec:String(media.audioCodec||stream.codec||part.container||''),container:String(part.container||media.container||''),mime:audioMime(part,media)||'',bitrate:Number(media.bitrate)||0,sampleRate:Number(stream.samplingRate)||0,bitDepth:Number(stream.bitDepth)||0,channels:Number(media.audioChannels||stream.channels)||0,duration:Number(track.duration)||0,delivery:'direct',conversionAvailable:false,message:'Direct audio from Plex. Conversion fallback is not configured; browser format support varies.'});
+   const finite=value=>value!==null&&value!==undefined&&value!==''&&Number.isFinite(Number(value))?Number(value):null;
+   res.json({loudness:{gain:finite(stream.gain),albumGain:finite(stream.albumGain),peak:finite(stream.peak),albumPeak:finite(stream.albumPeak)},codec:String(media.audioCodec||stream.codec||part.container||''),container:String(part.container||media.container||''),mime:audioMime(part,media)||'',bitrate:Number(media.bitrate)||0,sampleRate:Number(stream.samplingRate)||0,bitDepth:Number(stream.bitDepth)||0,channels:Number(media.audioChannels||stream.channels)||0,duration:Number(track.duration)||0,delivery:'direct',conversionAvailable:false,message:'Direct audio from Plex. Conversion fallback is not configured; browser format support varies.'});
   }catch{res.status(502).json({error:'Audio details could not be read from your Plex account.'});}
  });
  app.get('/api/player/preferences/:key',requireUser,preferenceListener,async(req,res)=>{
@@ -80,7 +85,8 @@ export function registerPlayer(app,{db,requireUser,loadConfig,buildAppApiUrl,bui
   if(!seed)return res.status(404).json({error:'This track is not in the stored library.'});
   const config=loadConfig(),allowed=(config.plex?.libraries||[]).map(String),user=String(getPreviewUserId?.(req)||req.session.user.username||'');
   const fallback=()=>relatedLibraryTracks(db,user,seed,allowed);
-  if((config.mediaServer?.type||'plex')!=='plex'||req.session.user.source!=='plex'||!req.session.plexServerToken||req.session.previewUserId)return res.json({sonic:[],related:fallback(),basis:'metadata',message:'Suggestions use stored artists and genres. Sign in with Plex to check sonic matches.'});
+  function respond(data){if(req.query.radio!=='1')return res.json(data);const keys=String(req.query.history||'').split(',').filter(k=>/^\d{1,20}$/.test(k)).slice(-200),history=keys.map(k=>db.prepare('SELECT rating_key key,track_title title,artist_name artist FROM master_tracks WHERE rating_key=?').get(k)).filter(Boolean);const tracks=radioPolicy([...(data.sonic||[]),...(data.related||[])],history,{balance:req.query.balance,mode:req.query.mode,cooldown:req.query.cooldown});return res.json({...data,tracks,message:tracks.length?data.message+' Queue radio respects recent songs and artist cooldowns.':'No fresh matches fit these controls. Your queue is kept; try a shorter artist cooldown.'});}
+  if((config.mediaServer?.type||'plex')!=='plex'||req.session.user.source!=='plex'||!req.session.plexServerToken||req.session.previewUserId)return respond({sonic:[],related:fallback(),basis:'metadata',message:'Suggestions use stored artists and genres. Sign in with Plex to check sonic matches.'});
   try{
    await ownRatedTrack(req);
    let sonic=[];try{
@@ -88,7 +94,7 @@ export function registerPlayer(app,{db,requireUser,loadConfig,buildAppApiUrl,bui
     const response=await fetch(url,{headers:buildPlexAuthHeaders(req.session.plexServerToken,{Accept:'application/json'}),redirect:'error',signal:AbortSignal.timeout(8000)});
     if(response.ok)sonic=sonicLibraryTracks(db,user,seed,(await response.json())?.MediaContainer?.Metadata,allowed);
    }catch{}
-   res.json({sonic,related:uniqueRelatedSongs(fallback(),sonic),basis:sonic.length?'sonic':'metadata',message:sonic.length?'Sonic matches from Plex audio analysis.':'Plex sonic matches are unavailable for this track or account. Suggestions below use stored artists and genres.'});
+   respond({sonic,related:uniqueRelatedSongs(fallback(),sonic),basis:sonic.length?'sonic':'metadata',message:sonic.length?'Sonic matches from Plex audio analysis.':'Plex sonic matches are unavailable for this track or account. Suggestions below use stored artists and genres.'});
   }catch{return res.status(403).json({error:'Your Plex account could not read this track.'});}
  });
  app.post('/api/player/queue/save',requireUser,(req,res)=>{

@@ -3,12 +3,15 @@ const tags=value=>{try{return JSON.parse(value||'[]').map(t=>String(t).toLowerCa
 
 export function getPlayerSelection(db,user,{kind,key,artist,album}) {
   if(!user)return {tracks:[],label:'Sign in to listen'};
+  if(kind==='context'&&['recent','favourites','rediscover','unheard'].includes(key)){
+   const tracks=[];for(let offset=0;offset<=5000;offset+=100){const page=getRoomTracks(db,user,{source:key,offset,limit:100});tracks.push(...page);if(page.length<100)break;}if(tracks.length>5000)throw Error('This context exceeds the 5,000-track queue limit. Choose a saved playlist or a narrower Library selection.');return {tracks,label:({recent:'Recent listening',favourites:'Most played',rediscover:'Rediscovery',unheard:'Unheard by you'})[key]};
+  }
   if(kind==='track')return {tracks:key?getRoomTracks(db,user,{source:'all',key,limit:1}):[],label:'From your library'};
   if(kind==='playlist'){
-    const playlist=db.prepare('SELECT playlist_title title FROM user_generated_playlists WHERE user_plex_id=? AND playlist_key=?').get(user,key);
+    const playlist=db.prepare('SELECT playlist_title title,audience FROM user_generated_playlists WHERE user_plex_id=? AND playlist_key=?').get(user,key);
     if(!playlist)return {tracks:[],label:'Playlist unavailable'};
     const tracks=[];for(let offset=0;offset<=5000;offset+=100){const page=getRoomTracks(db,user,{playlist:key,limit:100,offset});tracks.push(...page);if(page.length<100)break;}
-    if(tracks.length>5000)throw Error('Playlist exceeds the 5,000-track queue limit. Choose a smaller selection.');return {tracks,label:playlist.title};
+    if(tracks.length>5000)throw Error('Playlist exceeds the 5,000-track queue limit. Choose a smaller selection.');return {tracks,label:playlist.title+' · '+({personal:'Personal',blend:'Blend',global:'Global'}[playlist.audience]||'Personal')};
   }
   if(!artist||(kind==='album'&&!album))return {tracks:[],label:'Selection unavailable'};
   const rows=(name,record='',limit=100)=>db.prepare(`SELECT m.rating_key key,m.track_title title,m.artist_name artist,m.album_name album,m.duration_ms duration,COALESCE(s.play_count,0) plays,COALESCE(s.skip_count,0) skips FROM master_tracks m LEFT JOIN track_stats s ON s.plex_rating_key=m.rating_key AND s.user_plex_id=? WHERE m.artist_name=? COLLATE NOCASE ${record?'AND m.album_name=? COLLATE NOCASE':''} ORDER BY ${record?'m.file_path,m.rating_key':'RANDOM()'} LIMIT ?`).all(user,name,...(record?[record]:[]),limit);
