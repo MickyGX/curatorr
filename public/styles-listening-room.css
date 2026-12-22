@@ -47,3 +47,14 @@
 .room-identity #room-artist{font-size:14px;margin:5px auto;color:inherit}.room-identity #room-artist:hover:not(:disabled),.room-identity #room-album:hover:not(:disabled){text-decoration:underline}
 
 .room-sources button{display:flex;align-items:center;gap:8px;text-align:left;min-width:0}.room-sources button img{width:30px;height:30px;object-fit:cover;object-position:center;border-radius:5px;flex:none}.room-sources button small{display:block;font-size:10px;opacity:.65;margin-top:3px}.room-sources button span{min-width:0}.room-entry-actions[hidden],.room-sources[hidden],.room-playlist-label[hidden],.room-list-heading[hidden]{display:none!important}
+
+/* Match the main navigation: compact icons, with only the active label revealed. */
+.listening-room .room-actions{container-type:inline-size;display:flex;flex-wrap:nowrap;justify-content:flex-start;gap:6px;max-width:100%;min-width:0;--room-actions-reserved:192px}
+.room-action{display:inline-flex;flex:0 0 auto;align-items:center;justify-content:center;min-width:32px;height:38px;padding:7px;border:1px solid var(--room-line);border-radius:7px;background:transparent;color:var(--room-muted);font:inherit;font-size:11px;cursor:pointer;box-sizing:border-box;transition:background .18s,color .18s}
+.room-action svg{flex:none;width:16px;height:16px}.room-action-label{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:0;opacity:0;margin-left:0;transition:max-width .2s ease,opacity .15s ease,margin-left .2s ease}
+.room-action:not(:disabled):focus-visible{outline:2px solid var(--accent);outline-offset:3px;color:inherit}.room-action:not(:disabled):focus-visible .room-action-label{max-width:min(86px,max(0px,calc(100cqi - var(--room-actions-reserved))));opacity:1;margin-left:8px}
+.room-action:disabled{opacity:.4;cursor:default}
+.room-action:not(:disabled):hover{background:var(--room-panel);color:inherit}.room-action:not(:disabled):hover .room-action-label{max-width:min(86px,max(0px,calc(100cqi - var(--room-actions-reserved))));opacity:1;margin-left:8px}
+.room-actions:has(.room-action:hover) .room-action:focus-visible:not(:hover) .room-action-label{max-width:0;opacity:0;margin-left:0}
+@media(pointer:coarse){.listening-room .room-actions{--room-actions-reserved:232px}.room-action{min-width:40px;height:44px}}
+@media(prefers-reduced-motion:reduce){.room-action,.room-action-label{transition:none}}
