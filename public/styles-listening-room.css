@@ -75,3 +75,5 @@
 .listening-room.room-immersive{max-width:none;margin:0}
 
 html.room-expanded,body.room-expanded{overflow:hidden!important}.listening-room.room-immersive{scrollbar-width:none;-ms-overflow-style:none}.listening-room.room-immersive::-webkit-scrollbar{display:none;width:0;height:0}
+
+.room-immersive-controls .player-up-next{grid-column:1/-1;display:flex;align-items:center;gap:8px;min-width:0;padding:0;border:0;background:none;color:var(--room-muted);text-align:left;cursor:pointer}.room-immersive-controls .player-up-next img{width:20px;height:20px;object-fit:cover;border-radius:3px;flex:none}.room-immersive-controls .player-up-next span{min-width:0}.room-immersive-controls .player-up-next small,.room-immersive-controls .player-up-next strong{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500;line-height:1.2}.room-immersive-controls .player-up-next small{font-size:9px}.room-immersive-controls .player-up-next strong{font-size:10px;margin-top:2px}.room-immersive-controls .player-up-next:focus-visible{outline:2px solid var(--accent);outline-offset:3px}

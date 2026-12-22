@@ -69,3 +69,13 @@ test('pause cancels a pending selection request and its late result cannot resta
 });
 
 test('confirmed recommendation artist identities survive queue storage and paused restoration',()=>{const {engine:e,saved}=setup();e.restore('alice');const identity='plex://artist/5d07bbfc403c6402904a6157';e.setQueue([{...track(1),artistIdentity:identity,artistAliases:['Suede','The London Suede']}]);e.command('pause');const restored=setup({storage:{getItem:key=>saved.get(key),setItem:(key,value)=>saved.set(key,value)}});restored.engine.restore('alice');assert.equal(restored.engine.current().artistIdentity,identity);assert.deepEqual(restored.engine.current().artistAliases,['Suede','The London Suede']);assert.equal(restored.audio.playCalls,0);e.destroy();restored.engine.destroy();});
+
+test('Up next follows queue edits, shuffle, repeat, sleep and radio without exposing a stale next song',()=>{
+ const {engine:e}=setup({random:()=>0});try{
+ e.setQueue([track(1),track(2),track(3)]);assert.equal(e.snapshot().upNext.key,'2');
+ e.add([track(4)],'next');assert.equal(e.snapshot().upNext.key,'4');const four=e.snapshot().upNext.id;e.remove(four);assert.equal(e.snapshot().upNext.key,'2');e.undoRemove();assert.equal(e.snapshot().upNext.id,four);
+ e.moveStep(e.snapshot(true).queue.find(t=>t.key==='3').id,'next');assert.equal(e.snapshot().upNext.key,'3');e.command('shuffle');assert.equal(e.snapshot().upNext.id,e.snapshot(true).queue[1].id);
+ e.select(e.snapshot().total-1,false);assert.equal(e.snapshot().upNext,null);assert.equal(e.snapshot().upNextLabel,'End of queue');e.command('repeat');assert.equal(e.snapshot().upNext.id,e.snapshot(true).queue[0].id);e.command('repeat');assert.equal(e.snapshot().upNext.id,e.current().id);assert.equal(e.snapshot().upNextLabel,'Repeating this track');
+ e.command('sleep','track');assert.equal(e.snapshot().upNext,null);assert.equal(e.snapshot().upNextLabel,'Sleep at end of track');e.command('sleep','off');assert.equal(e.snapshot().upNext.id,e.current().id);e.command('repeat');e.command('radio',{enabled:true});assert.equal(e.snapshot().upNext,null);assert.equal(e.snapshot().upNextLabel,'Radio will choose next');e.add([track(5)]);assert.equal(e.snapshot().upNext.key,'5');e.command('stop');assert.equal(e.snapshot().upNext,null);assert.equal(e.snapshot().upNextLabel,'');
+ }finally{e.destroy();}
+});
