@@ -10,10 +10,11 @@
   const detail = document.createElement('section');
   detail.className = 'next-playlist-detail next-playlist-popup playlists-b'; detail.hidden = true;
   const back = document.createElement('button');
-  back.className = 'btn btn-ghost next-playlist-back'; back.type = 'button'; back.textContent = 'Close playlist';
+  back.className = 'btn btn-ghost next-playlist-back'; back.type = 'button'; back.textContent = '×';back.setAttribute('aria-label','Close playlist');
   const summary = document.createElement('header'); summary.className = 'next-playlist-detail-header';
   const dialog=document.createElement('section');dialog.className='b-playlist-dialog';dialog.setAttribute('role','dialog');dialog.setAttribute('aria-modal','true');dialog.setAttribute('aria-label','Playlist contents');
-  document.body.append(detail);detail.append(dialog);dialog.append(back,summary,tracks);
+  const cardHeader=document.createElement('header');cardHeader.className='b-playlist-card-header';const cardFooter=document.createElement('footer');cardFooter.className='b-playlist-card-footer';
+  document.body.append(detail);detail.append(dialog);cardHeader.append(back,summary);dialog.append(cardHeader,tracks,cardFooter);
   // Track headings follow the page scroll, below the responsive navigation.
   const navigation = document.querySelector('.dash-sidebar');
   const trackToolbar = tracks.querySelector(':scope > .cur-panel-header');
@@ -52,7 +53,7 @@
       const item = document.createElement('div'); addText(item,'dt',label); addText(item,'dd',value); stats.append(item);
     }
     copy.append(insightsPanel);
-    const actions = document.createElement('div'); actions.className = 'next-playlist-detail-actions'; summary.append(actions);
+    const actions = document.createElement('div'); actions.className = 'next-playlist-detail-actions'; cardFooter.replaceChildren(actions);
     const used = new Set();
     const candidates = [card.querySelector('.pl-card-btn--edit'), ...card.querySelectorAll('.pl-card-menu button')].filter(Boolean);
     for (const original of candidates) {
@@ -87,6 +88,7 @@
     note.title='Played means at least one non-skipped event in your recorded listening history. Hover a metric for its calculation and coverage.';
   }
   function show(card) {
+    tracks.scrollTop=0;
     if(!detail.contains(document.activeElement))returnFocus=document.activeElement;
     selected = card; insights = null; const generation=++insightGeneration; observer?.disconnect(); renderSummary(card);
     collection.hidden = false; detail.hidden = false; document.body.classList.add('b-playlist-popup-open');

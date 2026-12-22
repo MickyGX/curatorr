@@ -1,6 +1,6 @@
 (() => {
- const dialog=document.getElementById('tracks-b-dialog');if(!dialog)return;const drawer=dialog.querySelector('.drawer'),status=document.getElementById('tracks-update-status');
- let timer,controller,returnFocusId,key,view='artwork';try{view=localStorage.getItem('curatorr-b-tracks-view')==='table'?'table':'artwork';}catch{}
+ if(!document.getElementById('tracks-b-dialog'))return;const status=document.getElementById('tracks-update-status');
+ let timer,controller,view='artwork';try{view=localStorage.getItem('curatorr-b-tracks-view')==='table'?'table':'artwork';}catch{}
  function applyView(){const page=document.querySelector('.tracks-b-page');page.classList.toggle('b-track-table',view==='table');page.querySelectorAll('[data-track-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.trackView===view)));page.querySelector('.track-view-label').textContent=view==='table'?'Table view':'Artwork view';page.querySelector('.tracks-table-view').hidden=view!=='table';}
  async function update(url,{mode='replace',searchFocus=false}={}){
    controller?.abort();const current=new AbortController();controller=current;status.textContent='';status.classList.remove('is-error');const previous=document.querySelector('.tracks-b-page');previous.setAttribute('aria-busy','true');
@@ -8,19 +8,14 @@
    }catch(error){if(error.name!=='AbortError'){status.classList.add('is-error');status.textContent=error.message;}return false;}finally{if(controller===current){document.querySelector('.tracks-b-page').removeAttribute('aria-busy');controller=null;}}
  }
  const filters=()=>'/library?'+new URLSearchParams(new FormData(document.getElementById('tracks-b-filters'))).toString();
- function renderDrawer(){const template=document.getElementById('track-detail-'+key);if(!template)return false;drawer.replaceChildren(template.content.cloneNode(true));window.CuratorrDetailDrawer?.prepare(drawer);return true;}
  document.addEventListener('input',event=>{if(event.target.id!=='track-search'||event.isComposing)return;clearTimeout(timer);controller?.abort();timer=setTimeout(()=>update(filters(),{searchFocus:true}),220);});
  document.addEventListener('change',event=>{if(event.target.closest('#tracks-b-filters')&&event.target.tagName==='SELECT'){clearTimeout(timer);update(filters());}});
  document.addEventListener('submit',event=>{if(event.target.id==='tracks-b-filters'){event.preventDefault();clearTimeout(timer);update(filters(),{searchFocus:true});}});
  document.addEventListener('click',async event=>{
    const mode=event.target.closest('[data-track-view]');if(mode){view=mode.dataset.trackView;applyView();try{localStorage.setItem('curatorr-b-tracks-view',view);}catch{}return;}
    const nav=event.target.closest('a[data-track-nav]');if(nav&&!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey&&event.button===0){event.preventDefault();clearTimeout(timer);update(nav.href,{mode:'push'});return;}
-   const trigger=event.target.closest('[data-track-key]');if(trigger){key=trigger.dataset.trackKey;returnFocusId=trigger.id;if(renderDrawer())dialog.showModal();return;}
-   const action=event.target.closest('[data-track-action]');if(!action||!dialog.contains(action))return;const kind=action.dataset.trackAction,value=action.dataset.trackValue==='true';drawer.querySelectorAll('[data-track-action]').forEach(b=>b.disabled=true);const note=drawer.querySelector('.track-action-status');note.textContent='Saving…';
-   try{const response=await fetch('/api/music/tracks/'+encodeURIComponent(key)+'/'+kind,{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':document.getElementById('tracks-b-csrf').value},body:JSON.stringify(kind==='include'?{included:value}:{excluded:value})});if(!response.ok)throw Error('The track change could not be saved.');const data=await response.json();if(!data.ok)throw Error(data.error||'The track change could not be saved.');const refreshed=await update(location.href,{mode:'none'});if(!refreshed)throw Error('Saved. Refresh to see the updated track.');if(renderDrawer()){drawer.querySelector('.track-action-status').textContent='Saved for this listener.';drawer.querySelector('[data-track-action="'+kind+'"]').focus();}else{note.textContent='Saved. This track no longer matches the current filters.';}
-   }catch(error){note.textContent=error.message;drawer.querySelectorAll('[data-track-action]').forEach(b=>b.disabled=false);}
+   const trigger=event.target.closest('[data-track-key]');if(trigger)window.CuratorrTrackDrawer.open(trigger.dataset.trackKey,trigger);
  });
- dialog.addEventListener('close',()=>{const previous=document.getElementById(returnFocusId);if(previous?.getClientRects().length)previous.focus();else document.querySelector('.tracks-b-page h1')?.focus();});
- dialog.addEventListener('click',event=>{if(event.target===dialog)dialog.close();});
+ window.CuratorrLibraryRefresh=()=>update(location.href,{mode:'none'});
  window.addEventListener('popstate',()=>{clearTimeout(timer);update(location.href,{mode:'none'});});applyView();
 })();

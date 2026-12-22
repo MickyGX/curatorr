@@ -1,3 +1,4 @@
+import {getPopularPlaylists} from './overview-playlists.js';
 const DAY = 86400000;
 export const EDITORIAL_PERIODS = { '7d':7, '30d':30, '3m':91, '12m':365, all:null };
 
@@ -53,5 +54,6 @@ export function buildListeningEditorial(db, userId, now = Date.now(), { discover
   const recentArtworkCandidates=overview&&userId?db.prepare('SELECT plex_rating_key key,track_title title,artist_name artist,album_name album,started_at at,duration_ms duration,is_skip skip FROM play_events WHERE user_plex_id=? AND started_at<=? ORDER BY started_at DESC,id DESC LIMIT 24').all(userId,now):[];
   const recent=recentArtworkCandidates.slice(0,6);
   const playlists=overview&&playlistOwner?db.prepare('SELECT playlist_title title,track_count tracks,missing_count missing,last_synced_at synced FROM user_generated_playlists WHERE user_plex_id=? AND active=1 ORDER BY last_synced_at DESC,playlist_key LIMIT 4').all(playlistOwner):[];
-  return {periods,library,heard,rediscovery,rediscoveryArtworkCandidates,fresh,freshArtworkCandidates,recent,recentArtworkCandidates,playlists};
+  const popularPlaylists=overview?getPopularPlaylists(db,playlistOwner,userId):[];
+  return {popularPlaylists,periods,library,heard,rediscovery,rediscoveryArtworkCandidates,fresh,freshArtworkCandidates,recent,recentArtworkCandidates,playlists};
 }

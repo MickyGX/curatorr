@@ -1,7 +1,8 @@
+import {getOverviewPlaylist} from '../services/overview-playlists.js';
 import {discoverySection,legacyDiscoveryUrl} from '../services/discovery-navigation.js';
 import { getDiscoveryRecommendations } from '../services/discovery-editorial.js';
 import { getPlaylistInsights } from '../services/playlist-insights.js';
-import { getLibraryPage } from '../services/library-page.js';
+import { getLibraryPage, getLibraryTrack } from '../services/library-page.js';
 import { getArtistLibraryPage } from '../services/artist-library.js';
 import { buildHistoryJournal } from '../services/history-journal.js';
 import { buildListeningEditorial } from '../services/listening-editorial.js';
@@ -2516,6 +2517,21 @@ export function registerPages(app, ctx) {
   });
 
   // ── Artists ───────────────────────────────────────────────────────────────
+
+  app.get('/api/music/playlists/overview-card',requireUser,requireWizardComplete,requireUserWizardComplete,async(req,res)=>{
+    const {personalUserId,userPlexId}=await buildPageScope(req,loadConfig());
+    const card=getOverviewPlaylist(db,personalUserId,String(req.query.playlistKey||'').slice(0,256),userPlexId,req.query.page);
+    if(!card)return res.status(404).json({error:'Playlist not found for this account.'});
+    res.set('Cache-Control','no-store');return res.json({ok:true,...card});
+  });
+
+  app.get('/library/track-card/:key',requireUser,requireWizardComplete,requireUserWizardComplete,async(req,res)=>{
+    if(!res.locals.uiNext)return res.sendStatus(404);
+    const config=loadConfig(),user=req.session.user,{adminPreview,userPlexId}=await buildPageScope(req,config);
+    const row=getLibraryTrack(db,userPlexId,req.params.key);if(!row)return res.status(404).send('This track is no longer in your stored library.');
+    const t={...row,track_title:stripArtistSuffix(row.track_title,row.artist_name),curatorrTier:deriveTrackTier(row)};
+    res.set('Cache-Control','no-store');return res.render('partials/track-detail-card',{t,name:adminPreview?.selectedName||user.username});
+  });
 
   app.get('/library', requireUser, requireWizardComplete, requireUserWizardComplete, async (req, res) => {
     const tab = req.query.tab === 'artists' ? 'artists' : 'tracks';

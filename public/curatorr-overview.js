@@ -318,6 +318,7 @@
   }
 
   function loadOverview(trigger) {
+    if(document.body.classList.contains('ui-next')&&trigger.dataset.curOverviewKind==='track'&&window.CuratorrTrackDrawer){window.CuratorrTrackDrawer.open(trigger.dataset.curOverviewKey,trigger);return;}
     var url = buildUrl(trigger);
     if (!url) return;
     modalState.lastTrigger = trigger;

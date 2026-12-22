@@ -13,5 +13,5 @@
 <div class="users-table-footer"><span id="users-overview-range"></span><nav aria-label="Listener pages"><button class="btn" type="button" data-users-page="prev" aria-label="Previous listener page">‹</button><span id="users-overview-page"></span><button class="btn" type="button" data-users-page="next" aria-label="Next listener page">›</button></nav></div></section>
 <p class="users-method-note">Counts use stored Curatorr activity. A server connection does not mean someone has signed in as a listener. Open a profile for full listening, playlist, Lidarr and sign-in details.</p>
 <script type="application/json" id="users-overview-data"><%- jsonForScript(usersOverview.plexUsers||[]).replace(/</g,String.fromCharCode(92)+'u003c') %></script>
-<dialog class="users-profile-dialog" aria-labelledby="users-profile-title"><form method="dialog"><button class="btn" aria-label="Close listener profile">Close</button></form><div id="users-profile-details"></div></dialog>
+<dialog class="users-profile-dialog b-overview-drawer" id="users-profile-dialog" aria-labelledby="users-profile-title"><section class="plex-modal" id="users-profile-details"></section></dialog>
 </div>
