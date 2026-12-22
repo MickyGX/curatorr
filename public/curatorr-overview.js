@@ -243,6 +243,7 @@
         html += '<div class="cur-overview-track-group">CD ' + escHtml(mediumDisplayMap.get(mediumNumber) || mediumNumber) + '</div>';
       }
       html += '<div class="cur-overview-track-row' + (track.thumb ? ' has-thumb' : '') + (track.key ? ' player-track-row' : '') + '"' + (track.key ? ' data-player-track-key="' + escHtml(track.key) + '" data-player-track-title="' + escHtml(track.title) + '"' : '') + '>' +
+        (track.key ? '<button type="button" class="drawer-track-open" data-cur-overview-kind="track" data-cur-overview-key="' + escHtml(track.key) + '" aria-label="Track details for ' + escHtml(track.title) + '">' : '') +
         '<span class="cur-overview-track-index">' + escHtml(track.index || '') + '</span>' +
         (track.thumb
           ? '<span class="cur-overview-track-thumb"><img src="' + escHtml(track.thumb) + '" alt="" loading="lazy" /></span>'
@@ -251,6 +252,7 @@
           '<span class="cur-overview-track-title">' + escHtml(track.title || '') + '</span>' +
           (track.meta ? '<span class="cur-overview-track-meta">' + escHtml(track.meta || '') + '</span>' : '') +
         '</span>' +
+        (track.key ? '</button>' : '') +
       '</div>';
       return html;
     }).join('');
@@ -389,6 +391,7 @@
   });
 
   document.addEventListener('keydown', function(event) {
+    if (event.key === 'Escape' && event.target.closest('dialog[open]')) return;
     if (event.key === 'Escape' && modalState.backdrop && !modalState.backdrop.classList.contains('plex-hidden')) {
       closeModal();
       return;
