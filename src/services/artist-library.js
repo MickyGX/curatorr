@@ -1,7 +1,7 @@
 // Presentation only: artist ratings and playlist behavior remain unchanged.
 export function getArtistLibraryPage(artists, query = {}) {
   const q = String(query.q || '').trim().slice(0, 150);
-  const filter = ['all', 'played', 'skipped', 'belter'].includes(query.filter) ? query.filter : 'all';
+  const filter = ['all', 'played', 'skipped', 'belter', 'favourites'].includes(query.filter) ? query.filter : 'all';
   const tier = ['all','belter','decent','half-decent','skip','curatorr'].includes(query.tier) ? query.tier : 'all';
   const sort = ['artist', 'plays', 'skips', 'streak', 'status'].includes(query.sort) ? query.sort : 'plays';
   const direction = ['asc', 'desc'].includes(query.direction) ? query.direction : sort === 'artist' ? 'asc' : 'desc';

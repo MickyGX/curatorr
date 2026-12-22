@@ -1,3 +1,4 @@
+import {getLibraryFavourites,includeFavouriteArtists} from '../services/library-favourites.js';
 import {getAlbumLibraryPage} from '../services/album-library.js';
 import {getOverviewPlaylist} from '../services/overview-playlists.js';
 import {discoverySection,legacyDiscoveryUrl} from '../services/discovery-navigation.js';
@@ -2542,11 +2543,16 @@ export function registerPages(app, ctx) {
     }
     const config = loadConfig(), user = req.session.user;
     const {adminPreview, role, userPlexId} = await buildPageScope(req, config);
-    const libraryPage = tab === 'tracks' ? getLibraryPage(db, userPlexId, req.query) : null;
+    const favouritesOnly=tab==='tracks'?req.query.scope==='favourites':req.query.filter==='favourites';
+    let favourites=[],favouritesError='';
+    if(favouritesOnly){res.set('Cache-Control','no-store');try{if(adminPreview?.selectedUserId||getPreviewUserId?.(req))throw Error('Sign in as your own Plex listener to see favourites.');favourites=await getLibraryFavourites(config,req.session,{tracks:'track',artists:'artist',albums:'album'}[tab]);}catch(error){favouritesError=error.message||'Plex favourites could not be loaded. Please try again.';}}
+    const libraryPage = tab === 'tracks' ? getLibraryPage(db, userPlexId, req.query, favourites) : null;
     if (libraryPage) libraryPage.rows = libraryPage.rows.map(track => ({...track, track_title:stripArtistSuffix(track.track_title,track.artist_name),curatorrTier:deriveTrackTier(track)}));
     // Artists represents the selected listener's stored artist profiles, not the full media catalogue.
-    const artistPage = tab === 'artists' ? getArtistLibraryPage(userPlexId ? getTopArtists(db,userPlexId,-1).map(artist => ({...artist,curatorrTier:deriveArtistTier(artist,config)})) : [], req.query) : null;
-    return res.render('tracks-b',{title:'Library — Curatorr',user,role,actualRole:getActualRole(req),adminPreview,config:safeConfig(config),libraryPage,artistPage,albumPage:tab==='albums'?getAlbumLibraryPage(db,userPlexId,req.query):null,libraryTab:tab});
+    let artists=tab==='artists'&&userPlexId?getTopArtists(db,userPlexId,-1):[];
+    if(tab==='artists'&&favouritesOnly)artists=includeFavouriteArtists(db,artists,favourites);
+    const artistPage = tab === 'artists' ? getArtistLibraryPage(artists.map(artist=>({...artist,curatorrTier:deriveArtistTier(artist,config)})), req.query) : null;
+    return res.render('tracks-b',{title:'Library — Curatorr',user,role,actualRole:getActualRole(req),adminPreview,config:safeConfig(config),libraryPage,artistPage,albumPage:tab==='albums'?getAlbumLibraryPage(db,userPlexId,req.query,favourites):null,favouritesError,libraryTab:tab});
   });
 
   app.get('/artists', requireUser, requireWizardComplete, requireUserWizardComplete, async (req, res) => {

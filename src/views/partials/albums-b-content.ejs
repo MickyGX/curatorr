@@ -6,10 +6,11 @@ const art=a=>'/api/music/thumb/album?'+new URLSearchParams({artist:a.artist||'',
 <div class="tracks-b tracks-b-page albums-b-page">
 <div class="page-heading"><div><div class="eyebrow track-kicker">Your library · <%= name %></div><h1 tabindex="-1">Library</h1><p>Your albums. Complete collections and your listening context.</p></div></div>
 <%- include('library-tabs') %>
+<% if(locals.favouritesError){ %><p class="empty" role="status"><%= favouritesError %></p><% } %>
 <section class="table-card"><form class="toolbar" id="albums-b-filters" action="/library" method="get"><input type="hidden" name="tab" value="albums" />
 <label class="search"><img class="search-icon" src="/icons/next/discover.svg" alt="" /><input id="album-search" type="search" name="q" value="<%= ap.q %>" placeholder="Search albums or artists…" aria-label="Search albums" /></label>
 <div class="heading-actions" role="group" aria-label="Album view"><button class="btn" type="button" data-album-view="artwork" aria-pressed="true">Artwork view</button><button class="btn" type="button" data-album-view="table" aria-pressed="false">Table view</button></div>
-<select name="filter" class="field-select" aria-label="Album activity"><% [['all','All albums'],['played','Played by you'],['unplayed','Unplayed by you']].forEach(([key,text])=>{ %><option value="<%= key %>" <%= ap.filter===key?'selected':'' %>><%= text %></option><% }) %></select>
+<select name="filter" class="field-select" aria-label="Album activity"><% [['all','All albums'],['played','Played by you'],['unplayed','Unplayed by you'],['favourites','Favourites']].forEach(([key,text])=>{ %><option value="<%= key %>" <%= ap.filter===key?'selected':'' %>><%= text %></option><% }) %></select>
 <select name="sort" class="field-select" aria-label="Sort albums"><% [['album','Album'],['artist','Artist'],['plays','Most played'],['recent','Recently played'],['tracks','Track count'],['duration','Duration']].forEach(([key,text])=>{ %><option value="<%= key %>" <%= ap.sort===key?'selected':'' %>><%= text %></option><% }) %></select>
 <select name="direction" class="field-select" aria-label="Sort direction"><option value="desc" <%= ap.direction==='desc'?'selected':'' %>>Descending</option><option value="asc" <%= ap.direction==='asc'?'selected':'' %>>Ascending</option></select><noscript><button class="btn">Search</button></noscript></form>
 <div class="table-count"><span><%= n(ap.total) %> albums</span><span class="album-view-label">Artwork view</span></div>

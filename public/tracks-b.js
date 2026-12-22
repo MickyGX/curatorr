@@ -18,4 +18,5 @@
  });
  window.CuratorrLibraryRefresh=()=>update(location.href,{mode:'none'});
  window.addEventListener('popstate',()=>{clearTimeout(timer);update(location.href,{mode:'none'});});applyView();
+  window.addEventListener('curatorr:rating-changed',event=>{const form=document.querySelector('#tracks-b-filters');if(event.detail?.kind==='track'&&form?.querySelector('[name="scope"]')?.value==='favourites')form.requestSubmit();});
 })();

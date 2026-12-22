@@ -38,4 +38,5 @@
   });
   window.addEventListener('popstate',()=>{clearTimeout(timer);update(location.href,{historyChange:false});});
   applyView();
+  window.addEventListener('curatorr:rating-changed',event=>{const form=document.querySelector('#albums-b-filters');if(event.detail?.kind==='album'&&form?.querySelector('[name="filter"]')?.value==='favourites')form.requestSubmit();});
 })();

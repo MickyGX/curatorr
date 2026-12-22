@@ -6,12 +6,13 @@ const columns=[['artist','Artist'],['plays','Plays'],['skips','Skips'],['streak'
 <div class="tracks-b tracks-b-page artists-b-page">
 <div class="page-heading"><div><div class="eyebrow track-kicker">Your library · <%= name %></div><h1 tabindex="-1">Library</h1><p>The artists behind your listening. Your plays, skips and ratings.</p></div></div>
 <%- include('library-tabs') %>
+<% if(locals.favouritesError){ %><p class="empty" role="status"><%= favouritesError %></p><% } %>
 <section class="table-card">
 <form class="toolbar" id="artists-b-filters" action="/library" method="get">
 <input type="hidden" name="tab" value="artists" />
 <label class="search"><img class="search-icon" src="/icons/next/discover.svg" alt="" /><input id="artist-search" type="search" name="q" value="<%= ap.q %>" placeholder="Search artists or listening status…" aria-label="Search artists" /></label>
 <div class="heading-actions" role="group" aria-label="Artist view"><button class="btn" type="button" data-artist-view="artwork" aria-pressed="true">Artwork view</button><button class="btn" type="button" data-artist-view="table" aria-pressed="false">Table view</button></div>
-<select name="filter" class="field-select" aria-label="Artist activity"><% [['all','All artists'],['played','Played'],['skipped','Skipped'],['belter','Belters']].forEach(([key,text])=>{ %><option value="<%= key %>" <%= ap.filter===key?'selected':'' %>><%= text %></option><% }) %></select>
+<select name="filter" class="field-select" aria-label="Artist activity"><% [['all','All artists'],['played','Played'],['skipped','Skipped'],['belter','Belters'],['favourites','Favourites']].forEach(([key,text])=>{ %><option value="<%= key %>" <%= ap.filter===key?'selected':'' %>><%= text %></option><% }) %></select>
 <select class="field-select" name="tier" aria-label="Filter by listening status"><% [['all','All listening statuses'],['belter','Belters'],['decent','Decent'],['half-decent','Half decent'],['skip','Skip tier'],['curatorr','Not ranked']].forEach(([key,text])=>{ %><option value="<%= key %>" <%= ap.tier===key?'selected':'' %>><%= text %></option><% }) %></select>
 <select name="sort" class="field-select" aria-label="Sort artists"><% columns.forEach(([key,text])=>{ %><option value="<%= key %>" <%= ap.sort===key?'selected':'' %>><%= text %></option><% }) %></select>
 <select name="direction" class="field-select" aria-label="Sort direction"><option value="desc" <%= ap.direction==='desc'?'selected':'' %>>Descending</option><option value="asc" <%= ap.direction==='asc'?'selected':'' %>>Ascending</option></select><noscript><button class="btn" type="submit">Search</button></noscript>
@@ -27,6 +28,6 @@ const columns=[['artist','Artist'],['plays','Plays'],['skips','Skips'],['streak'
 </tbody></table></div>
 <div class="table-footer"><span><%= ap.total?n((ap.page-1)*20+1):'0' %>–<%= n(Math.min(ap.page*20,ap.total)) %> of <%= n(ap.total) %></span><nav class="pager" aria-label="Artist pages"><% if(ap.page>1){ %><a class="btn" aria-label="Previous page" href="<%= url({page:String(ap.page-1)}) %>">‹</a><% }else{ %><button class="btn" disabled aria-label="Previous page">‹</button><% } %><span>Page <%= ap.page %> of <%= n(ap.pages) %></span><% if(ap.page<ap.pages){ %><a class="btn" aria-label="Next page" href="<%= url({page:String(ap.page+1)}) %>">›</a><% }else{ %><button class="btn" disabled aria-label="Next page">›</button><% } %></nav></div>
 </section>
-<p class="artist-library-note">Artists with stored listening profiles for <%= name %>. These ratings are separate from media server star ratings. Reset skips clears the consecutive skip streak and keeps your listening totals.</p>
+<p class="artist-library-note"><%= ap.filter==='favourites'?'Your Plex favourite artists in the stored library.':'Artists with stored listening profiles for '+name+'.' %> These ratings are separate from media server star ratings. Reset skips clears the consecutive skip streak and keeps your listening totals.</p>
 <p id="artists-action-status" role="status" aria-live="polite"></p><input type="hidden" id="artists-b-csrf" value="<%= csrfToken %>" />
 </div>
