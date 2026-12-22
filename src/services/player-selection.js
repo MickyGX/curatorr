@@ -7,12 +7,12 @@ export function getPlayerSelection(db,user,{kind,key,artist,album}) {
   if(kind==='playlist'){
     const playlist=db.prepare('SELECT playlist_title title FROM user_generated_playlists WHERE user_plex_id=? AND playlist_key=?').get(user,key);
     if(!playlist)return {tracks:[],label:'Playlist unavailable'};
-    const tracks=[];for(let offset=0;offset<500;offset+=100){const page=getRoomTracks(db,user,{playlist:key,limit:100,offset});tracks.push(...page);if(page.length<100)break;}
-    return {tracks,label:playlist.title};
+    const tracks=[];for(let offset=0;offset<=5000;offset+=100){const page=getRoomTracks(db,user,{playlist:key,limit:100,offset});tracks.push(...page);if(page.length<100)break;}
+    if(tracks.length>5000)throw Error('Playlist exceeds the 5,000-track queue limit. Choose a smaller selection.');return {tracks,label:playlist.title};
   }
   if(!artist||(kind==='album'&&!album))return {tracks:[],label:'Selection unavailable'};
   const rows=(name,record='',limit=100)=>db.prepare(`SELECT m.rating_key key,m.track_title title,m.artist_name artist,m.album_name album,m.duration_ms duration,COALESCE(s.play_count,0) plays,COALESCE(s.skip_count,0) skips FROM master_tracks m LEFT JOIN track_stats s ON s.plex_rating_key=m.rating_key AND s.user_plex_id=? WHERE m.artist_name=? COLLATE NOCASE ${record?'AND m.album_name=? COLLATE NOCASE':''} ORDER BY ${record?'m.file_path,m.rating_key':'RANDOM()'} LIMIT ?`).all(user,name,...(record?[record]:[]),limit);
-  if(kind==='album')return {tracks:rows(artist,album,500),label:album+' · '+artist};
+  if(kind==='album'){const tracks=rows(artist,album,5001);if(tracks.length>5000)throw Error('Album exceeds the 5,000-track queue limit.');return {tracks,label:album+' · '+artist};}
   if(kind!=='artist')return {tracks:[],label:'Selection unavailable'};
   const seed=rows(artist,'',30);if(!seed.length)return {tracks:[],label:'No artist tracks in your library'};
   const artistTags=db.prepare('SELECT artist_name name,tags FROM artist_tags').all();

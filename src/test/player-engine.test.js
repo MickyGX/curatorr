@@ -1,3 +1,4 @@
+import {createStreamRecovery} from '../../public/player-recovery.js';
 import test from 'node:test';import assert from 'node:assert/strict';
 import {createPlayerEngine} from '../../public/player-engine.js';
 const track=n=>({key:String(n),title:'Track '+n,artist:'Artist',album:'Album',duration:120000});
@@ -33,7 +34,7 @@ test('queue restoration migrates the existing listener queue; destruction keeps 
 });
 
 test('queue IDs also work on a LAN HTTP origin without randomUUID',async()=>{
- const {default:vm}=await import('node:vm'),{default:fs}=await import('node:fs');const source=fs.readFileSync(new URL('../../public/player-engine.js',import.meta.url),'utf8').replace('export function createPlayerEngine','function createPlayerEngine')+'\nthis.createPlayerEngine=createPlayerEngine;';let counter=0;const context={crypto:{getRandomValues(bytes){bytes.fill(++counter);return bytes;}},Uint8Array,URLSearchParams};vm.runInNewContext(source,context);const engine=context.createPlayerEngine({audio:new Audio(),fetch:async()=>{}});engine.setQueue([track(1),track(1)]);const queue=engine.snapshot(true).queue;assert.match(queue[0].id,/^[a-f0-9]{32}$/);assert.notEqual(queue[0].id,queue[1].id);engine.destroy();
+ const {default:vm}=await import('node:vm'),{default:fs}=await import('node:fs');const source=fs.readFileSync(new URL('../../public/player-engine.js',import.meta.url),'utf8').replace(/^import[^\n]+\n/gm,'').replace('export function createPlayerEngine','function createPlayerEngine')+'\nthis.createPlayerEngine=createPlayerEngine;';let counter=0;const context={createStreamRecovery,setTimeout,clearTimeout,Date,crypto:{getRandomValues(bytes){bytes.fill(++counter);return bytes;}},Uint8Array,URLSearchParams};vm.runInNewContext(source,context);const engine=context.createPlayerEngine({audio:new Audio(),fetch:async()=>{}});engine.setQueue([track(1),track(1)]);const queue=engine.snapshot(true).queue;assert.match(queue[0].id,/^[a-f0-9]{32}$/);assert.notEqual(queue[0].id,queue[1].id);engine.destroy();
 });
 
 test('drawer Play next and Add to queue preserve playback and insert complete selections in order',async()=>{
@@ -50,4 +51,18 @@ test('favourite play and shuffle replace the full selection, shuffle the first t
  await e.playSelection({kind:'favourites',key:'tab=tracks&q=A%26B'},'play');assert.deepEqual(e.snapshot(true).queue.map(t=>t.key),['1','2','3']);assert.equal(e.snapshot().shuffle,false);assert.equal(urls[0],'/library/favourites-playback?tab=tracks&q=A%26B');
  await e.playSelection({kind:'favourites',key:'tab=tracks'},'shuffle');assert.deepEqual(e.snapshot(true).queue.map(t=>t.key),['2','3','1']);assert.equal(e.snapshot().shuffle,true);assert.equal(e.current().key,'2');
  const failed=setup({fetch:async()=>Response.json({error:'Narrow your filters.'},{status:502})});failed.engine.setQueue([track(9)]);await failed.engine.playSelection({kind:'favourites',key:'tab=albums'},'shuffle');assert.equal(failed.engine.current().key,'9');assert.equal(failed.engine.snapshot().status,'Narrow your filters.');
+});
+
+test('position checkpoints restore paused at the correct point and network errors retry at most twice',async()=>{
+ let now=10000,next=0;const timers=new Map(),{engine:e,audio:a,saved}=setup({clock:()=>now,setTimer:fn=>{timers.set(++next,fn);return next;},clearTimer:id=>timers.delete(id)});e.restore('alice');e.setQueue([track(1),track(2)]);a.currentTime=37;a.dispatchEvent(new Event('timeupdate'));const snapshot=JSON.parse(saved.get('curatorr-player-v2:alice'));assert.equal(snapshot.position,37);e.destroy();
+ const restored=setup({storage:{getItem:key=>saved.get(key),setItem:(key,value)=>saved.set(key,value)}});restored.engine.restore('alice');assert.equal(restored.engine.snapshot().paused,true);restored.audio.dispatchEvent(new Event('loadedmetadata'));assert.equal(restored.audio.currentTime,37);assert.equal(restored.audio.playCalls,0);
+ const playing=setup({setTimer:fn=>{timers.set(++next,fn);return next;},clearTimer:id=>timers.delete(id)});playing.engine.setQueue([track(1)],0,true);await flush();playing.audio.error={code:2};playing.audio.dispatchEvent(new Event('error'));assert.equal(playing.engine.snapshot().phase,'recovering');playing.engine.command('pause');assert.equal(timers.size,0);playing.engine.command('play');await flush();for(let i=0;i<2;i++){playing.audio.dispatchEvent(new Event('error'));const fn=timers.get(next);timers.delete(next);fn();await flush();}playing.audio.dispatchEvent(new Event('error'));assert.equal(playing.engine.snapshot().canRetry,true);playing.engine.destroy();restored.engine.destroy();
+});
+
+test('switching listeners preserves their independent checkpoints without starting audio',()=>{
+ const {engine:e,audio:a,saved}=setup();e.restore('alice');e.setQueue([track(1)]);a.currentTime=23;e.command('pause');e.restore('bob');e.setQueue([track(2)]);a.currentTime=9;e.command('pause');e.restore('alice');a.dispatchEvent(new Event('loadedmetadata'));assert.equal(e.current().key,'1');assert.equal(a.currentTime,23);assert.equal(JSON.parse(saved.get('curatorr-player-v2:bob')).queue[0].key,'2');assert.equal(a.playCalls,0);e.destroy();
+});
+
+test('pause cancels a pending selection request and its late result cannot restart audio',async()=>{
+ let release,signal;const {engine:e,audio:a}=setup({fetch:(url,options)=>{signal=options.signal;return new Promise(r=>release=r);}});e.setQueue([track(1)]);const pending=e.playSelection({kind:'album',artist:'Artist',album:'Album'});e.command('pause');assert(signal.aborted);release(Response.json({tracks:[track(2)]}));await pending;assert.equal(e.current().key,'1');assert.equal(a.playCalls,0);e.destroy();
 });

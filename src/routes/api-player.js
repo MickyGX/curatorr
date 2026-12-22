@@ -1,3 +1,4 @@
+import {reportPlexPlayback} from '../services/player-plex-reporting.js';
 import {resolveRatedItem} from '../services/player-item-preferences.js';
 import {relatedLibraryTracks,sonicLibraryTracks,uniqueRelatedSongs} from '../services/player-related.js';
 import {savePlayerQueue} from '../services/player-queue-save.js';
@@ -11,7 +12,7 @@ import {getRoomTracks,getRoomPlaylists,validPartPath,validRange,audioMime} from 
 export function registerPlayer(app,{db,requireUser,loadConfig,buildAppApiUrl,buildPlexAuthHeaders,getPreviewUserId}){
  const history=createPlayerHistory(db);
  app.get('/listening-workspace',requireUser,(req,res)=>{res.set('Cache-Control','no-store');res.render('listening-workspace',{user:req.session.user,canSave:(loadConfig().mediaServer?.type||'plex')==='plex'&&req.session.user.source==='plex'&&!!req.session.plexServerToken&&!req.session.previewUserId});});
- app.get('/api/player/selection',requireUser,(req,res)=>{res.set('Cache-Control','no-store');res.json(getPlayerSelection(db,String(getPreviewUserId?.(req)||req.session.user.username||''),{kind:String(req.query.kind||''),key:String(req.query.key||'').slice(0,256),artist:String(req.query.artist||'').slice(0,300),album:String(req.query.album||'').slice(0,300)}));});
+ app.get('/api/player/selection',requireUser,(req,res)=>{res.set('Cache-Control','no-store');try{res.json(getPlayerSelection(db,String(getPreviewUserId?.(req)||req.session.user.username||''),{kind:String(req.query.kind||''),key:String(req.query.key||'').slice(0,256),artist:String(req.query.artist||'').slice(0,300),album:String(req.query.album||'').slice(0,300)}));}catch(error){res.status(400).json({error:error.message});}});
  app.post('/api/player/listen',requireUser,async(req,res)=>{
   res.set('Cache-Control','no-store');const config=loadConfig(),user=req.session.user,body=req.body||{};
   if((config.mediaServer?.type||'plex')!=='plex'||user.source!=='plex'||!req.session.plexServerToken||req.session.previewUserId)return res.status(403).json({error:'Sign in as your own Plex listener to record playback.'});
@@ -28,7 +29,7 @@ export function registerPlayer(app,{db,requireUser,loadConfig,buildAppApiUrl,bui
     row=history.start({id,user:user.username,key,duration:Number(metadata.duration)||track.duration_ms});
    }
    if(row.user_id!==user.username||row.rating_key!==key)return res.sendStatus(404);
-   return res.json(history.report({id,user:user.username,sequence,listenedMs,state,config}));
+   const result=history.report({id,user:user.username,sequence,listenedMs,state,config});let plexReporting='disabled';if(!result.duplicate)try{plexReporting=await reportPlexPlayback({enabled:process.env.CURATORR_PLEX_TIMELINE==='1',config,session:req.session,id,key,position:body.positionMs,duration:row.duration_ms,state,buildAppApiUrl,buildPlexAuthHeaders});}catch{plexReporting='not-confirmed';}return res.json({...result,plexReporting});
   }catch{return res.status(502).json({error:'Listening history could not be saved.'});}
  });
  const preferenceListener=(req,res,next)=>{
@@ -46,6 +47,11 @@ export function registerPlayer(app,{db,requireUser,loadConfig,buildAppApiUrl,bui
   if(track?.type!=='track'||String(track.ratingKey)!==key||!(config.plex.libraries||[]).map(String).includes(String(track.librarySectionID)))throw Error('This track is outside your configured music libraries.');
   return track;
  }
+ app.get('/api/player/info/:key',requireUser,preferenceListener,async(req,res)=>{
+  try{const track=await ownRatedTrack(req),media=track.Media?.[0]||{},part=media.Part?.[0]||{},stream=(part.Stream||[]).find(s=>Number(s.streamType)===2)||{};
+   res.json({codec:String(media.audioCodec||stream.codec||part.container||''),container:String(part.container||media.container||''),mime:audioMime(part,media)||'',bitrate:Number(media.bitrate)||0,sampleRate:Number(stream.samplingRate)||0,bitDepth:Number(stream.bitDepth)||0,channels:Number(media.audioChannels||stream.channels)||0,duration:Number(track.duration)||0,delivery:'direct',conversionAvailable:false,message:'Direct audio from Plex. Conversion fallback is not configured; browser format support varies.'});
+  }catch{res.status(502).json({error:'Audio details could not be read from your Plex account.'});}
+ });
  app.get('/api/player/preferences/:key',requireUser,preferenceListener,async(req,res)=>{
   try{const track=await ownRatedTrack(req);res.json(rememberPlayerRating(db,req.session.user.username,req.params.key,track.userRating||0));}
   catch{return res.status(502).json({error:'Your Plex rating could not be loaded. Try again.'});}
