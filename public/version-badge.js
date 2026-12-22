@@ -142,7 +142,7 @@
         '<div class="plex-modal-footer release-welcome-footer">' +
           `<a class="plex-modal-link release-welcome-nav" href="${escapeHtml(effectiveReleaseNotesUrl)}" target="_blank" rel="noreferrer noopener">${preview ? 'Preview guide' : 'Release Notes'}</a>` +
           `<a class="plex-modal-link release-welcome-support" href="${escapeHtml(supportUrl)}" target="_blank" rel="noreferrer noopener">Buy Me a Coffee</a>` +
-          `<a class="plex-modal-link release-welcome-settings" href="${newUi ? (inAdminView ? '/settings?tab=appearance' : '/user-settings?tab=appearance') : '/settings?tab=custom&settingsCustomTab=dashboard'}">${newUi ? 'Appearance' : 'Dashboard Settings'}</a>` +
+          (newUi ? '' : '<a class="plex-modal-link release-welcome-settings" href="/settings?tab=custom&settingsCustomTab=dashboard">Dashboard Settings</a>') +
           '<button class="plex-modal-link release-welcome-close" type="button">Continue</button>' +
         '</div>' +
       '</div>';
