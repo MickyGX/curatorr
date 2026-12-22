@@ -1,0 +1,9 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {installHeaderPlayer} from '../../public/player-header.js';
+test('compact controls retain their icon nodes during progress updates and send one command per click',()=>{
+ class Element{constructor(){this.attributes={};this.children=[];this.handlers={};this.writes=0;}set innerHTML(value){this.html=value;this.writes++;}get innerHTML(){return this.html;}setAttribute(k,v){this.attributes[k]=v;}getAttribute(k){return this.attributes[k];}append(e){this.children.push(e);}addEventListener(type,fn){this.handlers[type]=fn;}querySelector(){return null;}insertBefore(e){this.append(e);}}
+ const sidebar=new Element(),handlers={},parent={},commands=[],window={location:{origin:'http://nas.test'},parent,addEventListener(type,fn){handlers[type]=fn;}};
+ const document={defaultView:window,createElement:()=>new Element(),querySelector:()=>sidebar};installHeaderPlayer(document,m=>commands.push(m));const host=sidebar.children[0],toggle=host.children[1],next=host.children[2];
+ const publish=(overrides={})=>handlers.message({origin:window.location.origin,source:parent,data:{type:'curatorr:header-state',compact:true,track:{title:'Track',artist:'Artist'},paused:false,canNext:true,...overrides}});
+ publish();const count=toggle.writes;publish();publish();assert.equal(toggle.writes,count,'progress ticks must not replace the SVG underneath an active pointer');toggle.handlers.click();assert.deepEqual(commands.at(-1),{type:'curatorr:command',action:'toggle'});
+ publish({paused:true});assert.equal(toggle.writes,count+1);assert.equal(toggle.getAttribute('aria-label'),'Play');publish({paused:true});assert.equal(toggle.writes,count+1);publish({canNext:false});assert.equal(next.disabled,true);publish({compact:false});assert.equal(host.hidden,true);
+});

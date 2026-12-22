@@ -16,7 +16,7 @@ export function installHeaderPlayer(document,send) {
   const state=event.data;host.hidden=!state.compact||!state.track;
   host.title=state.track?state.track.title+' · '+state.track.artist:'';
   host.setAttribute('aria-label',state.track?'Mini player: '+state.track.title+' by '+state.track.artist:'Mini player');
-  buttons.toggle.innerHTML=svg(state.paused?icons.play:icons.pause);buttons.toggle.setAttribute('aria-label',state.paused?'Play':'Pause');buttons.toggle.title=state.paused?'Play':'Pause';
+  const label=state.paused?'Play':'Pause';if(buttons.toggle.getAttribute('aria-label')!==label){buttons.toggle.innerHTML=svg(state.paused?icons.play:icons.pause);buttons.toggle.setAttribute('aria-label',label);buttons.toggle.title=label;}
   buttons.next.disabled=!state.canNext;
  });
  send({type:'curatorr:header-ready'});
