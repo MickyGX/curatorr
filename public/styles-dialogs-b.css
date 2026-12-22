@@ -427,3 +427,10 @@ html:has(body.ui-next.b-dialog-open),body.ui-next.b-dialog-open {overflow:hidden
 .ui-next .tracks-b .track-row-options{width:44px;text-align:right}
 
 .ui-next .tracks-b .track-row-options{position:sticky;right:0;background:var(--panel,#1b1c22);z-index:1}
+
+/* Sibling controls keep track details and queue actions independent. */
+.ui-next .player-track-row{position:relative;min-width:0}
+.ui-next .player-track-row>.player-row-queue{position:absolute;right:8px;top:50%;transform:translateY(-50%)}
+.ui-next .player-track-row:has(>.player-row-queue)>.overview-playlist-track{padding-right:44px}
+.ui-next .dash-content--history-b .history-b .player-track-row:has(>.player-row-queue)>.journal-row{padding-right:46px!important}
+.ui-next .next-playlist-popup .cur-pl-col-act{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
