@@ -1,3 +1,4 @@
+import {watchRatings,announceRating} from './rating-sync.js';
 export function createMiniPreferences({document,fetch,csrf}) {
  const $=id=>document.getElementById(id),root=$('mini-feedback'),star=$('mini-rating'),heart=$('mini-favourite'),menu=$('mini-rating-menu'),fill=$('mini-rating-fill'),status=$('mini-feedback-status');
  const options=Array.from(menu.querySelectorAll('[data-mini-rating]')).sort((a,b)=>Number(b.dataset.miniRating)-Number(a.dataset.miniRating));
@@ -23,7 +24,7 @@ export function createMiniPreferences({document,fetch,csrf}) {
  }
  async function save(change,focus=false){
   if(!key||loading||saving)return;const selected=key,token=version;saving=true;close();announce('');render();
-  try{const response=await fetch('/api/player/preferences/'+encodeURIComponent(selected),{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({...change,_csrf:csrf})});const value=await response.json();if(!response.ok)throw Error(value.error||'Your choice could not be saved.');if(token!==version)return;data=value;announce('rating'in change?(value.rating?'Rating saved.':'Rating cleared.'):(value.favourite?'Added to favourites.':'Removed from favourites.'));}
+  try{const response=await fetch('/api/player/preferences/'+encodeURIComponent(selected),{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({...change,_csrf:csrf})});const value=await response.json();if(!response.ok)throw Error(value.error||'Your choice could not be saved.');announceRating(document.defaultView,{kind:'track',key:selected},value);if(token!==version)return;data=value;announce('rating'in change?(value.rating?'Rating saved.':'Rating cleared.'):(value.favourite?'Added to favourites.':'Removed from favourites.'));}
   catch(error){if(token===version)announce(error.message,true);}
   finally{if(token===version){saving=false;render();if(focus)star.focus();}}
  }
@@ -41,5 +42,7 @@ export function createMiniPreferences({document,fetch,csrf}) {
   if(next!==undefined){event.preventDefault();options[next].focus();}
  });
  document.addEventListener('click',event=>{if(!root.contains(event.target))close();});
- return {refresh(){if(key){version++;loading=true;render();load(key,version);}},setTrack(value){const next=String(value||'');if(next===key)return;key=next;version++;controller?.abort();controller=new AbortController();close();saving=false;loading=Boolean(key);data={rating:0,favourite:false};announce('');render();if(key)load(key,version);},close};
+ function refresh(){if(key&&!saving){controller?.abort();controller=new AbortController();version++;loading=true;render();load(key,version);}}
+ watchRatings(document.defaultView,{live:()=>root.isConnected,item:()=>({kind:'track',key}),update:value=>{if(value&&!saving){version++;controller?.abort();loading=false;data=value;announce('');render();}},refresh});
+ return {refresh,setTrack(value){const next=String(value||'');if(next===key)return;key=next;version++;controller?.abort();controller=new AbortController();close();saving=false;loading=Boolean(key);data={rating:0,favourite:false};announce('');render();if(key)load(key,version);},close};
 }

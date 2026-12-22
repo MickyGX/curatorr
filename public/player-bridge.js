@@ -8,7 +8,8 @@ if(document.body.classList.contains('ui-next')){
     const send=message=>parent.postMessage(message,location.origin);
     installHeaderPlayer(document,send);
     installDrawerQueueActions(document);
-    window.addEventListener('curatorr:rating-changed',event=>send({type:'curatorr:rating-changed',kind:event.detail?.kind,key:event.detail?.key}));
+    window.addEventListener('curatorr:rating-changed',event=>{if(!event.detail?.relayed)send({type:'curatorr:rating-changed',...event.detail});});
+    window.addEventListener('message',event=>{if(event.origin===location.origin&&event.source===parent&&event.data?.type==='curatorr:rating-changed')window.dispatchEvent(new CustomEvent('curatorr:rating-changed',{detail:{...event.data,relayed:true}}));});
     send({type:'curatorr:page',path:localPath(location),title:document.title,identity:document.querySelector('meta[name="curatorr-player-identity"]')?.content||''});
     for(const method of ['pushState','replaceState']){const original=history[method];history[method]=function(...args){const result=original.apply(this,args);send({type:'curatorr:location',path:localPath(location),title:document.title,replace:method==='replaceState'});return result;};}
     document.addEventListener('click',event=>{
