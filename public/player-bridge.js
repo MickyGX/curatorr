@@ -1,3 +1,4 @@
+import {installDrawerQueueActions} from './player-drawer-actions.js';
 import {installHeaderPlayer} from './player-header.js';
 const routes=new Set(['/overview','/report','/discover','/history','/playlists','/library','/tracks','/artists','/settings','/user-settings','/users','/blend','/listening-room']);
 const localPath=url=>url.pathname+url.search+url.hash;
@@ -6,12 +7,14 @@ if(document.body.classList.contains('ui-next')){
   else if(window!==window.parent){
     const send=message=>parent.postMessage(message,location.origin);
     installHeaderPlayer(document,send);
+    installDrawerQueueActions(document);
     send({type:'curatorr:page',path:localPath(location),title:document.title,identity:document.querySelector('meta[name="curatorr-player-identity"]')?.content||''});
     for(const method of ['pushState','replaceState']){const original=history[method];history[method]=function(...args){const result=original.apply(this,args);send({type:'curatorr:location',path:localPath(location),title:document.title,replace:method==='replaceState'});return result;};}
     document.addEventListener('click',event=>{
       if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
       const play=event.target.closest('[data-player-kind]');
-      if(play){event.preventDefault();event.stopImmediatePropagation();send({type:'curatorr:play',selection:{kind:play.dataset.playerKind,key:play.dataset.playerKey||'',artist:play.dataset.playerArtist||'',album:play.dataset.playerAlbum||''}});return;}
+      if(play){play.dispatchEvent(new Event('curatorr:before-play'));event.preventDefault();event.stopImmediatePropagation();send({type:'curatorr:play',mode:['next','end'].includes(play.dataset.playerMode)?play.dataset.playerMode:'play',selection:{kind:play.dataset.playerKind,key:play.dataset.playerKey||'',artist:play.dataset.playerArtist||'',album:play.dataset.playerAlbum||''}});return;}
+      if(event.target.closest('[data-cur-overview-kind]'))return;
       const link=event.target.closest('a[href]');if(!link||event.defaultPrevented||event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey||link.hasAttribute('download')||link.target==='_blank')return;
       const url=new URL(link.href,location.href);if(url.origin!==location.origin||!['http:','https:'].includes(url.protocol)||url.pathname.startsWith('/api/'))return;
       if(url.pathname===location.pathname&&url.search===location.search&&url.hash)return;

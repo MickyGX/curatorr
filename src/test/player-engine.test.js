@@ -35,3 +35,12 @@ test('queue restoration migrates the existing listener queue; destruction keeps 
 test('queue IDs also work on a LAN HTTP origin without randomUUID',async()=>{
  const {default:vm}=await import('node:vm'),{default:fs}=await import('node:fs');const source=fs.readFileSync(new URL('../../public/player-engine.js',import.meta.url),'utf8').replace('export function createPlayerEngine','function createPlayerEngine')+'\nthis.createPlayerEngine=createPlayerEngine;';let counter=0;const context={crypto:{getRandomValues(bytes){bytes.fill(++counter);return bytes;}},Uint8Array,URLSearchParams};vm.runInNewContext(source,context);const engine=context.createPlayerEngine({audio:new Audio(),fetch:async()=>{}});engine.setQueue([track(1),track(1)]);const queue=engine.snapshot(true).queue;assert.match(queue[0].id,/^[a-f0-9]{32}$/);assert.notEqual(queue[0].id,queue[1].id);engine.destroy();
 });
+
+test('drawer Play next and Add to queue preserve playback and insert complete selections in order',async()=>{
+ for(const kind of ['track','album','artist','playlist']){const selected=kind==='track'?[track(9)]:[track(9),track(10)],{engine:e,audio:a}=setup({fetch:async()=>Response.json({tracks:selected,label:kind+' selection'})});e.setQueue([track(1),track(2)],0,true);await flush();a.currentTime=26;const id=e.current().id;
+  await e.playSelection({kind,key:'9',artist:'Artist',album:'Album'},'next');assert.deepEqual(e.snapshot(true).queue.map(t=>t.key),['1',...selected.map(t=>t.key),'2']);assert.equal(e.current().id,id);assert.equal(a.currentTime,26);assert.equal(a.paused,false);
+  await e.playSelection({kind,key:'9',artist:'Artist',album:'Album'},'end');assert.deepEqual(e.snapshot(true).queue.map(t=>t.key),['1',...selected.map(t=>t.key),'2',...selected.map(t=>t.key)]);assert.equal(e.current().id,id);assert.equal(a.currentTime,26);e.destroy();
+ }
+ const {engine:e,audio:a}=setup();await e.playSelection({kind:'track',key:'9'},'next');assert.equal(e.current().key,'9');assert.equal(a.paused,true,'queuing into an empty player does not unexpectedly start audio');
+ const bad=setup({fetch:async()=>new Response('',{status:403})});bad.engine.setQueue([track(1)]);await bad.engine.playSelection({kind:'playlist',key:'denied'},'end');assert.equal(bad.engine.snapshot().total,1);assert.equal(bad.engine.current().key,'1');
+});
