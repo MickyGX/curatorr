@@ -1,8 +1,9 @@
 <%- include('partials/head', {pageTitle:'Library — Curatorr',extraCss:['/styles-layout.css','/styles-curatorr.css']}) %>
 <body class="dash-body<%= locals.uiNext ? ' ui-next' : '' %>">
 <div class="dash-frame<%= sidebarCollapsed ? ' sidebar-collapsed' : '' %>"><aside class="dash-sidebar"><div class="dash-brand"><span class="dash-logo"><img class="nav-icon app-icon" src="/icons/curatorr-icon.png" alt="Curatorr" /></span><div><div class="dash-title">Curatorr</div></div></div><div class="dash-nav"><%- include('partials/nav-categories',{navActivePage:'library',role:role}) %></div><%- include('partials/user-menu') %></aside>
-<section class="dash-main"><div class="main-window-bar"><div class="main-window-status"><span class="status-dot"></span></div></div><div class="dash-content dash-content--tracks-b"><%- include('partials/plex-banner') %><%- include(libraryTab==='artists'?'partials/artists-b-content':'partials/tracks-b-content') %></div></section></div>
+<section class="dash-main"><div class="main-window-bar"><div class="main-window-status"><span class="status-dot"></span></div></div><div class="dash-content dash-content--tracks-b"><%- include('partials/plex-banner') %><%- include(libraryTab==='albums'?'partials/albums-b-content':libraryTab==='artists'?'partials/artists-b-content':'partials/tracks-b-content') %></div></section></div>
 <script src="/sidebar.js?v=<%= assetVersion %>"></script><script src="/user-menu.js?v=<%= assetVersion %>"></script><script src="/version-badge.js?v=<%= assetVersion %>"></script><script src="/brand-menu.js?v=<%= assetVersion %>"></script><script src="/curatorr-overview.js?v=<%= assetVersion %>"></script>
+<script defer src="/albums-b.js?v=<%= assetVersion %>"></script>
 <script defer src="/artists-b.js?v=<%= assetVersion %>"></script>
 <script defer src="/tracks-b.js?v=<%= assetVersion %>"></script>
 </body></html>

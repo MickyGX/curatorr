@@ -4,7 +4,7 @@ export const EDITORIAL_PERIODS = { '7d':7, '30d':30, '3m':91, '12m':365, all:nul
 
 // The editorial pages share event definitions and the selected listener's scope.
 // Skips are listening events; stored duration is not an estimate of track length.
-export function buildListeningEditorial(db, userId, now = Date.now(), { discovery = false, overview = false, playlistOwner = userId, periodDefinitions = EDITORIAL_PERIODS, alignDays = false } = {}) {
+export function buildListeningEditorial(db, userId, now = Date.now(), { discovery = false, overview = false, trackLists = false, playlistOwner = userId, periodDefinitions = EDITORIAL_PERIODS, alignDays = false } = {}) {
   const events = userId ? db.prepare(`SELECT plex_rating_key key,artist_name artist,album_name album,
     started_at at,duration_ms duration,is_skip skip,event_source source FROM play_events
     WHERE user_plex_id=? AND started_at<=? ORDER BY started_at`).all(userId,now) : [];
@@ -44,14 +44,14 @@ export function buildListeningEditorial(db, userId, now = Date.now(), { discover
   const rediscoveryArtworkCandidates=userId?db.prepare(`SELECT m.rating_key key,m.track_title title,m.artist_name artist,m.album_name album,
     s.play_count plays,s.last_played_at lastPlayed FROM master_tracks m JOIN track_stats s ON s.plex_rating_key=m.rating_key
     AND s.user_plex_id=? WHERE s.play_count>=3 AND s.last_played_at<? AND s.manually_excluded=0
-    ORDER BY s.play_count DESC,m.track_title LIMIT ?`).all(userId,now-90*DAY,(discovery||overview)?24:4):[];
+    ORDER BY s.play_count DESC,m.track_title LIMIT ?`).all(userId,now-90*DAY,(discovery||overview||trackLists)?24:4):[];
   const rediscovery=rediscoveryArtworkCandidates.slice(0,4);
   const freshArtworkCandidates=discovery ? db.prepare(`SELECT m.artist_name artist,m.album_name album,COUNT(*) tracks,MAX(m.library_added_at) added
     FROM master_tracks m WHERE m.album_name IS NOT NULL AND m.album_name!='' AND NOT EXISTS
     (SELECT 1 FROM play_events p WHERE p.user_plex_id=? AND p.artist_name=m.artist_name AND p.album_name=m.album_name AND p.started_at<=?)
     GROUP BY m.artist_name,m.album_name ORDER BY added DESC,m.album_name LIMIT 24`).all(userId||'',now):[];
   const fresh=freshArtworkCandidates.slice(0,8);
-  const recentArtworkCandidates=overview&&userId?db.prepare('SELECT plex_rating_key key,track_title title,artist_name artist,album_name album,started_at at,duration_ms duration,is_skip skip FROM play_events WHERE user_plex_id=? AND started_at<=? ORDER BY started_at DESC,id DESC LIMIT 24').all(userId,now):[];
+  const recentArtworkCandidates=(overview||trackLists)&&userId?db.prepare('SELECT plex_rating_key key,track_title title,artist_name artist,album_name album,started_at at,duration_ms duration,is_skip skip FROM play_events WHERE user_plex_id=? AND started_at<=? ORDER BY started_at DESC,id DESC LIMIT 24').all(userId,now):[];
   const recent=recentArtworkCandidates.slice(0,6);
   const playlists=overview&&playlistOwner?db.prepare('SELECT playlist_title title,track_count tracks,missing_count missing,last_synced_at synced FROM user_generated_playlists WHERE user_plex_id=? AND active=1 ORDER BY last_synced_at DESC,playlist_key LIMIT 4').all(playlistOwner):[];
   const popularPlaylists=overview?getPopularPlaylists(db,playlistOwner,userId):[];
