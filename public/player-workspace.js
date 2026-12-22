@@ -57,6 +57,8 @@ window.addEventListener('message',event=>{
  else if(m.type==='curatorr:cache-clear'&&event.source===room.contentWindow)host.clearCache();
  else if(m.type==='curatorr:header-ready')render();
  else if(m.type==='curatorr:compact'){compact=!!m.compact;preferences.close();render();}
+ else if(m.type==='curatorr:fullscreen-request'&&event.source===room.contentWindow&&!room.hidden){document.documentElement.requestFullscreen().catch(()=>tell({type:'curatorr:fullscreen-state',failed:true}));}
+ else if(m.type==='curatorr:fullscreen-exit'&&event.source===room.contentWindow){if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});}
  else if(m.type==='curatorr:open-player-settings'){closeQueue();playerSettings.open(()=>event.source.postMessage({type:'curatorr:settings-closed'},location.origin));}
  else if(m.type==='curatorr:open-queue')openQueue();
  else if(m.type==='curatorr:command'&&['toggle','previous','next','play','pause'].includes(m.action))host.engine.command(m.action);
@@ -69,5 +71,7 @@ content.addEventListener('load',()=>{try{const url=new URL(content.contentWindow
 $('mini-compact').addEventListener('click',()=>{compact=true;preferences.close();render();});$('mini-open').addEventListener('click',()=>navigate('/listening-room'));$('mini-queue').addEventListener('click',()=>openQueue());
 for(const [id,action]of [['mini-retry','retry'],['mini-play','toggle'],['mini-next','next'],['mini-previous','previous'],['mini-mute','mute'],['mini-stop','stop'],['mini-shuffle','shuffle'],['mini-repeat','repeat']])$(id).addEventListener('click',()=>host.engine.command(action));
 $('mini-seek').addEventListener('input',()=>host.engine.command('seek',Number($('mini-seek').value)/1000));$('mini-volume').addEventListener('input',()=>host.engine.command('volume',Number($('mini-volume').value)/100));
+document.addEventListener('keydown',event=>{if(event.key==='Escape'&&document.fullscreenElement&&!document.querySelector('dialog[open],:popover-open')){event.preventDefault();document.exitFullscreen().catch(()=>{});}});
+document.addEventListener('fullscreenchange',()=>tell({type:'curatorr:fullscreen-state',active:!!document.fullscreenElement}));
 window.addEventListener('popstate',()=>navigate(location.pathname+location.search+location.hash,false));window.addEventListener('beforeunload',event=>{if(state&&!state.paused){event.preventDefault();event.returnValue='';}});window.addEventListener('pagehide',()=>host.destroy());
 const initial=new URLSearchParams(location.search),start=safePath(initial.get('path'))||'/listening-room';history.replaceState({},'',start);navigate(start,false);
