@@ -58,3 +58,10 @@
 .room-actions:has(.room-action:hover) .room-action:focus-visible:not(:hover) .room-action-label{max-width:0;opacity:0;margin-left:0}
 @media(pointer:coarse){.listening-room .room-actions{--room-actions-reserved:232px}.room-action{min-width:40px;height:44px}}
 @media(prefers-reduced-motion:reduce){.room-action,.room-action-label{transition:none}}
+
+/* Expanded/full-screen utilities stay together, separate from centred playback. */
+.listening-room.room-immersive .room-actions{position:fixed;top:14px;right:62px;left:auto;width:max-content;max-width:calc(100% - 90px);height:40px;margin:0;justify-content:flex-end;container-type:normal;z-index:2;transition:opacity .25s}
+.listening-room.room-immersive .room-actions .room-action{height:40px;min-width:40px}
+.listening-room.room-immersive .room-immersive-close{display:inline-flex;position:fixed;top:14px;right:14px;width:40px;height:40px;min-width:40px;padding:10px;z-index:2;transition:opacity .25s}
+.room-immersive.is-idle .room-actions{opacity:0;pointer-events:none}.room-immersive.is-idle .room-actions:focus-within,.room-immersive.is-idle .room-immersive-close:focus-visible{opacity:1;pointer-events:auto}
+@media(prefers-reduced-motion:reduce){.listening-room.room-immersive .room-actions,.listening-room.room-immersive .room-immersive-close{transition:none}}
