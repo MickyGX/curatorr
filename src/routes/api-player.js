@@ -1,8 +1,32 @@
+import {createPlayerHistory} from '../services/player-history.js';
+import {getPlayerSelection} from '../services/player-selection.js';
 import {Readable} from 'node:stream';
 import {pipeline} from 'node:stream/promises';
 import {getRoomTracks,getRoomPlaylists,validPartPath,validRange,audioMime} from '../services/listening-room.js';
 
 export function registerPlayer(app,{db,requireUser,loadConfig,buildAppApiUrl,buildPlexAuthHeaders,getPreviewUserId}){
+ const history=createPlayerHistory(db);
+ app.get('/listening-workspace',requireUser,(req,res)=>{res.set('Cache-Control','no-store');res.render('listening-workspace',{user:req.session.user});});
+ app.get('/api/player/selection',requireUser,(req,res)=>{res.set('Cache-Control','no-store');res.json(getPlayerSelection(db,String(getPreviewUserId?.(req)||req.session.user.username||''),{kind:String(req.query.kind||''),key:String(req.query.key||'').slice(0,256),artist:String(req.query.artist||'').slice(0,300),album:String(req.query.album||'').slice(0,300)}));});
+ app.post('/api/player/listen',requireUser,async(req,res)=>{
+  res.set('Cache-Control','no-store');const config=loadConfig(),user=req.session.user,body=req.body||{};
+  if((config.mediaServer?.type||'plex')!=='plex'||user.source!=='plex'||!req.session.plexServerToken||req.session.previewUserId)return res.status(403).json({error:'Sign in as your own Plex listener to record playback.'});
+  const {id,key,sequence,listenedMs,state}=body;
+  if(!/^[a-f0-9]{32}$/.test(String(id||''))||!/^\d{1,20}$/.test(String(key||''))||!Number.isSafeInteger(sequence)||sequence<0||!Number.isFinite(listenedMs)||listenedMs<0||!['playing','paused','finished'].includes(state))return res.status(400).json({error:'Invalid listening report.'});
+  try{
+   let row=history.get(id);
+   if(!row){
+    if(listenedMs!==0)return res.status(409).json({error:'Start the listening session before reporting progress.'});
+    const track=db.prepare('SELECT * FROM master_tracks WHERE rating_key=?').get(key);if(!track)return res.sendStatus(404);
+    const response=await fetch(buildAppApiUrl(config.plex.url,'library/metadata/'+key),{headers:buildPlexAuthHeaders(req.session.plexServerToken,{Accept:'application/json'}),redirect:'error',signal:AbortSignal.timeout(15000)});
+    if(!response.ok)return res.sendStatus(403);const metadata=(await response.json())?.MediaContainer?.Metadata?.[0];
+    if(metadata?.type!=='track'||String(metadata.ratingKey)!==key||!(config.plex.libraries||[]).map(String).includes(String(metadata.librarySectionID)))return res.sendStatus(403);
+    row=history.start({id,user:user.username,key,duration:Number(metadata.duration)||track.duration_ms});
+   }
+   if(row.user_id!==user.username||row.rating_key!==key)return res.sendStatus(404);
+   return res.json(history.report({id,user:user.username,sequence,listenedMs,state,config}));
+  }catch{return res.status(502).json({error:'Listening history could not be saved.'});}
+ });
  const listener=req=>String(getPreviewUserId?.(req)||req.session?.user?.username||'').trim();
  app.get('/api/player/queue',requireUser,(req,res)=>{
   res.set('Cache-Control','no-store');

@@ -317,6 +317,11 @@
     modal.querySelector('.plex-modal-close').focus();
   }
 
+  function renderPlaybackAction(trigger){
+    if(!document.body.classList.contains('ui-next')||!['artist','album','manual-album','manual-curatorr-pick'].includes(trigger.dataset.curOverviewKind))return;
+    var actions=ensureModal().querySelector('.plex-modal-actions');actions.querySelectorAll('[data-player-kind]').forEach(function(button){button.remove();});
+    var action=document.createElement('button');action.type='button';action.className='btn btn-ghost';action.dataset.playerKind=['artist','manual-curatorr-pick'].includes(trigger.dataset.curOverviewKind)?'artist':'album';action.dataset.playerArtist=trigger.dataset.curOverviewName||trigger.dataset.curOverviewArtist||'';action.dataset.playerAlbum=trigger.dataset.curOverviewAlbum||'';action.textContent=action.dataset.playerKind==='artist'?'Play artist radio':'Play album';actions.append(action);
+  }
   function loadOverview(trigger) {
     if(document.body.classList.contains('ui-next')&&trigger.dataset.curOverviewKind==='track'&&window.CuratorrTrackDrawer){window.CuratorrTrackDrawer.open(trigger.dataset.curOverviewKey,trigger);return;}
     var url = buildUrl(trigger);
@@ -331,6 +336,7 @@
       pills: [],
       stats: [],
     });
+    renderPlaybackAction(trigger);
     fetch(url)
       .then(function(response) {
         return response.text().then(function(text) {
@@ -348,6 +354,15 @@
           throw new Error((result.data && result.data.error) || 'Failed to load item overview.');
         }
         renderItem(result.data.item);
+        if(document.body.classList.contains('ui-next')&&['artist','album','manual-album','manual-curatorr-pick'].includes(trigger.dataset.curOverviewKind)){
+          var action=document.createElement('button');action.type='button';action.className='btn btn-ghost';action.dataset.playerKind=['artist','manual-curatorr-pick'].includes(trigger.dataset.curOverviewKind)?'artist':'album';action.dataset.playerArtist=trigger.dataset.curOverviewName||trigger.dataset.curOverviewArtist||'';action.dataset.playerAlbum=trigger.dataset.curOverviewAlbum||'';action.textContent=action.dataset.playerKind==='artist'?'Play artist radio':'Play album';ensureModal().querySelector('.plex-modal-actions').append(action);
+        }
+        if(document.body.classList.contains('ui-next')&&['artist','album','manual-album','manual-curatorr-pick'].includes(trigger.dataset.curOverviewKind)){
+          var action=document.createElement('button');action.type='button';action.className='btn btn-ghost';action.dataset.playerKind=['artist','manual-curatorr-pick'].includes(trigger.dataset.curOverviewKind)?'artist':'album';action.dataset.playerArtist=trigger.dataset.curOverviewName||trigger.dataset.curOverviewArtist||'';action.dataset.playerAlbum=trigger.dataset.curOverviewAlbum||'';action.textContent=action.dataset.playerKind==='artist'?'Play artist radio':'Play album';ensureModal().querySelector('.plex-modal-actions').append(action);
+        }
+        if(document.body.classList.contains('ui-next')&&['artist','album','manual-album','manual-curatorr-pick'].includes(trigger.dataset.curOverviewKind)){
+          var action=document.createElement('button');action.type='button';action.className='btn btn-ghost';action.dataset.playerKind=['artist','manual-curatorr-pick'].includes(trigger.dataset.curOverviewKind)?'artist':'album';action.dataset.playerArtist=trigger.dataset.curOverviewName||trigger.dataset.curOverviewArtist||'';action.dataset.playerAlbum=trigger.dataset.curOverviewAlbum||'';action.textContent=action.dataset.playerKind==='artist'?'Play artist radio':'Play album';ensureModal().querySelector('.plex-modal-actions').append(action);
+        }
       })
       .catch(function(error) {
         renderItem({
@@ -357,6 +372,7 @@
           pills: [],
           stats: [],
         });
+        renderPlaybackAction(trigger);
       });
   }
 

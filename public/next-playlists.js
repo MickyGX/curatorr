@@ -54,6 +54,7 @@
     }
     copy.append(insightsPanel);
     const actions = document.createElement('div'); actions.className = 'next-playlist-detail-actions'; cardFooter.replaceChildren(actions);
+    if(data.plKey){const play=addText(actions,'button','Play playlist','btn');play.type='button';play.dataset.playerKind='playlist';play.dataset.playerKey=data.plKey;}
     const used = new Set();
     const candidates = [card.querySelector('.pl-card-btn--edit'), ...card.querySelectorAll('.pl-card-menu button')].filter(Boolean);
     for (const original of candidates) {

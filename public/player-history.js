@@ -1,0 +1,13 @@
+export function createListeningReporter({audio,getTrack,csrf,onStatus,request=fetch,clock=()=>performance.now()}){
+ let active=null,chain=Promise.resolve();
+ const id=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('');
+ function sample(){if(!active)return;const now=clock(),position=audio.currentTime*1000,elapsed=Math.max(0,now-active.wall),delta=position-active.position;if(active.playing&&!audio.seeking&&delta>=0&&delta<=elapsed*1.5+500)active.heard+=Math.min(delta,elapsed+250);active.wall=now;active.position=position;}
+ function send(state){if(!active||active.disabled)return;const session=active,payload={id:session.id,key:session.key,listenedMs:Math.floor(session.heard),sequence:++session.sequence,state,_csrf:csrf()};chain=chain.catch(()=>{}).then(async()=>{if(session.disabled)return;try{const response=await request('/api/player/listen',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':payload._csrf},body:JSON.stringify(payload),keepalive:true});if(!response.ok){if([401,403].includes(response.status)){session.disabled=true;onStatus?.('Sign in with your Plex account to record listening.');return;}throw Error();}onStatus?.(state==='finished'?'Listening saved to your history.':'Recording your listening history.');}catch{onStatus?.('History could not be saved. Your next update will retry.');}});}
+ function playing(){if(!getTrack())return;if(!active){active={id:id(),key:getTrack().key,heard:0,sequence:-1,wall:clock(),position:audio.currentTime*1000,playing:true};send('playing');}else{sample();active.playing=true;active.wall=clock();active.position=audio.currentTime*1000;send('playing');}}
+ function pause(){if(!active)return;sample();active.playing=false;send('paused');}
+ function finish(){if(!active)return;sample();active.playing=false;send('finished');active=null;}
+ audio.addEventListener('playing',playing);audio.addEventListener('timeupdate',sample);audio.addEventListener('pause',pause);audio.addEventListener('waiting',()=>{sample();if(active)active.playing=false;});audio.addEventListener('seeking',()=>{if(active){active.position=audio.currentTime*1000;active.wall=clock();}});audio.addEventListener('seeked',()=>{if(active){active.position=audio.currentTime*1000;active.wall=clock();active.playing=!audio.paused&&audio.readyState>=3;}});audio.addEventListener('ended',finish);audio.addEventListener('error',finish);
+ const timer=setInterval(()=>{if(active?.playing){sample();send('playing');}},15000);
+ window.addEventListener('pagehide',()=>{finish();clearInterval(timer);});
+ return {finish,flush:()=>chain};
+}
