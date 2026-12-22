@@ -159,3 +159,8 @@
 
 .ui-next .dash-content--tracks-b .albums-b-page .tile-art{display:block!important;width:100%;aspect-ratio:1;object-fit:cover}
 .ui-next .dash-content--tracks-b .albums-b-page .tile-plays{float:none!important}
+
+.ui-next .library-album-card{position:relative;min-width:0}
+.ui-next .library-album-card>.album-tile{height:100%}
+.ui-next .dash-content--tracks-b .albums-b-page .library-album-card .tile-copy{padding-right:44px!important}
+.ui-next .library-album-card>.album-card-queue{position:absolute;right:10px;bottom:16px;color:var(--muted)}
