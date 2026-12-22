@@ -1,11 +1,12 @@
 export function createMiniPreferences({document,fetch,csrf}) {
  const $=id=>document.getElementById(id),root=$('mini-feedback'),star=$('mini-rating'),heart=$('mini-favourite'),menu=$('mini-rating-menu'),fill=$('mini-rating-fill'),status=$('mini-feedback-status');
- const options=Array.from(menu.querySelectorAll('[data-mini-rating]'));
+ const options=Array.from(menu.querySelectorAll('[data-mini-rating]')).sort((a,b)=>Number(b.dataset.miniRating)-Number(a.dataset.miniRating));
  let key='',version=0,data={rating:0,favourite:false},loading=false,saving=false,controller;
  const announce=(text,error=false)=>{status.textContent=text;status.classList.toggle('is-error',error);};
  function render(){
   star.disabled=heart.disabled=!key||loading||saving;
-  fill.style.clipPath='inset(0 '+(100-data.rating*20)+'% 0 0)';
+  fill.style.clipPath='inset('+(100-data.rating*20)+'% 0 0 0)';
+  $('mini-rating-value').textContent=data.rating?String(data.rating):'';
   star.setAttribute('aria-label',data.rating?'Rating: '+data.rating+' of 5 stars. Change rating':'Rate track');
   star.title=data.rating?data.rating+' of 5 stars':'Rate track';
   heart.setAttribute('aria-pressed',String(data.favourite));
@@ -14,7 +15,7 @@ export function createMiniPreferences({document,fetch,csrf}) {
   for(const button of options){const rating=Number(button.dataset.miniRating);button.disabled=loading||saving;button.classList.toggle('is-filled',rating>0&&rating<=data.rating);if(rating)button.setAttribute('aria-checked',String(rating===Math.round(data.rating)));}
  }
  function close(focus=false){menu.hidden=true;star.setAttribute('aria-expanded','false');if(focus&&!star.disabled)star.focus();}
- function open(){if(star.disabled)return;announce('');menu.hidden=false;star.setAttribute('aria-expanded','true');(options.find(b=>Number(b.dataset.miniRating)===Math.round(data.rating)&&data.rating>0)||options[0]).focus();}
+ function open(){if(star.disabled)return;announce('');menu.hidden=false;star.setAttribute('aria-expanded','true');(options.find(b=>Number(b.dataset.miniRating)===Math.round(data.rating)&&data.rating>0)||options.find(b=>Number(b.dataset.miniRating)===1)).focus();}
  async function load(selected,token){
   try{const response=await fetch('/api/player/preferences/'+encodeURIComponent(selected),{signal:controller.signal});const value=await response.json();if(!response.ok)throw Error(value.error||'Ratings could not be loaded.');if(token!==version)return;data=value;announce('');}
   catch(error){if(token!==version||error.name==='AbortError')return;announce(error.message,true);}

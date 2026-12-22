@@ -1,9 +1,11 @@
+import {installHeaderPlayer} from './player-header.js';
 const routes=new Set(['/overview','/report','/discover','/history','/playlists','/library','/tracks','/artists','/settings','/user-settings','/users','/blend','/listening-room']);
 const localPath=url=>url.pathname+url.search+url.hash;
 if(document.body.classList.contains('ui-next')){
   if(window===window.top&&routes.has(location.pathname))location.replace('/listening-workspace?path='+encodeURIComponent(localPath(location)));
   else if(window!==window.parent){
     const send=message=>parent.postMessage(message,location.origin);
+    installHeaderPlayer(document,send);
     send({type:'curatorr:page',path:localPath(location),title:document.title,identity:document.querySelector('meta[name="curatorr-player-identity"]')?.content||''});
     for(const method of ['pushState','replaceState']){const original=history[method];history[method]=function(...args){const result=original.apply(this,args);send({type:'curatorr:location',path:localPath(location),title:document.title,replace:method==='replaceState'});return result;};}
     document.addEventListener('click',event=>{

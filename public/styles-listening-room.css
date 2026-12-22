@@ -18,3 +18,6 @@
 #room-radio-status{display:block;margin-top:8px;line-height:1.6}.room-wave svg{stroke-linecap:round}
 
 #room-radio-status{display:block;margin-top:8px;line-height:1.6}.room-wave svg{stroke-linecap:round}
+
+/* The persistent workspace owns playback controls on every B page. */
+.room-workspace .room-player{display:none}
