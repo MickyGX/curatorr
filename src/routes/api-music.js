@@ -23,6 +23,7 @@ import {
   getLastPlaylistSync,
   setTrackExclusion,
   setTrackInclusion,
+  setTrackPreference,
   resetTrackSkipStreak,
   resetArtistSkipStreak,
   getSuggestedArtist,
@@ -3952,6 +3953,14 @@ export function registerApiMusic(app, ctx) {
     const limit = Math.min(500, Number(req.query?.limit || 100));
     const tracks = getTopTracks(db, userPlexId, limit);
     return res.json({ ok: true, tracks });
+  });
+
+  app.post('/api/music/tracks/:key/preference',requireUser,(req,res)=>{
+    const preference=req.body?.preference,userPlexId=resolveQueryUserId(req);
+    if(!['pinned','neutral','excluded'].includes(preference))return res.status(400).json({error:'Invalid track preference.'});
+    if(!userPlexId)return res.status(400).json({error:'Choose a listener before changing track preferences.'});
+    setTrackPreference(db,userPlexId,decodeURIComponent(req.params.key),preference);
+    return res.json({ok:true,preference});
   });
 
   app.post('/api/music/tracks/:key/exclude', requireUser, (req, res) => {

@@ -5235,3 +5235,18 @@ export function previewGlobalPlaylist(db, rules, userIdFilter, smartSettings, fi
     },
   };
 }
+
+// Manual override for the three-position track control. Neutral retains automatic exclusions.
+export function setTrackPreference(db,userPlexId,ratingKey,preference){
+ if(!['pinned','neutral','excluded'].includes(preference))throw new RangeError('Invalid track preference.');
+ if(!userPlexId||!ratingKey)throw new Error('A listener and track are required.');
+ db.transaction(()=>{
+  if(preference==='pinned')return setTrackInclusion(db,userPlexId,ratingKey,true);
+  if(preference==='excluded')return setTrackExclusion(db,userPlexId,ratingKey,true);
+  const existing=db.prepare('SELECT 1 FROM track_stats WHERE user_plex_id=? AND plex_rating_key=?').get(userPlexId,ratingKey);
+  if(!existing)return setTrackInclusion(db,userPlexId,ratingKey,false);
+  db.prepare(`UPDATE track_stats SET manually_included=0,
+    excluded_from_smart=CASE WHEN manually_excluded=1 THEN 0 ELSE excluded_from_smart END,
+    manually_excluded=0,updated_at=? WHERE user_plex_id=? AND plex_rating_key=?`).run(Date.now(),userPlexId,ratingKey);
+ })();
+}

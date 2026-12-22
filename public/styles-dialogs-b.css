@@ -394,3 +394,8 @@ html:has(body.ui-next.b-dialog-open),body.ui-next.b-dialog-open {overflow:hidden
 :root .ui-next #acquisition-preview.next-acquisition-dialog,:root .ui-next #users-profile-dialog.users-profile-dialog {height:100dvh!important;max-height:100dvh!important;inset:0 0 0 auto!important;margin:0 0 0 auto!important} :root .ui-next #acquisition-preview .next-acquisition-routes {margin:0!important} :root .ui-next #acquisition-preview #acquisition-route-description h3 {margin:0 0 8px!important}
 
 :root .ui-next #tracks-b-dialog .detail-actions .btn.primary {background:var(--next-text)!important;color:var(--next-bg)!important;border-color:var(--next-text)!important}
+
+:root .ui-next #tracks-b-dialog .track-preference {display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-flow:row!important;gap:0!important;padding:3px!important;background:var(--next-bg)!important;border:1px solid var(--next-line)!important;border-radius:9px!important}
+:root .ui-next #tracks-b-dialog .track-preference .btn {min-height:34px!important;padding:8px 6px!important;border:0!important;border-radius:6px!important;background:transparent!important;color:var(--next-muted)!important;font-size:12px!important;font-weight:500!important}
+:root .ui-next #tracks-b-dialog .track-preference [aria-checked="true"] {background:var(--next-text)!important;color:var(--next-bg)!important;box-shadow:0 1px 4px #0002!important}
+:root .ui-next #tracks-b-dialog .track-preference .btn:focus-visible {outline:2px solid var(--ui-accent)!important;outline-offset:2px}
