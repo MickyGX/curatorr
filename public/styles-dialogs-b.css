@@ -402,13 +402,17 @@ html:has(body.ui-next.b-dialog-open),body.ui-next.b-dialog-open {overflow:hidden
 
 /* One consistent, keyboard-accessible playback control on drawer artwork. */
 .ui-next :is(.plex-modal-poster,.overview-playlist-art,.next-playlist-detail-art) {position:relative}
-.ui-next button.drawer-art-play {position:absolute;inset:0;margin:auto;width:42px;height:42px;min-width:0;padding:9px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.45);border-radius:50%;background:rgba(16,18,24,.48);color:#fff;backdrop-filter:blur(8px);box-shadow:0 2px 12px rgba(0,0,0,.2);cursor:pointer;z-index:2;transition:background .15s,transform .15s}
-.ui-next button.drawer-art-play svg {display:block;width:24px;height:24px;pointer-events:none}
-.ui-next button.drawer-art-play:hover {background:rgba(16,18,24,.72);transform:scale(1.06)}
-.ui-next button.drawer-art-play:focus-visible {outline:2px solid var(--next-accent,#a799ff);outline-offset:3px}
+.ui-next button.drawer-art-play {position:absolute;inset:0;margin:auto;width:44px;height:44px;min-width:0;padding:12px;display:grid;place-items:center;border:0;border-radius:4px;background:transparent;color:#fff;opacity:.28;backdrop-filter:none;box-shadow:none;cursor:pointer;z-index:2;transition:opacity .15s}
+.ui-next button.drawer-art-play svg {display:block;width:20px;height:20px;pointer-events:none}
+@media(hover:hover){.ui-next :is(.plex-modal-poster,.overview-playlist-art,.next-playlist-detail-art):hover>.drawer-art-play,.ui-next button.drawer-art-play:hover {opacity:.9}}
+.ui-next button.drawer-art-play:focus-visible {opacity:1;outline:2px solid var(--next-accent,#a799ff);outline-offset:3px}
 
-/* Queue choices sit beside the artwork play overlay in every B drawer. */
-.ui-next button.drawer-queue-action{position:absolute;inset:6px 6px auto auto;width:24px;height:24px;min-width:0;margin:0;padding:4px;display:grid;place-items:center;border:1px solid #ffffff55;border-radius:6px;background:#10121888;color:#fff;backdrop-filter:blur(8px);cursor:pointer;z-index:3}
+/* Keep the artwork clear; queue choices sit beside the drawer title. */
+.ui-next button.drawer-queue-action{position:static;flex:0 0 28px;width:28px;height:28px;min-width:0;margin:0;padding:7px;display:grid;place-items:center;border:0;border-radius:6px;background:transparent;color:var(--next-muted,#9c9ba8);backdrop-filter:none;cursor:pointer}
 .ui-next button.drawer-queue-action svg{display:block;width:14px;height:14px;pointer-events:none}
-.ui-next button.drawer-queue-action:hover{background:#101218bb}
+.ui-next button.drawer-queue-action:hover{background:color-mix(in srgb,currentColor 8%,transparent)}
 .ui-next button.drawer-queue-action:focus-visible{outline:2px solid var(--ui-accent,#b5a1ff);outline-offset:3px}
+
+.ui-next .drawer-title-row{display:flex;align-items:flex-start;gap:8px;min-width:0}
+.ui-next .drawer-title-row>h2{flex:1;min-width:0}
+@media(prefers-reduced-motion:reduce){.ui-next button.drawer-art-play{transition:none}}
