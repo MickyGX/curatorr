@@ -21,3 +21,12 @@
 
 /* The persistent workspace owns playback controls on every B page. */
 .room-workspace .room-player{display:none}
+
+/* Artwork and visualiser crossfade; the hint appears only on pointer hover. */
+.listening-room .room-artwork img,.listening-room .room-artwork canvas,.listening-room .room-artwork #room-no-art{transition:opacity .24s ease}
+.listening-room .room-artwork canvas{opacity:0;pointer-events:none}
+.listening-room .room-artwork.is-visualising canvas{opacity:1}
+.listening-room .room-artwork.is-visualising img,.listening-room .room-artwork.is-visualising #room-no-art{opacity:0}
+.listening-room .room-artwork .room-art-hint{opacity:0;transition:opacity .2s ease}
+@media(hover:hover){.listening-room .room-artwork:hover .room-art-hint{opacity:1}}
+@media(prefers-reduced-motion:reduce){.listening-room .room-artwork img,.listening-room .room-artwork canvas,.listening-room .room-artwork #room-no-art,.listening-room .room-artwork .room-art-hint{transition:none}}

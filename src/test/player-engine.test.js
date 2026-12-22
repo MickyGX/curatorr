@@ -1,0 +1,33 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {createPlayerEngine} from '../../public/player-engine.js';
+const track=n=>({key:String(n),title:'Track '+n,artist:'Artist',album:'Album',duration:120000});
+const flush=()=>new Promise(resolve=>setImmediate(resolve));
+class Audio extends EventTarget{constructor(){super();this.paused=true;this.currentTime=0;this.duration=120;this.volume=.65;this.muted=false;this.playCalls=0;this.src='';}pause(){this.paused=true;this.dispatchEvent(new Event('pause'));}removeAttribute(){this.src='';}load(){this.currentTime=0;}async play(){this.playCalls++;if(this.gate)await this.gate;this.paused=false;this.dispatchEvent(new Event('playing'));this.dispatchEvent(new Event('play'));}}
+function setup(options={}){const audio=new Audio(),states=[],saved=new Map();let id=0,finished=0;const engine=createPlayerEngine({audio,fetch:async()=>Response.json({tracks:[track(9)]}),storage:{getItem:k=>saved.get(k)||null,setItem:(k,v)=>saved.set(k,v)},id:()=>String(++id),reporter:{finish(){finished++;}},onState:s=>states.push(s),...options});return {engine,audio,states,saved,finished:()=>finished};}
+test('queue entries are independent, edits preserve the playing entry and removal is undoable',async()=>{
+ const {engine:e,audio:a}=setup();e.setQueue([track(1),track(2),track(2),track(3)],0,true);await flush();a.currentTime=23;const [one,two,duplicate,three]=e.snapshot(true).queue;assert.notEqual(two.id,duplicate.id);
+ e.moveStep(three.id,'next');assert.deepEqual(e.snapshot(true).queue.map(t=>t.key),['1','3','2','2']);assert.equal(a.currentTime,23);assert.equal(e.current().id,one.id);
+ e.remove(two.id);assert.equal(e.snapshot().canUndo,true);assert.equal(e.snapshot().total,3);e.undoRemove();assert.equal(e.snapshot().total,4);assert.equal(e.current().id,one.id);assert.equal(a.currentTime,23);
+ e.remove(one.id);assert.equal(e.current().id,one.id,'current entry cannot be removed accidentally');
+ e.select(2,false);const current=e.current().id;e.remove(one.id);assert.equal(e.current().id,current,'removing an earlier entry preserves selection');e.undoRemove();assert.equal(e.current().id,current);
+ assert.equal(e.snapshot().queue,undefined,'transport ticks do not clone the full queue');
+});
+test('rapid play/pause during audio preparation never starts after the user cancels',async()=>{
+ let release;const gate=new Promise(r=>release=r),{engine:e,audio:a}=setup({prepareAudio:()=>gate});e.setQueue([track(1)]);e.command('toggle');assert.equal(e.snapshot().pending,true);assert.equal(e.snapshot().paused,false);e.command('toggle');assert.equal(e.snapshot().paused,true);release();await flush();assert.equal(a.playCalls,0);assert.equal(a.paused,true);
+ e.command('toggle');await flush();assert.equal(a.paused,false);e.command('toggle');assert.equal(a.paused,true);
+});
+test('pause wins over an unresolved audio.play promise and changing tracks cancels stale starts',async()=>{
+ const {engine:e,audio:a}=setup();e.setQueue([track(1),track(2)]);let release;a.gate=new Promise(r=>release=r);e.command('play');await flush();e.command('pause');release();await flush();assert.equal(a.paused,true);
+ let prep;const other=setup({prepareAudio:()=>new Promise(r=>prep=r)});other.engine.setQueue([track(1),track(2)]);other.engine.command('play');other.engine.select(1,false);prep();await flush();assert.equal(other.audio.playCalls,0);assert.equal(other.engine.current().key,'2');
+});
+test('shuffle leaves previous listening/current track intact; repeat creates a fresh play and controls agree',async()=>{
+ const {engine:e,audio:a,finished}=setup({random:()=>0});e.setQueue([track(1),track(2),track(3),track(4)],1,true);await flush();const old=e.snapshot(true).queue.slice(0,2).map(t=>t.id);a.currentTime=31;e.command('shuffle');assert.deepEqual(e.snapshot(true).queue.slice(0,2).map(t=>t.id),old);assert.equal(a.currentTime,31);
+ e.command('repeat');assert.equal(e.snapshot().repeat,'all');e.command('repeat');assert.equal(e.snapshot().repeat,'one');const calls=a.playCalls,ends=finished();a.dispatchEvent(new Event('ended'));await flush();assert.equal(e.current().key,'2');assert.equal(a.playCalls,calls+1);assert(finished()>ends);
+ e.command('previous');await flush();assert.equal(e.current().key,'1');e.command('volume',.3);assert.equal(e.snapshot().volume,.3);e.command('mute');assert.equal(e.snapshot().muted,true);
+});
+test('a stale selection request cannot replace a newer queue or restart after stop',async()=>{
+ let release;const {engine:e}=setup({fetch:()=>new Promise(r=>release=r)});e.setQueue([track(1)]);const pending=e.playSelection({kind:'track',key:'9'});e.command('stop');release(Response.json({tracks:[track(9)]}));await pending;assert.equal(e.snapshot().total,0);
+});
+test('queue restoration migrates the existing listener queue; destruction keeps saved queue data',()=>{
+ const {engine:e,saved}=setup();saved.set('curatorr-room-v1:alice',JSON.stringify({queue:[track(1),track(2)],index:1}));assert.equal(e.restore('alice'),true);assert.equal(e.current().key,'2');assert.equal(e.snapshot().paused,true);e.destroy();assert.equal(JSON.parse(saved.get('curatorr-player-v2:alice')).queue.length,2);
+});

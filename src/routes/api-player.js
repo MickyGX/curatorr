@@ -1,3 +1,5 @@
+import {relatedLibraryTracks,sonicLibraryTracks} from '../services/player-related.js';
+import {savePlayerQueue} from '../services/player-queue-save.js';
 import {playerRatingChoice,rememberPlayerRating} from '../services/player-preferences.js';
 import {createPlayerHistory} from '../services/player-history.js';
 import {getPlayerSelection} from '../services/player-selection.js';
@@ -7,7 +9,7 @@ import {getRoomTracks,getRoomPlaylists,validPartPath,validRange,audioMime} from 
 
 export function registerPlayer(app,{db,requireUser,loadConfig,buildAppApiUrl,buildPlexAuthHeaders,getPreviewUserId}){
  const history=createPlayerHistory(db);
- app.get('/listening-workspace',requireUser,(req,res)=>{res.set('Cache-Control','no-store');res.render('listening-workspace',{user:req.session.user});});
+ app.get('/listening-workspace',requireUser,(req,res)=>{res.set('Cache-Control','no-store');res.render('listening-workspace',{user:req.session.user,canSave:(loadConfig().mediaServer?.type||'plex')==='plex'&&req.session.user.source==='plex'&&!!req.session.plexServerToken&&!req.session.previewUserId});});
  app.get('/api/player/selection',requireUser,(req,res)=>{res.set('Cache-Control','no-store');res.json(getPlayerSelection(db,String(getPreviewUserId?.(req)||req.session.user.username||''),{kind:String(req.query.kind||''),key:String(req.query.key||'').slice(0,256),artist:String(req.query.artist||'').slice(0,300),album:String(req.query.album||'').slice(0,300)}));});
  app.post('/api/player/listen',requireUser,async(req,res)=>{
   res.set('Cache-Control','no-store');const config=loadConfig(),user=req.session.user,body=req.body||{};
@@ -60,6 +62,26 @@ export function registerPlayer(app,{db,requireUser,loadConfig,buildAppApiUrl,bui
    if(Number(confirmed.userRating||0)!==stars*2)throw Error('Rating was not confirmed.');
    res.json(rememberPlayerRating(db,req.session.user.username,req.params.key,stars*2));
   }catch{return res.status(502).json({error:'Plex could not confirm your rating. Try again.'});}
+ });
+ app.get('/api/player/related/:key',requireUser,async(req,res)=>{
+  res.set('Cache-Control','no-store');const key=String(req.params.key||''),seed=/^\d{1,20}$/.test(key)?db.prepare('SELECT * FROM master_tracks WHERE rating_key=?').get(key):null;
+  if(!seed)return res.status(404).json({error:'This track is not in the stored library.'});
+  const config=loadConfig(),allowed=(config.plex?.libraries||[]).map(String),user=String(getPreviewUserId?.(req)||req.session.user.username||'');
+  const fallback=()=>relatedLibraryTracks(db,user,seed,allowed);
+  if((config.mediaServer?.type||'plex')!=='plex'||req.session.user.source!=='plex'||!req.session.plexServerToken||req.session.previewUserId)return res.json({sonic:[],related:fallback(),basis:'metadata',message:'Suggestions use stored artists and genres. Sign in with Plex to check sonic matches.'});
+  try{
+   await ownRatedTrack(req);
+   let sonic=[];try{
+    const url=new URL(buildAppApiUrl(config.plex.url,'library/metadata/'+key+'/nearest'));url.searchParams.set('limit','32');url.searchParams.set('maxDistance','0.25');
+    const response=await fetch(url,{headers:buildPlexAuthHeaders(req.session.plexServerToken,{Accept:'application/json'}),redirect:'error',signal:AbortSignal.timeout(8000)});
+    if(response.ok)sonic=sonicLibraryTracks(db,user,seed,(await response.json())?.MediaContainer?.Metadata,allowed);
+   }catch{}
+   const used=new Set(sonic.map(t=>t.key));res.json({sonic,related:fallback().filter(t=>!used.has(t.key)),basis:sonic.length?'sonic':'metadata',message:sonic.length?'Sonic matches from Plex audio analysis.':'Plex sonic matches are unavailable for this track or account. Suggestions below use stored artists and genres.'});
+  }catch{return res.status(403).json({error:'Your Plex account could not read this track.'});}
+ });
+ app.post('/api/player/queue/save',requireUser,(req,res)=>{
+  res.set('Cache-Control','no-store');if((loadConfig().mediaServer?.type||'plex')!=='plex'||req.session.user.source!=='plex'||!req.session.plexServerToken||req.session.previewUserId)return res.status(403).json({error:'Sign in as your own Plex listener to save your queue.'});
+  try{res.json(savePlayerQueue(db,req.session.user.username,req.body||{},(loadConfig().plex?.libraries||[]).map(String)));}catch(error){res.status(error instanceof TypeError?400:500).json({error:error instanceof TypeError?error.message:'Your queue could not be saved.'});}
  });
  const listener=req=>String(getPreviewUserId?.(req)||req.session?.user?.username||'').trim();
  app.get('/api/player/queue',requireUser,(req,res)=>{
