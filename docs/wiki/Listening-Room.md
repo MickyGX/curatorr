@@ -6,7 +6,7 @@ Implemented:
 
 - Plex original-file audio through an authenticated same-origin streaming proxy. The signed-in listener's session token stays on the server. Local administrators cannot borrow the owner's connection token.
 - Metadata access is checked with that listener's token. Only tracks in the stored library and configured music sections can stream. File paths come from Plex metadata; arbitrary URLs, redirects and multipart range requests are rejected.
-- Range requests for seeking, streaming with backpressure, and cancellation on disconnect. Audio is not buffered in full by Curatorr.
+- Range requests for seeking, streaming with backpressure, and cancellation on disconnect. The server does not buffer audio in full. Optional prepared transitions decode complete current/next files in bounded browser memory.
 - Recent listening, most played, unheard, a shuffled sample, whole-library search, and stored playlists. Results load in pages of 50, up to 500 in one browsing selection. This is a browser queue, independent of server playlist syncing.
 - Play/pause, previous/next, shuffle, repeat all/one, volume/mute, keyboard seek and Media Session actions where supported. Queue survives reload in this browser tab; reload never starts playback automatically. A persistent workspace keeps playback alive across normal Curatorr page navigation, with a mini player outside Listening Room.
 - Fixed playback controls, wave-style progress with the actual playback position, and three audio-reactive artwork visualisers: Wave, Spectrum and Orbit. Motion stops while paused or hidden and respects reduced-motion preferences.
@@ -18,7 +18,9 @@ Current limits, for review:
 - Normal in-app navigation keeps audio alive. A full browser refresh, closing the tab, signing out or changing account stops playback.
 - Listening Room records actual time heard into this Curatorr instance, excluding paused time and seek jumps. A play keeps one history row across pause/resume and retries. Track and artist counters are credited once when it finishes, is skipped or is stopped. No Plex timelines, provider writes or playlist rebuilds are sent. Listening below one second is ignored.
 - The seek line is a designed sine wave, not a precomputed track amplitude waveform. The artwork visualiser does use live audio samples.
-- Gapless playback, crossfade, loudness levelling, casting/remote output, lyrics and offline downloads remain future work. No controls claim those features exist.
+- Listening options offer Track transitions: Off (default), Gapless, or 2/4/6/8-second crossfade. The status states whether the next boundary is actually prepared. Oversized/unsupported/unavailable files use ordinary playback. Same-album/artist unshuffled tracks do not crossfade. Source silence is preserved.
+- Optional Track/Album loudness attenuation uses available Plex analysis. Casting/remote output, lyrics and offline downloads remain future work.
+- Prepared transitions use memory only, up to 256 MiB decoded on desktop, 192 MiB on a narrow touch viewport, or 96 MiB where the browser reports a device with 2 GB or less. Per-track limits are 128/128/48 MiB respectively; encoded responses are capped at 64 MiB. These are cache budgets, not total process-memory guarantees. Preparation can be disabled, and sleep takes priority.
 
 Tests cover scoped queue data, escaped search, pagination, direct track selection, authentication, owner-token isolation, library permissions, safe part paths, range forwarding and unchanged play history. Browser transport testing uses a clearly separate local-only generated WAV fixture, never committed or installed on NAS. Real Plex verification is recorded in the preview handover.
 

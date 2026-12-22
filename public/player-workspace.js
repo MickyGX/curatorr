@@ -47,6 +47,7 @@ window.addEventListener('message',event=>{
  else if(m.type==='curatorr:location'&&event.source===content.contentWindow&&!content.hidden){const next=safePath(m.path);if(next){path=next;contentPath=next;history[m.replace?'replaceState':'pushState']({},'',next);render();}}
  else if(m.type==='curatorr:rating-changed'){window.dispatchEvent(new CustomEvent('curatorr:rating-changed',{detail:{...m,relayed:true}}));for(const frame of [room,content])if(frame.contentWindow!==event.source)frame.contentWindow?.postMessage(m,location.origin);}
  else if(m.type==='curatorr:cache-option'&&event.source===room.contentWindow)host.setCacheEnabled(m.enabled!==false);
+ else if(m.type==='curatorr:transition-option'&&event.source===room.contentWindow)host.setTransitionMode(m.mode);
  else if(m.type==='curatorr:sound-option'&&event.source===room.contentWindow)host.setSoundMode(m.mode);
  else if(m.type==='curatorr:radio-option'&&event.source===room.contentWindow)host.engine.command('radio',m.value);
  else if(m.type==='curatorr:sleep-option'&&event.source===room.contentWindow)host.engine.command('sleep',m.value);
