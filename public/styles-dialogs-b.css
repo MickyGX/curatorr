@@ -408,15 +408,22 @@ html:has(body.ui-next.b-dialog-open),body.ui-next.b-dialog-open {overflow:hidden
 .ui-next button.drawer-art-play:focus-visible {opacity:1;outline:2px solid #ffffffb3;outline-offset:3px}
 
 /* Keep the artwork clear; queue choices sit beside the drawer title. */
-.ui-next button.drawer-queue-action{position:static;flex:0 0 auto;width:auto;min-width:64px;height:28px;margin:0;padding:5px 8px;display:flex;align-items:center;justify-content:center;gap:5px;border:1px solid var(--next-border,#ffffff18);border-radius:6px;background:color-mix(in srgb,currentColor 4%,transparent);color:var(--next-text,#eeeef4);backdrop-filter:none;font-size:10px;line-height:1;cursor:pointer}
+.ui-next button.drawer-queue-action{position:absolute;right:60px;top:18px;width:32px;height:32px;min-width:32px;margin:0;padding:8px;display:grid;place-items:center;border:1px solid var(--next-border,#ffffff18);border-radius:8px;background:transparent;color:var(--next-muted,#9c9ba8);cursor:pointer;z-index:3}
 .ui-next button.drawer-queue-action svg{display:block;width:14px;height:14px;pointer-events:none}
 .ui-next button.drawer-queue-action:hover{background:color-mix(in srgb,currentColor 8%,transparent)}
 .ui-next button.drawer-queue-action:focus-visible{outline:2px solid var(--ui-accent,#b5a1ff);outline-offset:3px}
 
-.ui-next .drawer-title-row{display:flex;align-items:flex-start;gap:8px;min-width:0}
-.ui-next .drawer-title-row>h2{flex:1;min-width:0}
 @media(prefers-reduced-motion:reduce){.ui-next button.drawer-art-play{transition:none}}
 
-.ui-next .drawer-title-row>.drawer-queue-action{margin-top:12px}
 
 .ui-next button.drawer-art-play svg,.ui-next button.drawer-art-play svg path{fill:#fff!important;stroke:none!important}
+
+.ui-next .has-drawer-menu{position:relative}
+.ui-next .has-drawer-menu :is(.plex-modal-title,h2){padding-right:68px!important}
+.ui-next .player-row-queue{display:grid;place-items:center;flex:none;width:28px;height:28px;padding:5px;border:0;border-radius:5px;background:transparent;color:inherit;cursor:pointer}
+.ui-next .player-row-queue svg{width:16px;height:16px;fill:currentColor;pointer-events:none}
+.ui-next .player-row-queue:hover{background:color-mix(in srgb,currentColor 7%,transparent)}
+.ui-next .player-row-queue:focus-visible{outline:2px solid var(--ui-accent,#b5a1ff);outline-offset:2px}
+.ui-next .tracks-b .track-row-options{width:44px;text-align:right}
+
+.ui-next .tracks-b .track-row-options{position:sticky;right:0;background:var(--panel,#1b1c22);z-index:1}
