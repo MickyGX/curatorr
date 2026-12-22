@@ -1,5 +1,5 @@
 // Playback and queue state. No page DOM, navigation or rendering dependencies.
-export function createPlayerEngine({audio,fetch,reporter={finish(){}},prepareAudio=async()=>{},onState=()=>{},storage=null,random=Math.random,id=()=>crypto.randomUUID()}) {
+export function createPlayerEngine({audio,fetch,reporter={finish(){}},prepareAudio=async()=>{},onState=()=>{},storage=null,random=Math.random,id=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('')}) {
  let queue=[],index=-1,revision=0,status='Choose music to begin.',repeat='off',shuffled=false,selection=0,request=0,listener='',radio=null,undo=null,historyStatus='',destroyed=false,intent=0,starting=false,wantsPlay=false;
  const listeners=new Set(),events=[];
  const current=()=>queue[index]||null;

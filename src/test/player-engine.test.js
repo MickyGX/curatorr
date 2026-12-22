@@ -31,3 +31,7 @@ test('a stale selection request cannot replace a newer queue or restart after st
 test('queue restoration migrates the existing listener queue; destruction keeps saved queue data',()=>{
  const {engine:e,saved}=setup();saved.set('curatorr-room-v1:alice',JSON.stringify({queue:[track(1),track(2)],index:1}));assert.equal(e.restore('alice'),true);assert.equal(e.current().key,'2');assert.equal(e.snapshot().paused,true);e.destroy();assert.equal(JSON.parse(saved.get('curatorr-player-v2:alice')).queue.length,2);
 });
+
+test('queue IDs also work on a LAN HTTP origin without randomUUID',async()=>{
+ const {default:vm}=await import('node:vm'),{default:fs}=await import('node:fs');const source=fs.readFileSync(new URL('../../public/player-engine.js',import.meta.url),'utf8').replace('export function createPlayerEngine','function createPlayerEngine')+'\nthis.createPlayerEngine=createPlayerEngine;';let counter=0;const context={crypto:{getRandomValues(bytes){bytes.fill(++counter);return bytes;}},Uint8Array,URLSearchParams};vm.runInNewContext(source,context);const engine=context.createPlayerEngine({audio:new Audio(),fetch:async()=>{}});engine.setQueue([track(1),track(1)]);const queue=engine.snapshot(true).queue;assert.match(queue[0].id,/^[a-f0-9]{32}$/);assert.notEqual(queue[0].id,queue[1].id);engine.destroy();
+});
