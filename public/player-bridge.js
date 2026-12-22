@@ -15,6 +15,7 @@ if(document.body.classList.contains('ui-next')){
       const link=event.target.closest('a[href]');if(!link||event.defaultPrevented||event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey||link.hasAttribute('download')||link.target==='_blank')return;
       const url=new URL(link.href,location.href);if(url.origin!==location.origin||!['http:','https:'].includes(url.protocol)||url.pathname.startsWith('/api/'))return;
       if(url.pathname===location.pathname&&url.search===location.search&&url.hash)return;
+      link.dispatchEvent(new Event('curatorr:before-navigate'));
       event.preventDefault();event.stopImmediatePropagation();send({type:routes.has(url.pathname)&&url.searchParams.get('ui')!=='classic'?'curatorr:navigate':'curatorr:leave',path:localPath(url)});
     },true);
   }

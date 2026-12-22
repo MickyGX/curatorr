@@ -170,7 +170,8 @@
       if (event.target === backdrop) close();
     });
     backdrop.querySelectorAll('a').forEach((linkEl) => {
-      linkEl.addEventListener('click', markSeen);
+      linkEl.addEventListener('click', close);
+      linkEl.addEventListener('curatorr:before-navigate', close);
     });
     if (closeButton) closeButton.addEventListener('click', close);
     if (iconCloseButton) iconCloseButton.addEventListener('click', close);

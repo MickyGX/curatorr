@@ -8,9 +8,9 @@ const source = fs.readFileSync(new URL('../../public/version-badge.js',import.me
 async function render({ next = true, quickStart = false, version = '1.0.0-preview.example' } = {}) {
   const appended = [];
   const element = () => ({
-    dataset: {}, textContent: '', innerHTML: '',
-    setAttribute() {}, addEventListener() {}, appendChild() {}, insertBefore() {}, prepend() {}, focus() {},
-    querySelector() { return element(); }, querySelectorAll() { return []; },
+    dataset: {}, textContent: '', innerHTML: '', handlers: {}, removed: false,
+    setAttribute() {}, addEventListener(type,fn) { this.handlers[type]=fn; }, remove() { this.removed=true; }, appendChild() {}, insertBefore() {}, prepend() {}, focus() {},
+    querySelector() { return element(); }, querySelectorAll() { this.links ||= [element()]; return this.links; },
   });
   const status = element();
   const body = { dataset: {}, classList: { contains: () => next }, appendChild: node => appended.push(node) };
@@ -20,7 +20,7 @@ async function render({ next = true, quickStart = false, version = '1.0.0-previe
     getElementById: () => null, createElement: element,
   };
   const context = {
-    document, localStorage: { getItem() { return null; }, setItem() {} },
+    document, localStorage: { getItem() { return null; }, setItem(key,value) { if(key==='curatorr-release-welcome-seen')appended.seen=value; } },
     window: { addEventListener() {}, removeEventListener() {}, matchMedia: () => ({ matches: false }) },
     fetch: async url => ({ ok: true, json: async () => url === '/api/version' ? { current: version } : { show: quickStart, steps: ['Old dashboard instruction'] } }),
   };
@@ -52,4 +52,8 @@ test('new onboarding uses current navigation and retains its dismissible dialog'
   assert(!dialog.innerHTML.includes('Old dashboard instruction'));
   assert(!dialog.innerHTML.includes('Sidebar Settings'));
   assert(dialog.innerHTML.includes('quick-start-close'));
+});
+
+test('Appearance dismisses and marks the announcement seen before persistent-player navigation',async()=>{
+ const rendered=await render(),dialog=rendered.find(node=>node.id==='releaseWelcomeBackdrop');assert.equal(dialog.removed,false);dialog.links[0].handlers['curatorr:before-navigate']();assert.equal(dialog.removed,true);assert.equal(rendered.seen,'v1.0.0-preview.example');
 });
