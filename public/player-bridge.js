@@ -15,7 +15,7 @@ if(document.body.classList.contains('ui-next')){
     document.addEventListener('click',event=>{
       if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
       const play=event.target.closest('[data-player-kind]');
-      if(play){play.dispatchEvent(new Event('curatorr:before-play'));event.preventDefault();event.stopImmediatePropagation();send({type:'curatorr:play',mode:['next','end'].includes(play.dataset.playerMode)?play.dataset.playerMode:'play',selection:{kind:play.dataset.playerKind,key:play.dataset.playerKey||'',artist:play.dataset.playerArtist||'',album:play.dataset.playerAlbum||''}});return;}
+      if(play){play.dispatchEvent(new Event('curatorr:before-play'));event.preventDefault();event.stopImmediatePropagation();send({type:'curatorr:play',mode:['next','end','shuffle'].includes(play.dataset.playerMode)?play.dataset.playerMode:'play',selection:{kind:play.dataset.playerKind,key:play.dataset.playerKey||'',artist:play.dataset.playerArtist||'',album:play.dataset.playerAlbum||''}});return;}
       if(event.target.closest('[data-cur-overview-kind]'))return;
       const link=event.target.closest('a[href]');if(!link||event.defaultPrevented||event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey||link.hasAttribute('download')||link.target==='_blank')return;
       const url=new URL(link.href,location.href);if(url.origin!==location.origin||!['http:','https:'].includes(url.protocol)||url.pathname.startsWith('/api/'))return;

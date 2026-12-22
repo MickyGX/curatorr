@@ -44,3 +44,10 @@ test('drawer Play next and Add to queue preserve playback and insert complete se
  const {engine:e,audio:a}=setup();await e.playSelection({kind:'track',key:'9'},'next');assert.equal(e.current().key,'9');assert.equal(a.paused,true,'queuing into an empty player does not unexpectedly start audio');
  const bad=setup({fetch:async()=>new Response('',{status:403})});bad.engine.setQueue([track(1)]);await bad.engine.playSelection({kind:'playlist',key:'denied'},'end');assert.equal(bad.engine.snapshot().total,1);assert.equal(bad.engine.current().key,'1');
 });
+
+test('favourite play and shuffle replace the full selection, shuffle the first track too, and preserve queue on failure',async()=>{
+ const tracks=[track(1),track(2),track(3)],urls=[],{engine:e}=setup({random:()=>0,fetch:async url=>{urls.push(url);return Response.json({tracks,label:'Favourite tracks'});}});
+ await e.playSelection({kind:'favourites',key:'tab=tracks&q=A%26B'},'play');assert.deepEqual(e.snapshot(true).queue.map(t=>t.key),['1','2','3']);assert.equal(e.snapshot().shuffle,false);assert.equal(urls[0],'/library/favourites-playback?tab=tracks&q=A%26B');
+ await e.playSelection({kind:'favourites',key:'tab=tracks'},'shuffle');assert.deepEqual(e.snapshot(true).queue.map(t=>t.key),['2','3','1']);assert.equal(e.snapshot().shuffle,true);assert.equal(e.current().key,'2');
+ const failed=setup({fetch:async()=>Response.json({error:'Narrow your filters.'},{status:502})});failed.engine.setQueue([track(9)]);await failed.engine.playSelection({kind:'favourites',key:'tab=albums'},'shuffle');assert.equal(failed.engine.current().key,'9');assert.equal(failed.engine.snapshot().status,'Narrow your filters.');
+});

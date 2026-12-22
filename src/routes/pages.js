@@ -1,3 +1,4 @@
+import {favouritePlayback} from '../services/library-favourites-playback.js';
 import {getLibraryFavourites,includeFavouriteArtists} from '../services/library-favourites.js';
 import {getAlbumLibraryPage} from '../services/album-library.js';
 import {getOverviewPlaylist} from '../services/overview-playlists.js';
@@ -2533,6 +2534,16 @@ export function registerPages(app, ctx) {
     const row=getLibraryTrack(db,userPlexId,req.params.key);if(!row)return res.status(404).send('This track is no longer in your stored library.');
     const t={...row,track_title:stripArtistSuffix(row.track_title,row.artist_name),curatorrTier:deriveTrackTier(row)};
     res.set('Cache-Control','no-store');return res.render('partials/track-detail-card',{t,name:adminPreview?.selectedName||user.username});
+  });
+
+  app.get('/library/favourites-playback',requireUser,requireWizardComplete,requireUserWizardComplete,async(req,res)=>{
+    res.set('Cache-Control','no-store');
+    try{const config=loadConfig(),{adminPreview,userPlexId}=await buildPageScope(req,config);
+      if(adminPreview?.selectedUserId||getPreviewUserId?.(req))return res.status(403).json({error:'Sign in as your own Plex listener to play favourites.'});
+      const tab=['tracks','artists','albums'].includes(req.query.tab)?req.query.tab:'tracks';
+      const favourites=await getLibraryFavourites(config,req.session,{tracks:'track',artists:'artist',albums:'album'}[tab]);
+      return res.json(favouritePlayback(db,userPlexId,tab,req.query,favourites,a=>deriveArtistTier(a,config)));
+    }catch(error){return res.status(502).json({error:error.message||'Your favourites could not be loaded. Your queue is unchanged.'});}
   });
 
   app.get('/library', requireUser, requireWizardComplete, requireUserWizardComplete, async (req, res) => {

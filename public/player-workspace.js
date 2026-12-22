@@ -53,7 +53,7 @@ window.addEventListener('message',event=>{
  else if(m.type==='curatorr:queue-command')queueCommand(m.command);
  else if(m.type==='curatorr:navigate')navigate(m.path);
  else if(m.type==='curatorr:leave'){host.engine.command('stop');const url=new URL(m.path,location.origin);if(url.origin===location.origin)location.assign(url.href);}
- else if(m.type==='curatorr:play')host.playSelection(m.selection,['next','end'].includes(m.mode)?m.mode:'play');
+ else if(m.type==='curatorr:play')host.playSelection(m.selection,['next','end','shuffle'].includes(m.mode)?m.mode:'play');
 });
 content.addEventListener('load',()=>{try{const url=new URL(content.contentWindow.location.href);if(url.origin!==location.origin||!routes.has(url.pathname)){host.engine.command('stop');if(url.origin===location.origin)location.replace(url.href);}}catch{}});
 $('mini-compact').addEventListener('click',()=>{compact=true;preferences.close();render();});$('mini-open').addEventListener('click',()=>navigate('/listening-room'));$('mini-queue').addEventListener('click',()=>openQueue());

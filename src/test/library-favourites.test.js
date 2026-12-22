@@ -22,6 +22,8 @@ test('Library routes apply own favourites for each tab and explain unavailable a
  const handlers=new Map();registerPages({get:(path,...args)=>handlers.set(path,args.at(-1))},{db,loadConfig:()=>({plex:{url:'http://plex.test',libraries:['7']}}),getActualRole:()=> 'user',getEffectiveRole:()=> 'user'});let result;
  for(const tab of ['tracks','artists','albums']){await handlers.get('/library')({query:{tab,scope:'favourites',filter:'favourites'},session:{user:{username:'alice',source:'plex'},plexServerToken:'alice'}},{locals:{uiNext:true},set(){},render:(view,data)=>result=data});assert.equal(result.favouritesError,'');assert.equal(result[{tracks:'libraryPage',artists:'artistPage',albums:'albumPage'}[tab]].total,1);}
  assert.equal(reads,3);
- await handlers.get('/library')({query:{tab:'artists',filter:'favourites'},session:{user:{username:'admin',source:'local'}}},{locals:{uiNext:true},set(){},render:(view,data)=>result=data});assert.match(result.favouritesError,/Sign in/);assert.equal(result.artistPage.total,0);assert.equal(reads,3);
+ for(const tab of ['tracks','artists','albums']){await handlers.get('/library/favourites-playback')({query:{tab},session:{user:{username:'alice',source:'plex'},plexServerToken:'alice'}},{set(){},json:data=>result=data,status(){return this;}});assert.equal(result.tracks.length,1);assert.equal(result.tracks[0].key,'1');}
+ assert.equal(reads,6);
+ await handlers.get('/library')({query:{tab:'artists',filter:'favourites'},session:{user:{username:'admin',source:'local'}}},{locals:{uiNext:true},set(){},render:(view,data)=>result=data});assert.match(result.favouritesError,/Sign in/);assert.equal(result.artistPage.total,0);assert.equal(reads,6);
  }finally{globalThis.fetch=original;db.close();}
 });
