@@ -1,3 +1,4 @@
+import {appendItemRatingActions} from './item-rating-actions.js';
 // Shared playback actions for detail drawers and dynamically loaded track rows.
 export function positionPlayerMenu(menu,trigger,window) {
  const rect=trigger.getBoundingClientRect(),size=menu.getBoundingClientRect();
@@ -14,6 +15,7 @@ export function installDrawerQueueActions(document) {
  menu.addEventListener('toggle',()=>{if(!menu.matches(':popover-open'))trigger?.setAttribute('aria-expanded','false');});
  function open(button,selection){if(trigger===button&&menu.matches(':popover-open')){close();return;}close();trigger=button;(button.closest('dialog[open]')||document.body).append(menu);menu.replaceChildren();
   for(const [mode,label]of [['next','Play next'],['end','Add to queue']]){const action=document.createElement('button');action.type='button';action.textContent=label;action.setAttribute('role','menuitem');for(const key of ['playerKind','playerKey','playerArtist','playerAlbum'])action.dataset[key]=selection[key]||'';action.dataset.playerMode=mode;action.addEventListener('curatorr:before-play',close);menu.append(action);}
+  appendItemRatingActions(menu,selection,{document,fetch:window.fetch.bind(window),csrf:document.querySelector('meta[name="csrf-token"]')?.content||document.querySelector('[name="_csrf"]')?.value||'',onLayout:()=>{if(menu.matches(':popover-open'))positionPlayerMenu(menu,button,window);}});
   menu.hidden=false;menu.showPopover();positionPlayerMenu(menu,button,window);button.setAttribute('aria-expanded','true');menu.querySelector('button').focus();
  }
  function enhance(play){play.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5 21 12 6 20.5Z" fill="#fff"/></svg>';const card=play.closest('.plex-modal,.overview-playlist-card,.b-playlist-dialog,dialog'),header=card?.querySelector('.plex-modal-header,.overview-playlist-header,.b-playlist-card-header');if(!header||header.querySelector('.drawer-queue-action'))return;

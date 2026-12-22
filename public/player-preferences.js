@@ -41,5 +41,5 @@ export function createMiniPreferences({document,fetch,csrf}) {
   if(next!==undefined){event.preventDefault();options[next].focus();}
  });
  document.addEventListener('click',event=>{if(!root.contains(event.target))close();});
- return {setTrack(value){const next=String(value||'');if(next===key)return;key=next;version++;controller?.abort();controller=new AbortController();close();saving=false;loading=Boolean(key);data={rating:0,favourite:false};announce('');render();if(key)load(key,version);},close};
+ return {refresh(){if(key){version++;loading=true;render();load(key,version);}},setTrack(value){const next=String(value||'');if(next===key)return;key=next;version++;controller?.abort();controller=new AbortController();close();saving=false;loading=Boolean(key);data={rating:0,favourite:false};announce('');render();if(key)load(key,version);},close};
 }
