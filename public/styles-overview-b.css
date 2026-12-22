@@ -102,3 +102,17 @@
 [data-theme="day"] .ui-next .dash-content--overview .overview-b .btn.primary { background:var(--next-text)!important;color:var(--next-bg)!important;border-color:var(--next-text)!important; }
 .ui-next .dash-content--overview .overview-b .lower-grid .panel-head { padding-bottom:14px!important; }
 .ui-next .dash-content--overview .overview-b>.panel .panel-head { padding-bottom:13px!important; }
+
+/* Paired listening lists share six slots, equal widths and the same cover/row rhythm. */
+:root .ui-next .dash-content--overview .overview-b .lower-grid {grid-template-columns:repeat(2,minmax(0,1fr))!important}
+:root .ui-next .dash-content--overview .overview-b .playlist-row {padding:12px 22px!important;align-items:center!important}
+:root .ui-next .overview-b .playlist-cover {display:block;width:38px;height:38px;flex:0 0 38px;border-radius:5px;overflow:hidden;background:var(--next-panel)}
+:root .ui-next .overview-b .playlist-cover[hidden] {display:none!important}
+:root .ui-next .overview-b .playlist-cover.is-collage {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr))}
+:root .ui-next .overview-b .playlist-cover img {display:block;width:100%!important;height:100%!important;min-width:0;min-height:0;object-fit:cover;border-radius:0!important}
+:root .ui-next .overview-b .playlist-identity {min-width:0;flex:1}
+:root .ui-next .overview-b .playlist-identity :is(strong,small) {display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+:root .ui-next .overview-b .playlist-played-count {flex:none;text-align:right;color:var(--next-muted);white-space:nowrap}
+:root .ui-next .overview-b .playlist-played-count strong {font-weight:500!important}
+:root .ui-next .overview-b .playlist-played-count small {margin-top:2px!important}
+@media(max-width:850px){:root .ui-next .dash-content--overview .overview-b .lower-grid{grid-template-columns:minmax(0,1fr)!important}}

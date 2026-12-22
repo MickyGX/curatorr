@@ -49,3 +49,14 @@ test('drawer endpoints require sign-in and ignore attempts to read another liste
   assert.equal((await request(app).get('/api/music/playlists/overview-card?playlistKey=private&user=bob').set('X-User','alice')).status,404);
  }finally{db.close();}
 });
+
+test('six popular playlists have bounded owner-scoped cover candidates with stored artwork preferred',()=>{
+ const db=initDb(':memory:');try{
+  const playlist=db.prepare('INSERT INTO user_generated_playlists(user_plex_id,playlist_key,playlist_title,artwork_mode,custom_artwork_asset) VALUES (?,?,?,?,?)');
+  const master=db.prepare('INSERT INTO master_tracks(rating_key,track_title,artist_name,album_name) VALUES (?,?,?,?)'),track=db.prepare('INSERT INTO playlist_tracks(user_plex_id,playlist_key,rating_key) VALUES (?,?,?)'),stat=db.prepare('INSERT INTO track_stats(user_plex_id,plex_rating_key,play_count) VALUES (?,?,?)');
+  for(let i=0;i<8;i++){const key=String(i);playlist.run('owner',key,'Mix '+i,i===0?'custom':'auto',i===0?'cover.webp':'');master.run(key,'Track','Artist','Album '+i);track.run('owner',key,key);stat.run('listener',key,100-i);}
+  master.run('private','Track','Private','Private album');track.run('other','0','private');
+  const result=getPopularPlaylists(db,'owner','listener');assert.equal(result.length,6);assert.equal(result[0].artworkLimit,1);assert.equal(result[0].artworkCandidates[0],'/api/music/playlists/artwork/cover.webp');
+  assert(result.every(p=>p.artworkCandidates.length<=13));assert(!result.some(p=>p.artworkCandidates.some(url=>url.includes('Private'))));assert(result[1].artworkCandidates[0].includes('Album%201'));
+ }finally{db.close();}
+});

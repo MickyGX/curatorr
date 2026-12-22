@@ -73,4 +73,13 @@ if (typeof document !== 'undefined') {
       fan.hidden = images.length === 0;
     });
   }
+  for(const cover of document.querySelectorAll('[data-playlist-cover]')){
+    const candidates=JSON.parse(cover.dataset.artworkCandidates||'[]'),limit=Number(cover.dataset.artworkLimit)||4;
+    selectHeroArtwork(candidates,loadCover,limit).then(images=>{
+      const selected=images.length>=4?images.slice(0,4):images.slice(0,1);
+      cover.classList.toggle('is-collage',selected.length===4);cover.replaceChildren(...selected.map(image=>{const copy=image.cloneNode();copy.alt='';copy.addEventListener('error',()=>cover.hidden=true,{once:true});return copy;}));
+      cover.hidden=selected.length===0;cover.removeAttribute('aria-busy');
+    });
+  }
+
 }
