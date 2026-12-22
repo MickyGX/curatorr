@@ -19,3 +19,20 @@ test('saving a queue creates an owned local playlist copy and never calls Plex o
   assert.equal((await request(app).post('/api/player/queue/save').set(headers).send({name:'Bad',keys:['4']})).status,400);assert.equal((await request(app).post('/api/player/queue/save').set(headers).send({name:'',keys:['1']})).status,400);assert.equal(db.prepare('SELECT COUNT(*) n FROM user_generated_playlists').get().n,1);assert.equal(writes,0);
  }finally{globalThis.fetch=original;db.close();}
 });
+
+test('Related shows one song across editions and both groups, preserving Plex rank and permission filtering',async()=>{
+ const {db,app}=fixture(),original=globalThis.fetch;
+ const insert=db.prepare('INSERT INTO master_tracks(rating_key,track_title,artist_name,album_name,library_key,genres)VALUES(?,?,?,?,?,?)');
+ for(const [key,title,artist]of [['5','Track 2','Other'],['6','Track 2 (2011 Remaster)','Other'],['7','Track 1 - Live at Wembley','Seed'],['8','Track 2','Cover artist'],['9','Track 2 (Acoustic Version)','Other']])insert.run(key,title,artist,'Another album','3','["Rock"]');
+ try{globalThis.fetch=async url=>new URL(url).pathname.endsWith('/nearest')?Response.json({MediaContainer:{Metadata:['3','5','2','6','7','8','9'].map(ratingKey=>({type:'track',ratingKey,librarySectionID:'3'}))}}):Response.json({MediaContainer:{Metadata:[{type:'track',ratingKey:'1',librarySectionID:'3'}]}});
+  const r=await request(app).get('/api/player/related/1').set({'X-User':'alice','X-Token':'own'});assert.equal(r.status,200);assert.deepEqual(r.body.sonic.map(t=>t.key),['5','8'],'first eligible Plex match wins; same song by another artist remains distinct');assert.deepEqual(r.body.related,[],'metadata group must not repeat another edition of a sonic song or the seed');
+  const fallback=await request(app).get('/api/player/related/1').set({'X-User':'alice','X-Source':'local'});assert.deepEqual(fallback.body.related.map(t=>t.key),['2','8'],'metadata-only suggestions also collapse alternate editions');
+ }finally{globalThis.fetch=original;db.close();}
+});
+
+test('Related song identity normalises edition labels and typography without merging distinct titles or artists',async()=>{
+ const {relatedSongKey,uniqueRelatedSongs}=await import('../services/player-related.js');
+ const song=(key,title,artist='Artist')=>({key,title,artist});const tracks=[song('1','Song'),song('2',' Song (2020 Remastered) '),song('3','SONG - Live at the Arena'),song('4','Song [Radio Edit]'),song('5','Song (Acoustic Version)'),song('6','Song (Dance Remix)'),song('7','Song','Another artist'),song('8','Song (Part II)'),song('9','Another Song')];
+ assert.deepEqual(uniqueRelatedSongs(tracks).map(t=>t.key),['1','7','8','9']);assert.equal(relatedSongKey(song('10','Don’t Stop')),relatedSongKey(song('11',"Don't Stop")));assert.notEqual(relatedSongKey(song('12','Song (Part I)')),relatedSongKey(song('13','Song (Part II)')));
+ const {db}=fixture();try{const {relatedLibraryTracks,sonicLibraryTracks}=await import('../services/player-related.js');db.prepare('UPDATE master_tracks SET track_title=?,artist_name=? WHERE rating_key=?').run('Track 2 (Remastered)','Other','3');db.prepare('INSERT INTO master_tracks(rating_key,track_title,artist_name,album_name,library_key,genres)VALUES(?,?,?,?,?,?)').run('5','Track 2 (Live)','Other','Album','3','["Rock"]');const seed=db.prepare('SELECT * FROM master_tracks WHERE rating_key=?').get('1');assert.deepEqual(sonicLibraryTracks(db,'alice',seed,['3','2','5'].map(ratingKey=>({type:'track',ratingKey,librarySectionID:'3'})),['3'],1).map(t=>t.key),['2'],'excluded copy must not hide an allowed version');assert.equal(relatedLibraryTracks(db,'alice',seed,['3'],1).length,1,'deduplication happens before limiting');}finally{db.close();}
+});

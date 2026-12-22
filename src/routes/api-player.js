@@ -1,4 +1,4 @@
-import {relatedLibraryTracks,sonicLibraryTracks} from '../services/player-related.js';
+import {relatedLibraryTracks,sonicLibraryTracks,uniqueRelatedSongs} from '../services/player-related.js';
 import {savePlayerQueue} from '../services/player-queue-save.js';
 import {playerRatingChoice,rememberPlayerRating} from '../services/player-preferences.js';
 import {createPlayerHistory} from '../services/player-history.js';
@@ -76,7 +76,7 @@ export function registerPlayer(app,{db,requireUser,loadConfig,buildAppApiUrl,bui
     const response=await fetch(url,{headers:buildPlexAuthHeaders(req.session.plexServerToken,{Accept:'application/json'}),redirect:'error',signal:AbortSignal.timeout(8000)});
     if(response.ok)sonic=sonicLibraryTracks(db,user,seed,(await response.json())?.MediaContainer?.Metadata,allowed);
    }catch{}
-   const used=new Set(sonic.map(t=>t.key));res.json({sonic,related:fallback().filter(t=>!used.has(t.key)),basis:sonic.length?'sonic':'metadata',message:sonic.length?'Sonic matches from Plex audio analysis.':'Plex sonic matches are unavailable for this track or account. Suggestions below use stored artists and genres.'});
+   res.json({sonic,related:uniqueRelatedSongs(fallback(),sonic),basis:sonic.length?'sonic':'metadata',message:sonic.length?'Sonic matches from Plex audio analysis.':'Plex sonic matches are unavailable for this track or account. Suggestions below use stored artists and genres.'});
   }catch{return res.status(403).json({error:'Your Plex account could not read this track.'});}
  });
  app.post('/api/player/queue/save',requireUser,(req,res)=>{
