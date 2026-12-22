@@ -32,7 +32,7 @@
   function artwork(card) {
     const original = card.querySelector('.cur-playlist-carousel-art');
     const visual = original ? original.cloneNode(true) : document.createElement('div');
-    visual.className = 'next-playlist-detail-art'; visual.setAttribute('aria-hidden','true');
+    visual.className = 'next-playlist-detail-art'; visual.removeAttribute('aria-hidden');
     visual.querySelectorAll('button,label,.pl-card-audience-badge').forEach(node => node.remove());
     return visual;
   }
@@ -54,7 +54,7 @@
     }
     copy.append(insightsPanel);
     const actions = document.createElement('div'); actions.className = 'next-playlist-detail-actions'; cardFooter.replaceChildren(actions);
-    if(data.plKey){const play=addText(actions,'button','Play playlist','btn');play.type='button';play.dataset.playerKind='playlist';play.dataset.playerKey=data.plKey;}
+    if(data.plKey){const play=addText(summary.querySelector('.next-playlist-detail-art'),'button','','drawer-art-play');play.type='button';play.setAttribute('aria-label','Play playlist');play.title='Play playlist';play.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5.5 19 12 9 18.5Z" fill="currentColor" stroke="currentColor" stroke-linejoin="round"/></svg>';play.dataset.playerKind='playlist';play.dataset.playerKey=data.plKey;}
     const used = new Set();
     const candidates = [card.querySelector('.pl-card-btn--edit'), ...card.querySelectorAll('.pl-card-menu button')].filter(Boolean);
     for (const original of candidates) {

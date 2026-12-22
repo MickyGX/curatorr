@@ -317,10 +317,20 @@
     modal.querySelector('.plex-modal-close').focus();
   }
 
-  function renderPlaybackAction(trigger){
-    if(!document.body.classList.contains('ui-next')||!['artist','album','manual-album','manual-curatorr-pick'].includes(trigger.dataset.curOverviewKind))return;
-    var actions=ensureModal().querySelector('.plex-modal-actions');actions.querySelectorAll('[data-player-kind]').forEach(function(button){button.remove();});
-    var action=document.createElement('button');action.type='button';action.className='btn btn-ghost';action.dataset.playerKind=['artist','manual-curatorr-pick'].includes(trigger.dataset.curOverviewKind)?'artist':'album';action.dataset.playerArtist=trigger.dataset.curOverviewName||trigger.dataset.curOverviewArtist||'';action.dataset.playerAlbum=trigger.dataset.curOverviewAlbum||'';action.textContent=action.dataset.playerKind==='artist'?'Play artist radio':'Play album';actions.append(action);
+  function renderPlaybackAction(trigger) {
+    var backdrop = ensureModal();
+    backdrop.querySelectorAll('[data-player-kind]').forEach(function(button) { button.remove(); });
+    if (!document.body.classList.contains('ui-next') || !['artist','album','manual-album','manual-curatorr-pick'].includes(trigger.dataset.curOverviewKind)) return;
+    var action = document.createElement('button');
+    action.type = 'button';
+    action.className = 'drawer-art-play';
+    action.dataset.playerKind = ['artist','manual-curatorr-pick'].includes(trigger.dataset.curOverviewKind) ? 'artist' : 'album';
+    action.dataset.playerArtist = trigger.dataset.curOverviewName || trigger.dataset.curOverviewArtist || '';
+    action.dataset.playerAlbum = trigger.dataset.curOverviewAlbum || '';
+    action.setAttribute('aria-label', action.dataset.playerKind === 'artist' ? 'Play artist radio' : 'Play album');
+    action.title = action.getAttribute('aria-label');
+    action.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5.5 19 12 9 18.5Z" fill="currentColor" stroke="currentColor" stroke-linejoin="round"/></svg>';
+    backdrop.querySelector('.plex-modal-poster').append(action);
   }
   function loadOverview(trigger) {
     if(document.body.classList.contains('ui-next')&&trigger.dataset.curOverviewKind==='track'&&window.CuratorrTrackDrawer){window.CuratorrTrackDrawer.open(trigger.dataset.curOverviewKey,trigger);return;}
@@ -354,15 +364,7 @@
           throw new Error((result.data && result.data.error) || 'Failed to load item overview.');
         }
         renderItem(result.data.item);
-        if(document.body.classList.contains('ui-next')&&['artist','album','manual-album','manual-curatorr-pick'].includes(trigger.dataset.curOverviewKind)){
-          var action=document.createElement('button');action.type='button';action.className='btn btn-ghost';action.dataset.playerKind=['artist','manual-curatorr-pick'].includes(trigger.dataset.curOverviewKind)?'artist':'album';action.dataset.playerArtist=trigger.dataset.curOverviewName||trigger.dataset.curOverviewArtist||'';action.dataset.playerAlbum=trigger.dataset.curOverviewAlbum||'';action.textContent=action.dataset.playerKind==='artist'?'Play artist radio':'Play album';ensureModal().querySelector('.plex-modal-actions').append(action);
-        }
-        if(document.body.classList.contains('ui-next')&&['artist','album','manual-album','manual-curatorr-pick'].includes(trigger.dataset.curOverviewKind)){
-          var action=document.createElement('button');action.type='button';action.className='btn btn-ghost';action.dataset.playerKind=['artist','manual-curatorr-pick'].includes(trigger.dataset.curOverviewKind)?'artist':'album';action.dataset.playerArtist=trigger.dataset.curOverviewName||trigger.dataset.curOverviewArtist||'';action.dataset.playerAlbum=trigger.dataset.curOverviewAlbum||'';action.textContent=action.dataset.playerKind==='artist'?'Play artist radio':'Play album';ensureModal().querySelector('.plex-modal-actions').append(action);
-        }
-        if(document.body.classList.contains('ui-next')&&['artist','album','manual-album','manual-curatorr-pick'].includes(trigger.dataset.curOverviewKind)){
-          var action=document.createElement('button');action.type='button';action.className='btn btn-ghost';action.dataset.playerKind=['artist','manual-curatorr-pick'].includes(trigger.dataset.curOverviewKind)?'artist':'album';action.dataset.playerArtist=trigger.dataset.curOverviewName||trigger.dataset.curOverviewArtist||'';action.dataset.playerAlbum=trigger.dataset.curOverviewAlbum||'';action.textContent=action.dataset.playerKind==='artist'?'Play artist radio':'Play album';ensureModal().querySelector('.plex-modal-actions').append(action);
-        }
+        renderPlaybackAction(trigger);
       })
       .catch(function(error) {
         renderItem({

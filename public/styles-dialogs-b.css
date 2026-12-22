@@ -399,3 +399,10 @@ html:has(body.ui-next.b-dialog-open),body.ui-next.b-dialog-open {overflow:hidden
 :root .ui-next #tracks-b-dialog .track-preference .btn {min-height:34px!important;padding:8px 6px!important;border:0!important;border-radius:6px!important;background:transparent!important;color:var(--next-muted)!important;font-size:12px!important;font-weight:500!important}
 :root .ui-next #tracks-b-dialog .track-preference [aria-checked="true"] {background:var(--next-text)!important;color:var(--next-bg)!important;box-shadow:0 1px 4px #0002!important}
 :root .ui-next #tracks-b-dialog .track-preference .btn:focus-visible {outline:2px solid var(--ui-accent)!important;outline-offset:2px}
+
+/* One consistent, keyboard-accessible playback control on drawer artwork. */
+.ui-next :is(.plex-modal-poster,.overview-playlist-art,.next-playlist-detail-art) {position:relative}
+.ui-next button.drawer-art-play {position:absolute;inset:0;margin:auto;width:42px;height:42px;min-width:0;padding:9px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.45);border-radius:50%;background:rgba(16,18,24,.48);color:#fff;backdrop-filter:blur(8px);box-shadow:0 2px 12px rgba(0,0,0,.2);cursor:pointer;z-index:2;transition:background .15s,transform .15s}
+.ui-next button.drawer-art-play svg {display:block;width:24px;height:24px;pointer-events:none}
+.ui-next button.drawer-art-play:hover {background:rgba(16,18,24,.72);transform:scale(1.06)}
+.ui-next button.drawer-art-play:focus-visible {outline:2px solid var(--next-accent,#a799ff);outline-offset:3px}
