@@ -89,7 +89,7 @@ import {
   TRACK_RATING_FILTER_VALUES,
 } from '../db.js';
 import { paginateRolledHistory } from '../history-rollup.js';
-import { buildSpotifyTrackLookups, isImportedPlaylistSourceType, normalizeImportMatchText, pickSpotifyTrackMatch } from '../services/import-matching.js';
+import { buildImportArtistKeys, buildSpotifyTrackLookups, isImportedPlaylistSourceType, normalizeImportMatchText, pickSpotifyTrackMatch } from '../services/import-matching.js';
 import { promoteCompletedRequestsFromLidarr, resolveLibraryAlbumMatch } from '../services/album-reconciliation.js';
 import { isTidalMixId } from '../services/tidal.js';
 import { cleanYouTubeChannelName, resolveYouTubeTrackIdentity } from '../services/youtube.js';
@@ -1933,15 +1933,18 @@ export function registerApiMusic(app, ctx) {
     });
     return {
       titleCandidates: Array.from(titleCandidates).map((value) => normalizeImportMatchText(value)).filter(Boolean),
-      artistCandidates: Array.from(artistCandidates).map((value) => normalizeImportMatchText(value)).filter(Boolean),
+      // Keep credit separators for buildImportArtistKeys (feat., ft., &, etc.).
+      artistCandidates: Array.from(artistCandidates).filter(Boolean),
     };
   }
 
   function pickYouTubeTrackMatch(trackLookups, item) {
     const parsed = parseYouTubeTrackCandidates(item);
+    const artistKeys = buildImportArtistKeys(parsed.artistCandidates);
     const seenCandidates = new Set();
     const candidates = [];
-    parsed.artistCandidates.forEach((artistKey) => {
+    parsed.artistCandidates.forEach((artist) => {
+      const artistKey = normalizeImportMatchText(artist);
       parsed.titleCandidates.forEach((titleKey) => {
         const key = `${artistKey}::${titleKey}`;
         if (seenCandidates.has(key)) return;
@@ -1950,11 +1953,14 @@ export function registerApiMusic(app, ctx) {
       });
     });
     parsed.titleCandidates.forEach((titleKey) => {
-      (trackLookups.byTitle.get(titleKey) || []).forEach((entry) => candidates.push({
-        entry,
-        method: 'title',
-        score: parsed.artistCandidates.length && parsed.artistCandidates.some((artistKey) => normalizeImportMatchText(entry.artistName) === artistKey) ? 180 : 120,
-      }));
+      (trackLookups.byTitle.get(titleKey) || []).forEach((entry) => {
+        const candidateKeys = buildImportArtistKeys(entry.artistName);
+        const sharesArtist = Array.from(artistKeys).some((key) => candidateKeys.has(key));
+        // A known artist must agree; otherwise the real missing song is hidden
+        // by an unrelated same-titled track. Bare titles still work as before.
+        if (artistKeys.size && !sharesArtist) return;
+        candidates.push({ entry, method: sharesArtist ? 'artistCredit' : 'title', score: sharesArtist ? 180 : 120 });
+      });
     });
     if (!candidates.length) return { method: 'unmatched', match: null, candidates: [] };
     candidates.sort((a, b) => b.score - a.score);
