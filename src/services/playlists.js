@@ -5103,26 +5103,29 @@ export function createPlaylistService(ctx) {
 
   async function syncGlobalCustomPlaylist(ownerUserId, playlist, options = {}) {
     const trackRefs = getPlaylistTracks(db, ownerUserId, playlist.playlistKey);
-    if (!trackRefs.length) return;
     const allUserIds = getAllUserIds(db).filter((uid) => {
       if (!uid) return false;
       const prefs = getUserPreferences(db, uid);
       return Boolean(prefs?.userWizardCompleted);
     });
     for (const userId of allUserIds) {
+      if (options.skipOwner && userId === ownerUserId) continue;
       try {
+        const existing = getGeneratedByKey(userId, playlist.playlistKey);
         saveUserGeneratedPlaylist(db, userId, {
           ...playlist,
           userPlexId: userId,
           audience: 'global',
           importedSyncPeriod: userId === ownerUserId ? (playlist.importedSyncPeriod || 'disabled') : 'disabled',
-          plexPlaylistId: userId === ownerUserId ? (playlist.plexPlaylistId || '') : '',
+          // Plex ids belong to each listener. Keep them across refresh/rename;
+          // searching by the new title would create a duplicate after a rename.
+          plexPlaylistId: existing?.plexPlaylistId || (userId === ownerUserId ? (playlist.plexPlaylistId || '') : ''),
         });
         setPlaylistTracks(db, userId, playlist.playlistKey, trackRefs);
         const userRecord = listUserGeneratedPlaylists(db, userId, { activeOnly: false })
           .find((p) => p.playlistKey === playlist.playlistKey);
         if (userRecord) {
-          await syncCustomPlaylist(userId, userRecord).catch(() => {});
+          await syncCustomPlaylist(userId, userRecord);
         }
       } catch (err) {
         ctx.pushLog({
