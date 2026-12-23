@@ -166,3 +166,12 @@ body.player-art-background #mini-player{--mini-panel:#1b1c22;--mini-text:#eeeef4
  .mini-track-block{padding-top:8px}
  .mini-side .player-up-next,#mini-player.mini-contextual .player-up-next{top:66px}
 }
+
+/* Current and next song share one mirrored row, including cover-screen widths. */
+@media(max-width:760px){
+ .mini-track-block,#mini-player.mini-contextual .mini-track-block{position:absolute;left:16px;right:calc(50% + 6px);top:36px;height:48px;padding:0;display:flex;align-items:center}
+ .mini-side .player-up-next,#mini-player.mini-contextual .player-up-next{left:calc(50% + 6px);right:16px;top:36px;height:48px;min-height:48px}
+ .mini-identity img,.mini-side .player-up-next img,#mini-player.mini-contextual .player-up-next img{width:32px;height:32px;flex:0 0 32px}
+}
+
+@media(max-width:760px){.mini-track-block,#mini-player.mini-contextual .mini-track-block{grid-column:auto;grid-row:auto}}
