@@ -70,16 +70,16 @@ function sameName(a, b) {
   return Boolean(norm(a)) && norm(a) === norm(b);
 }
 
-// Returns { artistName, title, channelName, artistSource } where artistSource says whether the
-// artist came from the video title or the channel.
-export function resolveYouTubeTrackIdentity({ title = '', channelName = '' } = {}) {
+// artistName is the lead artist for Lidarr; artistCredit also retains featured artists for matching.
+export function resolveYouTubeTrackIdentity({ title = '', channelName = '', allowColon = false } = {}) {
   const channel = cleanYouTubeChannelName(channelName);
   const cleanedTitle = cleanYouTubeVideoTitle(title);
   let artistName = channel.name;
   let trackTitle = cleanedTitle;
   let artistSource = 'channel';
 
-  const separator = TITLE_SEPARATORS.find((sep) => cleanedTitle.indexOf(sep) > 0);
+  const separator = TITLE_SEPARATORS.find((sep) => cleanedTitle.indexOf(sep) > 0)
+    || (allowColon && cleanedTitle.indexOf(': ') > 0 ? ': ' : '');
   if (separator) {
     const index = cleanedTitle.indexOf(separator);
     const left = cleanedTitle.slice(0, index).trim();
@@ -102,6 +102,7 @@ export function resolveYouTubeTrackIdentity({ title = '', channelName = '' } = {
 
   return {
     artistName: stripFeaturedArtists(artistName),
+    artistCredit: artistName,
     title: trackTitle,
     channelName: channel.name,
     artistSource,
