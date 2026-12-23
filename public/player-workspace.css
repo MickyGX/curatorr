@@ -160,3 +160,9 @@ body.player-art-background #mini-player{--mini-panel:#1b1c22;--mini-text:#eeeef4
 .player-flow path{animation:none!important;fill:color-mix(in srgb,var(--mini-accent,var(--accent,#b5a1ff)) 65%,white)!important;opacity:.36}
 .player-flow path:nth-child(2){fill:var(--mini-accent,var(--accent,#b5a1ff))!important;opacity:.5}
 .player-flow path:nth-child(3){fill:color-mix(in srgb,var(--mini-accent,var(--accent,#b5a1ff)) 65%,#564080)!important;opacity:.55}
+
+/* Give the current song breathing room on a narrow cover screen. */
+@media(max-width:760px){
+ .mini-track-block{padding-top:8px}
+ .mini-side .player-up-next,#mini-player.mini-contextual .player-up-next{top:66px}
+}
