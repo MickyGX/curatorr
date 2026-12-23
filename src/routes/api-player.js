@@ -6,6 +6,7 @@ import {savePlayerQueue} from '../services/player-queue-save.js';
 import {playerRatingChoice,playerPreferences,rememberPlayerRating} from '../services/player-preferences.js';
 import {createPlayerHistory} from '../services/player-history.js';
 import {getPlayerSelection} from '../services/player-selection.js';
+import {lyricStream,parseLyrics,readLyricText} from '../services/player-lyrics.js';
 import {Readable} from 'node:stream';
 import {pipeline} from 'node:stream/promises';
 import {getRoomTracks,getRoomPlaylists,validPartPath,validRange,audioMime} from '../services/listening-room.js';
@@ -38,7 +39,7 @@ export function registerPlayer(app,{db,requireUser,loadConfig,buildAppApiUrl,bui
  });
  const preferenceListener=(req,res,next)=>{
   res.set('Cache-Control','no-store');
-  if((loadConfig().mediaServer?.type||'plex')!=='plex'||req.session.user.source!=='plex'||!req.session.plexServerToken||req.session.previewUserId)return res.status(403).json({error:'Sign in as your own Plex listener to rate tracks.'});
+  if((loadConfig().mediaServer?.type||'plex')!=='plex'||req.session.user.source!=='plex'||!req.session.plexServerToken||req.session.previewUserId)return res.status(403).json({error:'Sign in as your own Plex listener to access your music.'});
   const key=String(req.params.key||'');
   if(!/^\d{1,20}$/.test(key)||!db.prepare('SELECT 1 FROM master_tracks WHERE rating_key=?').get(key))return res.status(404).json({error:'This track is not in the stored library.'});
   next();
@@ -51,6 +52,9 @@ export function registerPlayer(app,{db,requireUser,loadConfig,buildAppApiUrl,bui
   if(track?.type!=='track'||String(track.ratingKey)!==key||!(config.plex.libraries||[]).map(String).includes(String(track.librarySectionID)))throw Error('This track is outside your configured music libraries.');
   return track;
  }
+ app.get('/api/player/lyrics/:key',requireUser,preferenceListener,async(req,res)=>{
+  try{const track=await ownRatedTrack(req),stream=lyricStream(track);if(!stream)return res.json({available:false,timed:false,lines:[],message:'Plex has no supported lyrics for this track.'});const config=loadConfig(),response=await fetch(buildAppApiUrl(config.plex.url,stream.path.slice(1)),{headers:buildPlexAuthHeaders(req.session.plexServerToken,{Accept:'text/plain'}),redirect:'error',signal:AbortSignal.timeout(12000)});const lyrics=parseLyrics(await readLyricText(response));res.json({available:lyrics.lines.some(line=>line.text.trim()),provider:stream.provider,...lyrics});}catch{res.status(502).json({error:'Lyrics are unavailable from your Plex account.'});}
+ });
  app.get('/api/player/info/:key',requireUser,preferenceListener,async(req,res)=>{
   try{const track=await ownRatedTrack(req),media=track.Media?.[0]||{},part=media.Part?.[0]||{},stream=(part.Stream||[]).find(s=>Number(s.streamType)===2)||{};
    const finite=value=>value!==null&&value!==undefined&&value!==''&&Number.isFinite(Number(value))?Number(value):null;

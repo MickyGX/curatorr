@@ -1,27 +1,29 @@
 import {createVoice,scheduleSuccessor,transitionTiming} from './player-transition-core.js';
 import {createDecodedStore} from './player-decoded-store.js';
+import {preparedPeaks} from './player-peaks.js';
 
 // HTML-audio-compatible facade. The engine remains the sole owner of the queue.
 export function createAudioTransport({nativeAudio,window,fetch,identity,advance=()=>false,onGraph=()=>{},onChange=()=>{},setTimer=setTimeout,clearTimer=clearTimeout}) {
   const audio=new EventTarget();let context,analyser,input,volumeNode,nativeSource,store;
+  let waveformEnabled=false;
   let mode='off',track=null,url='',active=null,tail=null,plan=null,desired=null,preparing='',generation=0,controller=null;
   let paused=true,offset=0,volume=.65,muted=false,timer=null,pumping=false,destroyed=false,backend='direct',message='Direct streaming',attempted='',loadingMetadata=false;
   const preference='curatorr-transitions:'+identity;
   try{const saved=window.localStorage?.getItem(preference);if(['gapless','2','4','6','8'].includes(saved))mode=saved;}catch{}
   const emit=type=>audio.dispatchEvent(new Event(type));
-  function status(){return {mode,backend,message,...(store?.status()||{bytes:0,limit:0,tracks:0}),prepared:plan?.track.title||''};}
+  function status(){return {mode,backend,message,peaks:waveformEnabled&&active?preparedPeaks(active.buffer):null,...(store?.status()||{bytes:0,limit:0,tracks:0}),prepared:plan?.track.title||''};}
   function tell(){if(!destroyed)onChange(status());}
   function nativeLevel(){if(volumeNode){volumeNode.gain.setValueAtTime(muted?0:volume,context.currentTime);nativeAudio.volume=1;nativeAudio.muted=false;}else{nativeAudio.volume=volume;nativeAudio.muted=muted;}}
   async function ensureContext(){
     const C=window.AudioContext||window.webkitAudioContext;if(!C)return false;
     if(!context){
       context=new C();analyser=context.createAnalyser();analyser.fftSize=1024;analyser.smoothingTimeConstant=.82;
-      input=context.createGain();volumeNode=context.createGain();input.connect(volumeNode);volumeNode.connect(analyser);analyser.connect(context.destination);
+      input=context.createGain();volumeNode=context.createGain();(onGraph(context,input)||input).connect(volumeNode);volumeNode.connect(analyser);analyser.connect(context.destination);
       nativeSource=context.createMediaElementSource(nativeAudio);nativeSource.connect(input);nativeLevel();
       const lowMemory=Number(window.navigator.deviceMemory)>0&&Number(window.navigator.deviceMemory)<=2;
       const mobile=window.matchMedia?.('(pointer:coarse)').matches&&window.matchMedia?.('(max-width:600px)').matches;
       store=createDecodedStore({fetch,decode:data=>context.decodeAudioData(data),sampleRate:()=>context.sampleRate,maxBytes:(lowMemory?96:mobile?192:256)*1024*1024,maxTrackBytes:(lowMemory?48:128)*1024*1024});
-      onGraph(context,input);
+
     }
     if(context.state==='suspended')await context.resume();return context.state==='running';
   }
@@ -114,6 +116,7 @@ export function createAudioTransport({nativeAudio,window,fetch,identity,advance=
     load(){if(active)return;nativeAudio.load();},
     clearUpcoming(){cancelPlan();store?.pin([track?.key,tail?.trackKey].filter(Boolean));message='Upcoming decoded audio cleared; current audio kept';tell();},
     clear(){stopBuffered();store?.clear();message='Audio preparation cleared';tell();},
+    setWaveformEnabled(value){waveformEnabled=!!value;tell();},
     sample(mode=0){const data=new Uint8Array(analyser?.frequencyBinCount||512),playing=!!analyser&&!audio.paused;if(playing){if(mode===1)analyser.getByteFrequencyData(data);else analyser.getByteTimeDomainData(data);}else data.fill(mode===1?0:128);return {data,active:playing};},
     destroy(){destroyed=true;stopBuffered();store?.clear();nativeAudio.pause();for(const [name,handler]of forwarded)nativeAudio.removeEventListener(name,handler);context?.close();}
   });

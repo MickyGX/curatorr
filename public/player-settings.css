@@ -6,3 +6,5 @@
 @media(max-width:500px){.player-settings-head{padding:20px}.player-settings-tabs{padding-inline:20px;gap:14px}.player-settings-middle{padding:20px}.player-settings-foot{padding-inline:20px}}
 
 .player-setting-divider{display:grid;gap:10px}.player-settings-drawer p{margin:0;line-height:1.6}
+
+.player-eq-presets{display:flex;gap:8px;flex-wrap:wrap}.player-eq-bands{display:grid;gap:18px}.player-eq-band{display:grid;grid-template-columns:105px minmax(0,1fr) 42px;align-items:center;gap:12px;font-size:11px}.player-eq-band input{width:100%;min-width:0;accent-color:var(--mini-accent);height:28px}.player-eq-band output{text-align:right;color:var(--mini-muted);font-variant-numeric:tabular-nums}.player-eq-band input:focus-visible{outline:2px solid var(--mini-accent);outline-offset:3px}
