@@ -7,3 +7,13 @@ test('history API authenticates the real listener and refuses foreign sessions a
  assert.equal((await send(null)).status,401);assert.equal((await send('admin',report,{'X-Source':'local'})).status,403);assert.equal((await send('alice',report,{'X-Preview':'bob'})).status,403);assert.equal((await send('alice',{...report,sequence:'bad'})).status,400);allow=false;assert.equal((await send('alice')).status,403);assert.equal(db.prepare('SELECT COUNT(*) n FROM browser_player_sessions').get().n,0);allow=true;assert.equal((await send('alice')).status,200);now+=30000;assert.equal((await send('bob',{...report,sequence:1,listenedMs:30000,state:'finished'})).status,404);assert.equal((await send('alice',{...report,user:'bob',sequence:1,listenedMs:30000,state:'finished'})).status,200);assert.equal((await send('alice',{...report,sequence:2,listenedMs:30000,state:'finished'})).status,200);assert.equal(db.prepare('SELECT COUNT(*) n FROM play_events').get().n,1);assert.equal(db.prepare('SELECT user_plex_id FROM play_events').get().user_plex_id,'alice');assert.equal(db.prepare('SELECT play_count FROM track_stats').get().play_count,1);
  }finally{Date.now=nativeNow;globalThis.fetch=nativeFetch;db.close();}
 });
+
+test('workspace and browse expose the same playback capability without enabling admin streaming',async()=>{
+ const db=initDb(':memory:');let source='local',token='',preview='',type='plex';
+ try{const app=express();app.use((req,res,next)=>{req.session={user:{username:'alice',source},plexServerToken:token,previewUserId:preview};res.render=(view,data)=>res.json(data);next();});registerPlayer(app,{db,requireUser:(req,res,next)=>next(),loadConfig:()=>({mediaServer:{type}})});
+ for(const scenario of [{source:'local',token:'',preview:'',type:'plex',mode:'sign-in'},{source:'plex',token:'own',preview:'',type:'plex',mode:'ready'},{source:'plex',token:'own',preview:'bob',type:'plex',mode:'preview'},{source:'plex',token:'own',preview:'',type:'navidrome',mode:'unsupported'}]){
+ ({source,token,preview,type}=scenario);const workspace=(await request(app).get('/listening-workspace')).body,browse=(await request(app).get('/api/player/queue')).body;assert.equal(workspace.playerAccess.mode,scenario.mode);assert.equal(workspace.canSave,scenario.mode==='ready');assert.equal(browse.access.mode,scenario.mode);
+ if(scenario.mode!=='ready')assert.ok([403,409].includes((await request(app).get('/api/player/stream/1')).status));
+ }
+ }finally{db.close();}
+});

@@ -1,3 +1,4 @@
+import {playerAccess} from '../services/player-access.js';
 import {radioPolicy,searchPlayerLibrary,listeningContext,listeningEntryPoints} from '../services/player-discovery.js';
 import {reportPlexPlayback} from '../services/player-plex-reporting.js';
 import {resolveRatedItem} from '../services/player-item-preferences.js';
@@ -17,7 +18,7 @@ export function registerPlayer(app,{db,requireUser,loadConfig,buildAppApiUrl,bui
  app.get('/api/player/entrypoints',requireUser,(req,res)=>{res.set('Cache-Control','no-store');res.json({items:listeningEntryPoints(db,String(getPreviewUserId?.(req)||req.session.user.username||''))});});
  app.get('/api/player/search',requireUser,(req,res)=>{res.set('Cache-Control','no-store');res.json(searchPlayerLibrary(db,String(getPreviewUserId?.(req)||req.session.user.username||''),req.query));});
  app.get('/api/player/context/:key',requireUser,(req,res)=>{res.set('Cache-Control','no-store');const value=listeningContext(db,String(getPreviewUserId?.(req)||req.session.user.username||''),String(req.params.key),loadConfig());if(!value)return res.sendStatus(404);res.json(value);});
- app.get('/listening-workspace',requireUser,(req,res)=>{res.set('Cache-Control','no-store');res.render('listening-workspace',{user:req.session.user,canSave:(loadConfig().mediaServer?.type||'plex')==='plex'&&req.session.user.source==='plex'&&!!req.session.plexServerToken&&!req.session.previewUserId});});
+ app.get('/listening-workspace',requireUser,(req,res)=>{res.set('Cache-Control','no-store');const access=playerAccess(loadConfig(),req.session);res.render('listening-workspace',{user:req.session.user,canSave:access.mode==='ready',playerAccess:access});});
  app.get('/api/player/selection',requireUser,(req,res)=>{res.set('Cache-Control','no-store');try{res.json(getPlayerSelection(db,String(getPreviewUserId?.(req)||req.session.user.username||''),{kind:String(req.query.kind||''),key:String(req.query.key||'').slice(0,256),artist:String(req.query.artist||'').slice(0,300),album:String(req.query.album||'').slice(0,300)}));}catch(error){res.status(400).json({error:error.message});}});
  app.post('/api/player/listen',requireUser,async(req,res)=>{
   res.set('Cache-Control','no-store');const config=loadConfig(),user=req.session.user,body=req.body||{};
@@ -117,9 +118,9 @@ export function registerPlayer(app,{db,requireUser,loadConfig,buildAppApiUrl,bui
  const listener=req=>String(getPreviewUserId?.(req)||req.session?.user?.username||'').trim();
  app.get('/api/player/queue',requireUser,(req,res)=>{
   res.set('Cache-Control','no-store');
-  const config=loadConfig(),playback=(config.mediaServer?.type||'plex')!=='plex'?'unsupported':req.session.user.source==='plex'&&req.session.plexServerToken&&!req.session.previewUserId?'ready':'sign-in';
+  const config=loadConfig(),access=playerAccess(config,req.session),playback=access.mode==='preview'?'sign-in':access.mode;
   const tracks=getRoomTracks(db,listener(req),{query:req.query.q,source:req.query.key?'all':req.query.source,playlist:req.query.playlist,offset:req.query.offset,key:req.query.key});
-  res.json({tracks,hasMore:tracks.length===50&&req.query.source!=='shuffle'&&!req.query.key,playlists:getRoomPlaylists(db,listener(req)),listener:listener(req),playback});
+  res.json({tracks,hasMore:tracks.length===50&&req.query.source!=='shuffle'&&!req.query.key,playlists:getRoomPlaylists(db,listener(req)),listener:listener(req),playback,access});
  });
  app.get('/api/player/stream/:key',requireUser,async(req,res)=>{
   res.set({'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'});

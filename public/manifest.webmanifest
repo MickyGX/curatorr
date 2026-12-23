@@ -1,7 +1,7 @@
 {
   "name": "Curatorr",
   "short_name": "Curatorr",
-  "description": "Smart playlist curator for Plex — automatic skip detection and playlist management",
+  "description": "Your music, listening history and curated playlists",
   "start_url": "/overview",
   "scope": "/",
   "display": "standalone",
@@ -9,7 +9,7 @@
   "theme_color": "#8b5cf6",
   "icons": [
     {
-      "src": "/icons/curatorr-icon.png",
+      "src": "/icons/curatorr-icon.png?v=c-record-20261223",
       "sizes": "1254x1254",
       "type": "image/png",
       "purpose": "any"

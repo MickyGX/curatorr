@@ -117,7 +117,7 @@ export function createAudioTransport({nativeAudio,window,fetch,identity,advance=
     clearUpcoming(){cancelPlan();store?.pin([track?.key,tail?.trackKey].filter(Boolean));message='Upcoming decoded audio cleared; current audio kept';tell();},
     clear(){stopBuffered();store?.clear();message='Audio preparation cleared';tell();},
     setWaveformEnabled(value){waveformEnabled=!!value;tell();},
-    sample(mode=0){const data=new Uint8Array(analyser?.frequencyBinCount||512),playing=!!analyser&&!audio.paused;if(playing){if(mode===1)analyser.getByteFrequencyData(data);else analyser.getByteTimeDomainData(data);}else data.fill(mode===1?0:128);return {data,active:playing};},
+    sample(mode=0){const data=new Uint8Array(analyser?.frequencyBinCount||512),playing=!!analyser&&!audio.paused;if(playing){if(mode===1)analyser.getByteFrequencyData(data);else analyser.getByteTimeDomainData(data);}else data.fill(mode===1?0:128);return {data,active:playing,sampleRate:context?.sampleRate||48000};},
     destroy(){destroyed=true;stopBuffered();store?.clear();nativeAudio.pause();for(const [name,handler]of forwarded)nativeAudio.removeEventListener(name,handler);context?.close();}
   });
   return audio;

@@ -103,3 +103,60 @@
 /* Keep Now playing present even when its larger Listening Room panel is visible. */
 #mini-player.mini-contextual .mini-track-block{display:block}
 @media(max-width:760px){#mini-player.mini-contextual .player-up-next{top:55px;right:16px;min-height:26px}}
+
+/* The workspace owns the viewport; scrolling stays inside the active page. */
+html,body{overscroll-behavior:none}html{height:100dvh}iframe{inset:0 auto auto 0;max-width:100%}
+body{--player-height:122px;--notice-height:0px}body.has-player-notice{--notice-height:38px}
+#mini-player{height:calc(var(--player-height) + var(--notice-height));padding-bottom:calc(14px + var(--notice-height));min-width:0}
+body.has-mini iframe,body.player-workspace.has-mini .player-queue-drawer{height:calc(100% - var(--player-height) - var(--notice-height))}
+body.has-mini .queue-backdrop{bottom:calc(var(--player-height) + var(--notice-height))}
+#mini-notice{position:absolute;bottom:4px;left:16px;right:16px;min-width:0;min-height:30px;display:flex;align-items:center;justify-content:center;gap:10px;font-size:10px;line-height:1.35}
+#mini-status{position:static;white-space:normal;overflow-wrap:anywhere;font-size:inherit;min-width:0}
+#mini-retry{flex:none;font-size:11px;line-height:1.2;padding:7px 10px;border:1px solid var(--mini-line);border-radius:6px}
+.mini-feedback-status.is-error{left:16px;right:16px;bottom:calc(100% + 8px);width:auto;max-width:420px;overflow-wrap:anywhere}
+@media(max-width:760px){
+ body{--player-height:182px}body.has-player-notice{--notice-height:48px}
+ #mini-player{padding-bottom:calc(90px + var(--notice-height))}
+ .mini-control-row{bottom:calc(47px + var(--notice-height));left:44px;right:44px;gap:4px}
+ .mini-control-row .mini-transport{gap:4px}
+ .mini-progress{bottom:calc(12px + var(--notice-height))}
+ .mini-volume #mini-mute,.mini-volume #mini-queue{bottom:calc(50px + var(--notice-height))}
+ #mini-notice{min-height:40px;justify-content:space-between}
+}
+
+/* Scrolling the room must not resize the next-track context. */
+.mini-side .player-up-next img,#mini-player.mini-contextual .player-up-next img{width:32px;height:32px;flex:0 0 32px}
+@media(max-width:760px){
+ .mini-side .player-up-next,#mini-player.mini-contextual .player-up-next{min-height:28px}
+ .mini-side .player-up-next img,#mini-player.mini-contextual .player-up-next img{width:28px;height:28px;flex-basis:28px}
+ #mini-player.mini-contextual .player-up-next small,.mini-side .player-up-next small{font-size:8px;line-height:10px}
+ #mini-player.mini-contextual .player-up-next strong,.mini-side .player-up-next strong{font-size:10px;line-height:13px;margin-top:1px}
+ .mini-volume #mini-compact{top:auto;right:12px;bottom:calc(50px + var(--notice-height))}
+ .mini-volume #mini-queue{right:44px}
+ .mini-volume #mini-mute{left:12px}
+ .mini-control-row{left:44px;right:76px}
+ .mini-track-block{grid-column:1/-1;max-width:100%}
+}
+@media(max-width:400px){
+ .mini-control-row{gap:4px}.mini-control-row .mini-transport{gap:4px}
+ .mini-transport button{width:24px;height:28px}
+ .mini-feedback>button{width:24px;padding:4px}.mini-star-outline,.mini-star-fill{inset:7px 2px}
+}
+
+/* Optional flowing progress stays within the seek strip and respects reduced motion. */
+.player-flow{display:none;overflow:hidden;pointer-events:none}
+.player-flow path{fill:var(--mini-accent,var(--accent,#b5a1ff))!important;stroke:none!important;opacity:.22;animation:player-flow-drift 8s linear infinite;transform-box:view-box}
+.player-flow path:nth-child(2){animation-duration:11s;opacity:.3}.player-flow path:nth-child(3){animation-duration:14s;opacity:.4}
+@keyframes player-flow-drift{to{transform:translateX(-800px)}}
+@media(prefers-reduced-motion:reduce){.player-flow path{animation:none!important}}
+
+.mini-progress svg{stroke-width:5}
+body.player-flowing.player-is-playing .mini-progress .player-flow{display:block}
+#mini-player{isolation:isolate}
+body.player-art-background #mini-player::before{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(#14151bdb,#14151bea),var(--player-art,none) center/cover;clip-path:inset(0)}
+body.player-art-background #mini-player{--mini-panel:#1b1c22;--mini-text:#eeeef4;--mini-muted:#c2c1cd}
+
+/* Low, mid and high bands use distinct shades of the chosen accent. */
+.player-flow path{animation:none!important;fill:color-mix(in srgb,var(--mini-accent,var(--accent,#b5a1ff)) 65%,white)!important;opacity:.36}
+.player-flow path:nth-child(2){fill:var(--mini-accent,var(--accent,#b5a1ff))!important;opacity:.5}
+.player-flow path:nth-child(3){fill:color-mix(in srgb,var(--mini-accent,var(--accent,#b5a1ff)) 65%,#564080)!important;opacity:.55}

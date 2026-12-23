@@ -101,3 +101,23 @@ html.room-expanded,body.room-expanded{overflow:hidden!important}.listening-room.
 /* Paused/preparing playback shows its cover, retaining the visualiser preference. */
 .listening-room .room-artwork.is-visualising:not(.is-playing) canvas{opacity:0}
 .listening-room .room-artwork.is-visualising:not(.is-playing) img,.listening-room .room-artwork.is-visualising:not(.is-playing) #room-no-art{opacity:1}
+
+.room-account-notice{padding:14px 16px;margin:0 0 20px;border:1px solid var(--room-line);border-radius:10px;font-size:12px;line-height:1.6;overflow-wrap:anywhere}.room-account-notice p{margin:0}.room-account-notice a{display:inline-block;margin-top:8px;color:var(--accent)}
+
+/* Optional flowing progress stays within the seek strip and respects reduced motion. */
+.player-flow{display:none;overflow:hidden;pointer-events:none}
+.player-flow path{fill:var(--mini-accent,var(--accent,#b5a1ff))!important;stroke:none!important;opacity:.22;animation:player-flow-drift 8s linear infinite;transform-box:view-box}
+.player-flow path:nth-child(2){animation-duration:11s;opacity:.3}.player-flow path:nth-child(3){animation-duration:14s;opacity:.4}
+@keyframes player-flow-drift{to{transform:translateX(-800px)}}
+@media(prefers-reduced-motion:reduce){.player-flow path{animation:none!important}}
+
+.room-immersive-mini-progress svg{stroke-width:5}
+.room-flowing.room-is-playing .room-immersive-mini-progress .player-flow{display:block}
+.room-now{position:relative;isolation:isolate}
+.room-art-background .room-now::before{content:'';position:absolute;inset:-12px;z-index:-1;border-radius:12px;pointer-events:none;background:linear-gradient(#14151bdf,#14151bf0),var(--player-art,none) center/cover}
+.room-art-background .room-now{color:#eeeef4;--room-muted:#c2c1cd}
+
+/* Low, mid and high bands use distinct shades of the chosen accent. */
+.player-flow path{animation:none!important;fill:color-mix(in srgb,var(--mini-accent,var(--accent,#b5a1ff)) 65%,white)!important;opacity:.36}
+.player-flow path:nth-child(2){fill:var(--mini-accent,var(--accent,#b5a1ff))!important;opacity:.5}
+.player-flow path:nth-child(3){fill:color-mix(in srgb,var(--mini-accent,var(--accent,#b5a1ff)) 65%,#564080)!important;opacity:.55}
