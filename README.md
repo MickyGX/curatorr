@@ -15,7 +15,21 @@
 
 Curatorr is a self-hosted Plex, Jellyfin, and Emby companion for playback tracking, smart playlist generation, artist discovery, and optional Lidarr automation.
 
-## Preview
+## Explore the 1.0 preview
+
+Curatorr 1.0 brings a refreshed interface, listening insights, Library and Discovery tabs, an illustrated playlist builder and Listening Room with Plex playback.
+
+[Watch the 28-second promo](https://github.com/user-attachments/assets/b5f9356b-c23e-47df-a2c3-d37097205a41) · [Watch the full walkthrough](https://github.com/user-attachments/assets/de9fdaf1-a620-4336-ad87-006dd37267e8) · [Screenshot gallery](https://github.com/MickyGX/curatorr/wiki/1.0-Preview-Screenshots)
+
+[![Explore Curatorr 1.0](https://raw.githubusercontent.com/MickyGX/curatorr/724e2afd85219862280e73d87c2dbfd47fa36157/docs/release/1.0-launch-pack/media/promo-poster.jpg)](https://github.com/user-attachments/assets/b5f9356b-c23e-47df-a2c3-d37097205a41)
+
+Start with the [installation, backup and rollback guide](https://github.com/MickyGX/curatorr/wiki/1.0-Preview). Stable 0.1.123 includes in-app backup and restore. Back up before upgrading and retain the previous image with its matching data. The preview has a dedicated image; `latest` remains stable.
+
+Browser playback requires your own Plex sign-in. Jellyfin, Emby and Navidrome retain their source-specific curation tools. Non-Plex browser playback and offline downloads are not included; direct slskd acquisition is experimental. The existing builder and Classic interface remain available. Classic changes the interface, not the database version.
+
+[Report preview feedback](https://github.com/MickyGX/curatorr/issues) with the version, source, device/browser and reproduction steps.
+
+## Stable interface
 
 ![Curatorr dashboard overview](docs/media/curatorr-dashboard.png)
 
