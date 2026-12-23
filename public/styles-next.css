@@ -2543,3 +2543,9 @@ html:has(.ui-next){
   }
 }
 .ui-next img[src$="/icons/next/music.svg"]{padding:8px!important;object-fit:contain!important;filter:invert(1);opacity:.55}[data-theme="day"] .ui-next img[src$="/icons/next/music.svg"]{filter:none}
+
+/* The host reserves the player height; framed pages need only a normal end gap. */
+html[data-player-workspace="1"] .ui-next main.dash-content{padding-bottom:32px!important}
+html[data-player-workspace="1"] .room-workspace .listening-room:not(.room-immersive){padding-bottom:0}
+html[data-player-workspace="1"]:has(#listening-room){scroll-padding-bottom:32px}
+html[data-player-workspace="1"] .listening-room :is(button,input,select,a){scroll-margin-bottom:32px}

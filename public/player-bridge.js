@@ -5,6 +5,7 @@ const localPath=url=>url.pathname+url.search+url.hash;
 if(document.body.classList.contains('ui-next')){
   if(window===window.top&&routes.has(location.pathname))location.replace('/listening-workspace?path='+encodeURIComponent(localPath(location)));
   else if(window!==window.parent){
+    document.documentElement.dataset.playerWorkspace="1";
     const send=message=>parent.postMessage(message,location.origin);
     installHeaderPlayer(document,send);
     let settingsTrigger;
