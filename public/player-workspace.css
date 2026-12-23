@@ -63,3 +63,13 @@
 @media(max-width:760px){#mini-player{height:158px}.mini-side{display:contents}.mini-side .player-up-next{position:absolute;left:16px;right:16px;top:55px;min-height:26px}.mini-side .player-up-next img{width:24px;height:24px}.mini-side .player-up-next small{font-size:8px;line-height:10px}.mini-side .player-up-next strong{font-size:10px;line-height:13px;margin-top:1px}body.has-mini iframe{height:calc(100% - 158px)}body.has-mini .queue-backdrop{bottom:158px}body.player-workspace.has-mini .player-queue-drawer{height:calc(100% - 158px)}#mini-player.mini-contextual .mini-track-block{display:none}#mini-player.mini-contextual .player-up-next{top:14px;right:112px;min-height:38px}.mini-transport{left:16px}}
 
 .mini-track-block .mini-identity{width:100%}@media(max-width:760px){#mini-player{align-items:start}#mini-player.mini-contextual .player-up-next{right:120px}}
+
+/* Keep the right-hand context aligned, with artwork on the outer edge. */
+.mini-transport button,.mini-volume button{padding:0;flex:none}
+.mini-side .player-up-next{width:100%;flex-direction:row-reverse;text-align:right;justify-content:flex-start}
+.mini-side .player-up-next>span{flex:1;min-width:0}
+@media(min-width:761px){
+ #mini-player.mini-contextual .mini-side{display:flex;grid-column:4;grid-row:1}
+ #mini-player.mini-contextual #mini-up-next,#mini-player.mini-contextual .mini-volume{grid-column:auto;grid-row:auto}
+ .mini-playback{min-width:0}.mini-transport{min-height:34px}
+}

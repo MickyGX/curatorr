@@ -83,3 +83,15 @@ html.room-expanded,body.room-expanded{overflow:hidden!important}.listening-room.
 .room-immersive-controls .player-up-next{padding-top:8px;margin-top:2px;border-top:1px solid var(--room-line);gap:10px;align-items:center}.room-immersive-controls .player-up-next img{width:32px;height:32px;border-radius:5px}.room-immersive-controls .player-up-next small{font-size:8px;line-height:10px;letter-spacing:.06em;text-transform:uppercase}.room-immersive-controls .player-up-next strong{font-size:11px;line-height:14px;margin-top:2px}.room-immersive-controls .player-up-next .up-next-artist{display:block;font-size:10px;line-height:12px;margin-top:1px;color:var(--room-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.room-immersive-controls .player-up-next>span{flex:1;min-width:0}
 
 .room-lyrics{padding:20px 0;max-height:540px;overflow:auto;scrollbar-width:none}.room-lyrics::-webkit-scrollbar{display:none}.room-lyrics [data-lyrics-status]{font-size:11px;color:var(--room-muted);margin:0 0 20px}.room-lyrics [data-lyrics-lines]{display:grid;gap:14px}.room-lyrics [data-lyrics-lines] p{font-size:clamp(16px,2vw,21px);font-weight:600;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;margin:0;opacity:.6}.room-lyrics [aria-current=true]{opacity:1!important;color:var(--accent)}
+
+/* One centred compact row: transport followed by right-aligned next-track context. */
+.listening-room.room-immersive .room-immersive-controls:not([hidden]){width:min(500px,100%);grid-template-columns:auto minmax(0,220px);justify-content:center;align-items:center;gap:10px 20px}
+.room-immersive-controls .room-immersive-mini-identity{grid-column:1/-1}
+.room-has-visible-now .room-immersive-mini-buttons,.room-immersive-controls .room-immersive-mini-buttons{grid-column:1;justify-content:flex-start;align-items:center}
+.room-immersive-controls .player-up-next{grid-column:2;flex-direction:row-reverse;justify-content:flex-start;text-align:right;width:100%;padding:0;margin:0;border:0}
+.room-immersive-controls .player-up-next>span{flex:1;min-width:0}
+.room-immersive-mini-buttons button{padding:0;flex:none}
+@media(max-width:420px){
+ .listening-room.room-immersive .room-immersive-controls:not([hidden]){grid-template-columns:auto minmax(0,1fr);gap:8px 12px;padding:12px}
+ .room-immersive-mini-buttons{gap:4px}.room-immersive-mini-buttons button{width:24px;height:28px}
+}
