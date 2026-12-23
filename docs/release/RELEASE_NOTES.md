@@ -1,6 +1,6 @@
 # Release Notes
 
-## v0.1.124 (prepared, not published)
+## v0.1.124 (2026-12-23)
 
 - Fixed YouTube imports matching a different artist's song with the same title (#221).
 - Fixed scheduled global imported playlist refreshes leaving recipients' copies stale (#222).
