@@ -2477,7 +2477,7 @@ export function registerPages(app, ctx) {
     const config = loadConfig();
     const { adminPreview, role, userPlexId } = await buildPageScope(req, config);
     const roomTracks = userPlexId ? getRecentHistory(db, userPlexId, 12, 0) : [];
-    res.render('listening-room', { user: req.session.user, role, actualRole: getActualRole(req), adminPreview, config: safeConfig(config), roomTracks });
+    res.render('listening-room', { user: req.session.user, role, actualRole: getActualRole(req), adminPreview, config: safeConfig(config), roomSourceType: config.mediaServer?.type || 'plex', roomTracks });
   });
 
   app.get('/history', requireUser, requireWizardComplete, requireUserWizardComplete, async (req, res) => {

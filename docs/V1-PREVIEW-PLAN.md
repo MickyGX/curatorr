@@ -12,7 +12,7 @@ The candidate adds local player-session and per-listener rating storage. A copie
 
 ## Dedicated image and announcement
 
-Proposed channel: a dedicated `1.0-preview` image tag plus immutable revision tags from this branch, never `latest` or the main development tag. An eventual manual preview workflow should build only the app and use its own concurrency/cache scope. The existing release workflow publishes `latest` for version tags, so do not use a `v1.0.0-*` tag without reviewing that workflow first.
+Proposed channel: a dedicated `1.0-preview` image tag plus immutable revision tags from this branch, never `latest` or the main development tag. The dedicated manual preview workflow builds only the app with its own concurrency/cache scope. The existing release workflow publishes `latest` for version tags, so do not use a `v1.0.0-*` tag without reviewing that workflow first.
 
 Keep the stable 0.1 line available. A separately approved 0.1 maintenance release can announce the trial, link to the exact image and trial guide, explain limitations and invite feedback. Announce only the verified capability set. Direct acquisition is fixture-tested with a real-service integration gate, and the player still has explicit audio/device gates.
 
@@ -44,3 +44,6 @@ Implemented opt-in search, file/quality review, owned batches, progress/retry/ca
 ## Review gates
 
 Before trial publication: complete local regression/browser checks, confirm there are no copied credentials or user databases in Git/Docker context, review image publishing triggers and provide tested backup/restore instructions. Before 1.0: integration tests for playback/acquisition, upgrade and rollback against representative copied installations, provider and role coverage, phone/desktop checks, and a documented cutover plan. User approval is still needed to publish or deploy.
+
+
+Current public installation, source/account scope and rollback instructions: [first public preview guide](1.0-PUBLIC-PREVIEW.md). Full browser upload/restore and automatic Docker restart passed on the isolated QNAP preview on 23 December; the previous image and matching stopped-container backup remain available. This does not publish an image or certify physical mobile/background playback.

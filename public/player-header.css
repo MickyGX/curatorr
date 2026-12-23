@@ -43,7 +43,7 @@
  .ui-next .b-notification-host{flex-basis:28px;width:28px}
  .ui-next .b-notifications{width:28px;height:36px;padding:4px}
  .ui-next .dash-user{width:30px!important;flex-basis:30px!important}
- .ui-next .user-pill{padding:0!important}
+ .ui-next .user-pill{padding:0!important;box-sizing:border-box;width:100%!important;max-width:100%!important;min-width:0!important}
  .ui-next .user-avatar{width:26px!important;height:26px!important}
  .ui-next .b-notification-panel{right:calc(-30px - var(--shell-gap))}
  .ui-next .header-mini-player{right:6px}

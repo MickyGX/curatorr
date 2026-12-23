@@ -91,7 +91,7 @@
       .slice(0, 6);
     const displayHighlights = normalizedHighlights.length
       ? normalizedHighlights
-      : preview ? ['Changed: A refreshed interface, with Library and Discovery bringing related tools together.', 'Changed: An illustrated playlist builder with the existing editor still available.', 'Preview: Listening Room now plays Plex audio in this browser. Direct acquisition remains a visual preview.'] : ['Release notes are available for this version.'];
+      : preview ? ['Changed: A refreshed interface, with Library and Discovery bringing related tools together.', 'Changed: An illustrated playlist builder with the existing editor still available.', 'Preview: Listening Room now plays Plex audio in this browser. Direct acquisition is experimental; real-service validation is still open.'] : ['Release notes are available for this version.'];
     const parsedHighlights = displayHighlights.map((item) => {
       const match = String(item || '').match(/^([A-Za-z][A-Za-z\s]+):\s*(.+)$/);
       const section = match ? String(match[1] || '').trim() : 'Update';

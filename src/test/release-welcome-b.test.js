@@ -34,7 +34,7 @@ test('preview welcome renders and links to a guide rather than an unpublished re
   assert(dialog, 'Welcome must render rather than silently fail');
   assert(dialog.innerHTML.includes('Preview guide'));
   assert(dialog.innerHTML.includes('Listening Room now plays Plex audio'));
-  assert(dialog.innerHTML.includes('Direct acquisition remains a visual preview'));
+  assert(dialog.innerHTML.includes('Direct acquisition is experimental; real-service validation is still open'));
   assert(!dialog.innerHTML.includes('releases/tag/'));
   assert(!dialog.innerHTML.includes('Dashboard Settings'));
   assert(!dialog.innerHTML.includes('release-welcome-settings'),'Appearance stays in Settings and the account menu');
