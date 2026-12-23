@@ -175,3 +175,13 @@ body.player-art-background #mini-player{--mini-panel:#1b1c22;--mini-text:#eeeef4
 }
 
 @media(max-width:760px){.mini-track-block,#mini-player.mini-contextual .mini-track-block{grid-column:auto;grid-row:auto}}
+
+/* One compact context row removes the space once needed by stacked metadata. */
+@media(max-width:760px){
+ body{--player-height:128px}
+ #mini-player{padding-bottom:calc(68px + var(--notice-height))}
+ .mini-track-block,#mini-player.mini-contextual .mini-track-block,.mini-side .player-up-next,#mini-player.mini-contextual .player-up-next{top:8px;height:40px;min-height:40px}
+ .mini-control-row{bottom:calc(36px + var(--notice-height))}
+ .mini-volume #mini-mute,.mini-volume #mini-queue,.mini-volume #mini-compact{bottom:calc(39px + var(--notice-height))}
+ .mini-progress{bottom:calc(6px + var(--notice-height))}
+}
