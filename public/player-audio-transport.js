@@ -5,7 +5,7 @@ import {preparedPeaks} from './player-peaks.js';
 // HTML-audio-compatible facade. The engine remains the sole owner of the queue.
 export function createAudioTransport({nativeAudio,window,fetch,identity,advance=()=>false,onGraph=()=>{},onChange=()=>{},setTimer=setTimeout,clearTimer=clearTimeout}) {
   const audio=new EventTarget();let context,analyser,input,volumeNode,nativeSource,store;
-  let waveformEnabled=false;
+  let waveformEnabled=false,directOnly=false;
   let mode='off',track=null,url='',active=null,tail=null,plan=null,desired=null,preparing='',generation=0,controller=null;
   let paused=true,offset=0,volume=.65,muted=false,timer=null,pumping=false,destroyed=false,backend='direct',message='Direct streaming',attempted='',loadingMetadata=false;
   const preference='curatorr-transitions:'+identity;
@@ -55,7 +55,7 @@ export function createAudioTransport({nativeAudio,window,fetch,identity,advance=
   function stopBuffered(){desired=null;cancelPlan();stopTail();active?.stop();active=null;paused=true;offset=0;clearTimer(timer);timer=null;}
   async function play(){
     const token=++generation;controller?.abort();controller=new AbortController();const signal=controller.signal;
-    const allowed=mode!=='off'&&!window.navigator.connection?.saveData&&!/2g/.test(window.navigator.connection?.effectiveType||'');
+    const allowed=!directOnly&&mode!=='off'&&!window.navigator.connection?.saveData&&!/2g/.test(window.navigator.connection?.effectiveType||'');
     if(active){await ensureContext();if(token!==generation||signal.aborted)throw new DOMException('Playback cancelled','AbortError');active.stop();active=createVoice(context,active.buffer,input,{when:context.currentTime+.02,offset:Math.min(offset,Math.max(0,active.buffer.duration-.001))});active.trackKey=track.key;const voice=active;voice.source.onended=()=>{pump();if(active===voice)finishBuffered();};paused=false;emit('playing');emit('play');tick();return;}
     if(allowed&&track&&await ensureContext()){
       try{
@@ -70,7 +70,7 @@ export function createAudioTransport({nativeAudio,window,fetch,identity,advance=
         const voice=active;voice.source.onended=()=>{pump();if(active===voice)finishBuffered();};paused=false;
         message='Decoded audio · preparing the next boundary';tell();emit('playing');emit('play');tick();return;
       }catch(error){if(error.name==='AbortError'||token!==generation)throw error;active=null;backend='direct';message='Direct stream fallback · '+error.message;tell();}
-    }else{backend='direct';message=mode==='off'?'Direct streaming':'Direct streaming · audio preparation unavailable or data saving enabled';tell();}
+    }else{backend='direct';message=directOnly?'MP3 conversion · prepared track':mode==='off'?'Direct streaming':'Direct streaming · audio preparation unavailable or data saving enabled';tell();}
     if(token!==generation||signal.aborted)throw new DOMException('Playback cancelled','AbortError');
     return nativeAudio.play();
   }
@@ -79,7 +79,7 @@ export function createAudioTransport({nativeAudio,window,fetch,identity,advance=
   }
   function setPlan(value){
     desired=value?.track||null;
-    if(!desired||mode==='off'||value.blocked){if(plan||preparing)cancelPlan();store?.pin([track?.key,tail?.trackKey].filter(Boolean));return;}
+    if(!desired||directOnly||mode==='off'||value.blocked){if(plan||preparing)cancelPlan();store?.pin([track?.key,tail?.trackKey].filter(Boolean));return;}
     if(!active||paused||tail||!store||position()<.25)return;
     const signature=track.id+'|'+desired.id+'|'+mode+'|'+value.sameAlbum;if(attempted===signature)return;
     if(plan?.track.id===desired.id&&plan.mode===mode&&plan.sameAlbum===value.sameAlbum||preparing===desired.id)return;
@@ -110,7 +110,7 @@ export function createAudioTransport({nativeAudio,window,fetch,identity,advance=
     muted:{get:()=>muted,set:value=>{muted=!!value;nativeLevel();emit('volumechange');}}
   });
   Object.assign(audio,{play,pause,ensureContext,setPlan,status,
-    selectTrack(value){track=value;store?.pin([track?.key].filter(Boolean));},
+    selectTrack(value,options={}){track=value;directOnly=options.directOnly===true;store?.pin([track?.key].filter(Boolean));},
     setMode(value){mode=['gapless','2','4','6','8'].includes(String(value))?String(value):'off';cancelPlan();try{window.localStorage?.setItem(preference,mode);}catch{}message=active?'New transition setting applies to the next boundary':mode==='off'?'Direct streaming':'Prepared transitions on · press Play or select a track';tell();},
     removeAttribute(name){if(name==='src'){stopBuffered();url='';nativeAudio.removeAttribute('src');}},
     load(){if(active)return;nativeAudio.load();},

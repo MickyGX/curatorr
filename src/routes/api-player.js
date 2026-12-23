@@ -7,12 +7,13 @@ import {playerRatingChoice,playerPreferences,rememberPlayerRating} from '../serv
 import {createPlayerHistory} from '../services/player-history.js';
 import {getPlayerSelection} from '../services/player-selection.js';
 import {lyricStream,parseLyrics,readLyricText} from '../services/player-lyrics.js';
+import {createPlexConversion,conversionTrack} from '../services/player-conversion.js';
 import {Readable} from 'node:stream';
 import {pipeline} from 'node:stream/promises';
 import {getRoomTracks,getRoomPlaylists,validPartPath,validRange,audioMime} from '../services/listening-room.js';
 
 export function registerPlayer(app,{db,requireUser,loadConfig,buildAppApiUrl,buildPlexAuthHeaders,getPreviewUserId}){
- const history=createPlayerHistory(db);
+ const history=createPlayerHistory(db),convert=createPlexConversion();
  app.get('/api/player/entrypoints',requireUser,(req,res)=>{res.set('Cache-Control','no-store');res.json({items:listeningEntryPoints(db,String(getPreviewUserId?.(req)||req.session.user.username||''))});});
  app.get('/api/player/search',requireUser,(req,res)=>{res.set('Cache-Control','no-store');res.json(searchPlayerLibrary(db,String(getPreviewUserId?.(req)||req.session.user.username||''),req.query));});
  app.get('/api/player/context/:key',requireUser,(req,res)=>{res.set('Cache-Control','no-store');const value=listeningContext(db,String(getPreviewUserId?.(req)||req.session.user.username||''),String(req.params.key),loadConfig());if(!value)return res.sendStatus(404);res.json(value);});
@@ -55,10 +56,18 @@ export function registerPlayer(app,{db,requireUser,loadConfig,buildAppApiUrl,bui
  app.get('/api/player/lyrics/:key',requireUser,preferenceListener,async(req,res)=>{
   try{const track=await ownRatedTrack(req),stream=lyricStream(track);if(!stream)return res.json({available:false,timed:false,lines:[],message:'Plex has no supported lyrics for this track.'});const config=loadConfig(),response=await fetch(buildAppApiUrl(config.plex.url,stream.path.slice(1)),{headers:buildPlexAuthHeaders(req.session.plexServerToken,{Accept:'text/plain'}),redirect:'error',signal:AbortSignal.timeout(12000)});const lyrics=parseLyrics(await readLyricText(response));res.json({available:lyrics.lines.some(line=>line.text.trim()),provider:stream.provider,...lyrics});}catch{res.status(502).json({error:'Lyrics are unavailable from your Plex account.'});}
  });
+ app.post('/api/player/convert/:key',requireUser,preferenceListener,async(req,res)=>{
+  if(process.env.CURATORR_PLEX_CONVERSION!=='1')return res.status(409).json({error:'Plex conversion is not enabled on this instance.'});
+  const controller=new AbortController(),close=()=>controller.abort();res.on('close',close);
+  try{const track=await ownRatedTrack(req),config=loadConfig(),data=await convert({actor:req.session.user.username,base:config.plex.url,key:req.params.key,track,libraries:config.plex.libraries||[],headers:buildPlexAuthHeaders(req.session.plexServerToken),signal:controller.signal});if(!res.destroyed)res.set({'Content-Type':'audio/mpeg','X-Content-Type-Options':'nosniff','Cache-Control':'private, no-store'}).send(data);}
+  catch{if(!res.destroyed)res.status(502).json({error:'Plex conversion could not be prepared. This track may be unavailable, too long or over the memory limit. Your queue is kept.'});}
+  finally{res.off('close',close);controller.abort();}
+ });
  app.get('/api/player/info/:key',requireUser,preferenceListener,async(req,res)=>{
   try{const track=await ownRatedTrack(req),media=track.Media?.[0]||{},part=media.Part?.[0]||{},stream=(part.Stream||[]).find(s=>Number(s.streamType)===2)||{};
    const finite=value=>value!==null&&value!==undefined&&value!==''&&Number.isFinite(Number(value))?Number(value):null;
-   res.json({loudness:{gain:finite(stream.gain),albumGain:finite(stream.albumGain),peak:finite(stream.peak),albumPeak:finite(stream.albumPeak)},codec:String(media.audioCodec||stream.codec||part.container||''),container:String(part.container||media.container||''),mime:audioMime(part,media)||'',bitrate:Number(media.bitrate)||0,sampleRate:Number(stream.samplingRate)||0,bitDepth:Number(stream.bitDepth)||0,channels:Number(media.audioChannels||stream.channels)||0,duration:Number(track.duration)||0,delivery:'direct',conversionAvailable:false,message:'Direct audio from Plex. Conversion fallback is not configured; browser format support varies.'});
+   let conversionAvailable=process.env.CURATORR_PLEX_CONVERSION==='1';try{conversionTrack(track,req.params.key,loadConfig().plex.libraries||[]);}catch{conversionAvailable=false;}
+   res.json({loudness:{gain:finite(stream.gain),albumGain:finite(stream.albumGain),peak:finite(stream.peak),albumPeak:finite(stream.albumPeak)},codec:String(media.audioCodec||stream.codec||part.container||''),container:String(part.container||media.container||''),mime:audioMime(part,media)||'',bitrate:Number(media.bitrate)||0,sampleRate:Number(stream.samplingRate)||0,bitDepth:Number(stream.bitDepth)||0,channels:Number(media.audioChannels||stream.channels)||0,duration:Number(track.duration)||0,delivery:'direct',conversionAvailable,message:conversionAvailable?'Original Plex audio; optional explicit MP3 preparation for this track.':'Direct audio from Plex. Conversion is not enabled; browser format support varies.'});
   }catch{res.status(502).json({error:'Audio details could not be read from your Plex account.'});}
  });
  app.get('/api/player/preferences/:key',requireUser,preferenceListener,async(req,res)=>{
