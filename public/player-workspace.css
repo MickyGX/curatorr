@@ -99,3 +99,7 @@
 }
 
 @media(max-width:760px){.mini-side .player-up-next{width:auto}}
+
+/* Keep Now playing present even when its larger Listening Room panel is visible. */
+#mini-player.mini-contextual .mini-track-block{display:block}
+@media(max-width:760px){#mini-player.mini-contextual .player-up-next{top:55px;right:16px;min-height:26px}}
