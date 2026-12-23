@@ -35,7 +35,7 @@ A UI trial has no automatic merge-back. Keep the stable instance authoritative d
 
 Plex playback is functional with own-account direct streams, a navigation-persistent engine, queue editing, radio policies, sonic suggestions where available, local history, stars/favourites and bounded memory preparation. Curatorr administrator preview mode cannot borrow the Plex owner's credentials. Queue restoration requires explicit Play. The preview keeps provider playlist writes and Plex timeline reporting disabled; local history remains in the preview copy.
 
-Sleep timers and optional track/album loudness attenuation are being tested in the dedicated preview. Optional prepared gapless/crossfade is available for files that fit bounded browser memory; direct streaming remains the default and fallback. Persistent offline downloads, non-Plex playback, lyrics and remote-output parity remain unimplemented. See the [review and release-readiness checklist](1.0-REVIEW-CHECKLIST.md) for the exact evidence and open gates.
+Sleep timers and optional track/album loudness attenuation are being tested in the dedicated preview. Optional prepared gapless/crossfade is available for files that fit bounded browser memory; direct streaming remains the default and fallback. Optional equaliser, prepared-only measured waveforms and own-Plex plain/timed lyrics are implemented. Persistent offline downloads, non-Plex playback and remote-output parity remain unimplemented. See the [review and release-readiness checklist](1.0-REVIEW-CHECKLIST.md) for the exact evidence and open gates.
 
 ## Optional direct slskd acquisition, planned for 1.0
 
