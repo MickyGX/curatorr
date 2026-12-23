@@ -21,7 +21,8 @@ function openQueue(tab='next'){queueTrigger=document.activeElement;backdrop.hidd
 function closeQueue(){if(dialog.open)dialog.close();}
 dialog.addEventListener('close',()=>{backdrop.hidden=true;panel.setActive(false);queueTrigger?.focus();});backdrop.addEventListener('click',closeQueue);$('queue-drawer-close').addEventListener('click',closeQueue);
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&dialog.open&&!document.querySelector('.player-queue-menu:popover-open')){event.preventDefault();closeQueue();}});
-function queueCommand(command){const c=command||{},engine=host.engine,snapshot=engine.snapshot(true);switch(c.action){
+function queueCommand(command){if(host.ready)host.ready.then(()=>applyQueueCommand(command));else applyQueueCommand(command);}
+function applyQueueCommand(command){const c=command||{},engine=host.engine,snapshot=engine.snapshot(true);switch(c.action){
  case'queue-replace':if(Array.isArray(c.tracks))engine.setQueue(c.tracks,Number(c.index)||0,true,{origin:String(c.origin||'Your selection')});break;
  case'queue-add':if(c.track)engine.add([c.track],c.where==='next'?'next':'end');break;
  case'queue-play-track':if(c.track){if(!engine.current())engine.setQueue([c.track],0,true);else{engine.add([c.track],'next');if(engine.snapshot().total>snapshot.total)engine.select(snapshot.index+1,true);}}break;

@@ -1,6 +1,6 @@
 // Read-only queue data. Playback never regenerates or synchronises a playlist.
-export function getRoomTracks(db, listener, {query='', source='recent', playlist='', limit=50,offset=0,key=''}={}) {
- const size=Math.min(100,Math.max(1,Number(limit)||50)),text=String(query).trim().slice(0,120);
+export function getRoomTracks(db, listener, {query='', source='recent', playlist='', limit=50,offset=0,key='',maxLimit=100}={}) {
+ const size=Math.min(Math.max(1,Math.min(50001,Number(maxLimit)||100)),Math.max(1,Number(limit)||50)),text=String(query).trim().slice(0,120);
  if(!listener)return [];
  const params=[listener],where=[];
  let joins='LEFT JOIN track_stats s ON s.plex_rating_key=m.rating_key AND s.user_plex_id=?',order='COALESCE(s.last_played_at,0) DESC,m.rating_key';
