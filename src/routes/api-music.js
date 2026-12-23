@@ -2811,7 +2811,13 @@ export function registerApiMusic(app, ctx) {
     for (const { playlist, requested } of batch) {
       const failureKey = `${userPlexId}\n${playlist.playlistKey}`;
       try {
-        await refreshImportedCustomPlaylist(userPlexId, playlist);
+        const updated = await refreshImportedCustomPlaylist(userPlexId, playlist);
+        // Only the source's scheduled copy refreshes independently; recipients
+        // have refresh disabled and need the refreshed tracks pushed to them.
+        if (updated?.active !== false && updated?.audience === 'global'
+          && normalizeImportedSyncPeriod(playlist.importedSyncPeriod) !== 'disabled') {
+          await playlistService?.syncGlobalCustomPlaylist(userPlexId, updated, { skipOwner: true });
+        }
         importedRefreshFailures.delete(failureKey);
         if (requested) clearImportedPlaylistRefreshDue(db, userPlexId, playlist.playlistKey);
         refreshed += 1;
