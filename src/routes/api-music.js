@@ -85,10 +85,10 @@ import {
   TRACK_RATING_FILTER_VALUES,
 } from '../db.js';
 import { paginateRolledHistory } from '../history-rollup.js';
-import { buildSpotifyTrackLookups, isImportedPlaylistSourceType, normalizeImportMatchText, pickSpotifyTrackMatch } from '../services/import-matching.js';
+import { buildImportArtistKeys, buildSpotifyTrackLookups, isImportedPlaylistSourceType, normalizeImportMatchText, pickSpotifyTrackMatch } from '../services/import-matching.js';
 import { promoteCompletedRequestsFromLidarr, resolveLibraryAlbumMatch } from '../services/album-reconciliation.js';
 import { isTidalMixId } from '../services/tidal.js';
-import { cleanYouTubeChannelName, resolveYouTubeTrackIdentity } from '../services/youtube.js';
+import { resolveYouTubeTrackIdentity } from '../services/youtube.js';
 import {
   attachMissingTrackStatus,
   buildLidarrRequestIndex,
@@ -1906,30 +1906,13 @@ export function registerApiMusic(app, ctx) {
   function parseYouTubeTrackCandidates(item) {
     const rawTitle = normalizeYouTubeImportTitle(item?.title || '');
     const channelTitle = String((Array.isArray(item?.artists) && item.artists[0]?.name) || '').trim();
-    const titleCandidates = new Set();
-    const artistCandidates = new Set();
-    if (channelTitle) artistCandidates.add(channelTitle);
-    if (rawTitle) titleCandidates.add(rawTitle);
-    // "Artist - Topic" / "ArtistVEVO" channels and "Song (Official Video)" titles, cleaned.
-    const cleanedChannel = cleanYouTubeChannelName(channelTitle).name;
-    if (cleanedChannel) artistCandidates.add(cleanedChannel);
-    const identity = resolveYouTubeTrackIdentity({ title: item?.title || '', channelName: channelTitle });
-    if (identity.artistName) artistCandidates.add(identity.artistName);
-    if (identity.title) titleCandidates.add(identity.title);
-    const separators = [' - ', ' – ', ' — ', ' | ', ': '];
-    separators.forEach((separator) => {
-      const index = rawTitle.indexOf(separator);
-      if (index <= 0) return;
-      const left = rawTitle.slice(0, index).trim();
-      const right = rawTitle.slice(index + separator.length).trim();
-      if (left && right) {
-        artistCandidates.add(left);
-        titleCandidates.add(right);
-      }
-    });
+    const identity = resolveYouTubeTrackIdentity({ title: item?.title || '', channelName: channelTitle, allowColon: true });
+    // An explicit artist in the title takes precedence over the uploader. Retain the full
+    // credit for featured artists without changing the lead artist used for Lidarr requests.
+    const artistCandidates = new Set([identity.artistCredit, identity.artistName]);
     return {
-      titleCandidates: Array.from(titleCandidates).map((value) => normalizeImportMatchText(value)).filter(Boolean),
-      artistCandidates: Array.from(artistCandidates).map((value) => normalizeImportMatchText(value)).filter(Boolean),
+      titleCandidates: [...new Set([rawTitle, identity.title].map(normalizeImportMatchText).filter(Boolean))],
+      artistCandidates: [...artistCandidates].filter(Boolean),
     };
   }
 
@@ -1937,7 +1920,9 @@ export function registerApiMusic(app, ctx) {
     const parsed = parseYouTubeTrackCandidates(item);
     const seenCandidates = new Set();
     const candidates = [];
-    parsed.artistCandidates.forEach((artistKey) => {
+    parsed.artistCandidates.forEach((artist) => {
+      const artistKey = normalizeImportMatchText(artist);
+      if (!artistKey) return;
       parsed.titleCandidates.forEach((titleKey) => {
         const key = `${artistKey}::${titleKey}`;
         if (seenCandidates.has(key)) return;
@@ -1945,12 +1930,14 @@ export function registerApiMusic(app, ctx) {
         (trackLookups.byArtistTitle.get(key) || []).forEach((entry) => candidates.push({ entry, method: 'artistTitle', score: 220 }));
       });
     });
+    const hasArtist = parsed.artistCandidates.length > 0;
+    const artistKeys = buildImportArtistKeys(parsed.artistCandidates);
     parsed.titleCandidates.forEach((titleKey) => {
-      (trackLookups.byTitle.get(titleKey) || []).forEach((entry) => candidates.push({
-        entry,
-        method: 'title',
-        score: parsed.artistCandidates.length && parsed.artistCandidates.some((artistKey) => normalizeImportMatchText(entry.artistName) === artistKey) ? 180 : 120,
-      }));
+      (trackLookups.byTitle.get(titleKey) || []).forEach((entry) => {
+        // Keep title-only matches for videos without any artist information.
+        if (hasArtist && ![...buildImportArtistKeys(entry.artistName)].some((key) => artistKeys.has(key))) return;
+        candidates.push({ entry, method: hasArtist ? 'artistCredit' : 'title', score: hasArtist ? 180 : 120 });
+      });
     });
     if (!candidates.length) return { method: 'unmatched', match: null, candidates: [] };
     candidates.sort((a, b) => b.score - a.score);
