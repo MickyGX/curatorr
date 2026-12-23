@@ -95,3 +95,5 @@ html.room-expanded,body.room-expanded{overflow:hidden!important}.listening-room.
  .listening-room.room-immersive .room-immersive-controls:not([hidden]){grid-template-columns:auto minmax(0,1fr);gap:8px 12px;padding:12px}
  .room-immersive-mini-buttons{gap:4px}.room-immersive-mini-buttons button{width:24px;height:28px}
 }
+
+.room-immersive-controls .player-up-next img{background:var(--room-line)}

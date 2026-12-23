@@ -73,3 +73,5 @@
  #mini-player.mini-contextual #mini-up-next,#mini-player.mini-contextual .mini-volume{grid-column:auto;grid-row:auto}
  .mini-playback{min-width:0}.mini-transport{min-height:34px}
 }
+
+.player-up-next img{background:var(--mini-line,#ffffff12)}
