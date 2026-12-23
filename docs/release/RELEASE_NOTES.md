@@ -1,5 +1,13 @@
 # Release Notes
 
+## v0.1.123 (unreleased)
+
+- Added administrator-only full installation backup and restore, including upload inspection and a retained recovery copy.
+- Updated semver and enforced LF Docker entrypoint line endings for Windows checkouts.
+- Prepared guidance for the optional 1.0 preview. No preview image is published yet.
+
+[Full release notes](releases/v0.1.123.md) · [Announcement draft](releases/v0.1.123-announcement.md)
+
 ## v0.1.122 (2026-12-21)
 
 - Added initial Navidrome support through OpenSubsonic, including library indexing, account sign-in, playlist sync and playback polling (#26).
