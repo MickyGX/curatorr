@@ -24,7 +24,7 @@
 <%- include('./discovery-manual-search',{_lidarrAutomationEligible,_lidarrQuota,_recentAddedAlbums,_recentRequestedAlbums,_disc,fmtQuota,fmtQuotaLabel}) %>
 <%- include('./discovery-artist-pipeline',{_lidarrAutomationEligible,_lidarrQuota,_recentAddedAlbums,_recentRequestedAlbums,_disc,fmtQuota,fmtQuotaLabel}) %>
 <% if(_disc.showTrendingArtists||_disc.showTrendingTracks||_disc.showSimilarArtists){ %><details class="discovery-more"><summary>Trending and related artists<span>Explore a wider direction</span></summary><%- include('./discovery-trending',{_lidarrAutomationEligible,_lidarrQuota,_recentAddedAlbums,_recentRequestedAlbums,_disc,fmtQuota,fmtQuotaLabel}) %></details><% } %>
-<button class="btn" type="button" id="acquisition-preview-open">Preview acquisition options</button>
+<button class="btn" type="button" id="acquisition-preview-open">Acquisition options</button>
 <%- include('./acquisition-preview',{compact:true}) %>
 <% }else{ %>
 <%- include('./discovery-recent-carousels',{_lidarrAutomationEligible,_lidarrQuota,_recentAddedAlbums,_recentRequestedAlbums,_disc,fmtQuota,fmtQuotaLabel}) %>

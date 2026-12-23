@@ -629,6 +629,7 @@ export function registerSettings(app, ctx) {
     const logSettings = resolveLogSettings(config);
     const renderedConfig = {
       ...config,
+      slskd: {...config.slskd,apiKey:'',apiKeySet:!!config.slskd?.apiKey},
       analysis: normalizeAnalysisSettings(config.analysis),
       plex: {
         ...config.plex,

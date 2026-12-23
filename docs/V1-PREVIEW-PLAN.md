@@ -14,7 +14,7 @@ The candidate adds local player-session and per-listener rating storage. A copie
 
 Proposed channel: a dedicated `1.0-preview` image tag plus immutable revision tags from this branch, never `latest` or the main development tag. An eventual manual preview workflow should build only the app and use its own concurrency/cache scope. The existing release workflow publishes `latest` for version tags, so do not use a `v1.0.0-*` tag without reviewing that workflow first.
 
-Keep the stable 0.1 line available. A separately approved 0.1 maintenance release can announce the trial, link to the exact image and trial guide, explain limitations and invite feedback. Announce only the verified capability set. Direct acquisition remains a visual preview, and the player still has explicit audio/device gates.
+Keep the stable 0.1 line available. A separately approved 0.1 maintenance release can announce the trial, link to the exact image and trial guide, explain limitations and invite feedback. Announce only the verified capability set. Direct acquisition is fixture-tested with a real-service integration gate, and the player still has explicit audio/device gates.
 
 ## Testing with an existing installation
 
@@ -37,13 +37,9 @@ Plex playback is functional with own-account direct streams, a navigation-persis
 
 Sleep timers and optional track/album loudness attenuation are being tested in the dedicated preview. Optional prepared gapless/crossfade is available for files that fit bounded browser memory; direct streaming remains the default and fallback. Optional equaliser, prepared-only measured waveforms and own-Plex plain/timed lyrics are implemented. Persistent offline downloads, non-Plex playback and remote-output parity remain unimplemented. See the [review and release-readiness checklist](1.0-REVIEW-CHECKLIST.md) for the exact evidence and open gates.
 
-## Optional direct slskd acquisition, planned for 1.0
+## Optional direct slskd acquisition
 
-The Discovery visual preview offers the existing Lidarr album route alongside proposed direct slskd tracks/albums. It does not query peers, connect to slskd or download files.
-
-Implementation work still required: server-side slskd adapter and secret storage, explicit per-user permissions/approval, search and quality/file review, bounded download queue, progress/retry/cancellation, download-path confinement and filename handling, track/album identity matching, duplicate handling, import destinations and provider scan integration. Lidarr remains an option. Avoid competing with Lidarr for the same download/import, and establish one owner for each acquisition. Existing missing-track requests must keep their established behaviour.
-
-Define supported library inputs, metadata tagging and scan semantics for each provider before calling single-track acquisition complete. Direct acquisition should only offer content the operator is authorised to obtain.
+Implemented opt-in search, file/quality review, owned batches, progress/retry/cancellation and explicit confined import. The preview uses generated audio on an isolated service. No production slskd or competing Lidarr writer is enabled. Provider scanning stays manual. Successful authorised peer transfer and recording identity/tagging remain open integration gates. See [configuration, validation and rollback](1.0-ACQUISITION-PREVIEW.md).
 
 ## Review gates
 
