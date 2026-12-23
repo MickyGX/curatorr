@@ -42,6 +42,7 @@ This guide and its screenshots were refreshed against **v0.1.100**. The new [Mus
 - [Listening Report](Listening-Report.md)
 - [Playlist Imports](Playlist-Imports.md)
 - [Playlist Backup and Restore](Playlist-Backup.md)
+- [Full Installation Backup and Restore](Installation-Backup.md)
 - [Music Assistant](Music-Assistant.md)
 - [Track Analysis](Track-Analysis.md)
 - [History](History.md)
