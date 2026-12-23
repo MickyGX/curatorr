@@ -97,3 +97,7 @@ html.room-expanded,body.room-expanded{overflow:hidden!important}.listening-room.
 }
 
 .room-immersive-controls .player-up-next img{background:var(--room-line)}
+
+/* Paused/preparing playback shows its cover, retaining the visualiser preference. */
+.listening-room .room-artwork.is-visualising:not(.is-playing) canvas{opacity:0}
+.listening-room .room-artwork.is-visualising:not(.is-playing) img,.listening-room .room-artwork.is-visualising:not(.is-playing) #room-no-art{opacity:1}

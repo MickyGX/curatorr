@@ -18,7 +18,7 @@ export function createAudioTransport({nativeAudio,window,fetch,identity,advance=
     const C=window.AudioContext||window.webkitAudioContext;if(!C)return false;
     if(!context){
       context=new C();analyser=context.createAnalyser();analyser.fftSize=1024;analyser.smoothingTimeConstant=.82;
-      input=context.createGain();volumeNode=context.createGain();(onGraph(context,input)||input).connect(volumeNode);volumeNode.connect(analyser);analyser.connect(context.destination);
+      input=context.createGain();volumeNode=context.createGain();(onGraph(context,input)||input).connect(analyser);analyser.connect(volumeNode);volumeNode.connect(context.destination);
       nativeSource=context.createMediaElementSource(nativeAudio);nativeSource.connect(input);nativeLevel();
       const lowMemory=Number(window.navigator.deviceMemory)>0&&Number(window.navigator.deviceMemory)<=2;
       const mobile=window.matchMedia?.('(pointer:coarse)').matches&&window.matchMedia?.('(max-width:600px)').matches;
