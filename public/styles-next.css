@@ -1327,15 +1327,15 @@ html:has(.ui-next){
   max-width:500px
 }
 .ui-next .login-brand--full{
-  max-height:115px;
-  overflow:hidden;
-  margin-bottom:30px
+  max-height:none;
+  overflow:visible;
+  margin-bottom:10px
 }
 .ui-next .login-full-logo{
-  width:210px!important;
-  height:150px!important;
+  width:min(210px,100%)!important;
+  height:auto!important;
   object-fit:contain;
-  transform:translateY(-20px)
+  transform:none
 }
 .ui-next .login-card,.ui-next .auth-card,.ui-next .wizard-card{
   background:var(--next-panel)!important;
