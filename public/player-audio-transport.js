@@ -62,7 +62,8 @@ export function createAudioTransport({nativeAudio,window,fetch,identity,advance=
         message='Preparing decoded audio…';tell();store.pin([track.key]);
         const buffer=store.get(track.key)||await store.load(track,{signal});
         if(token!==generation||signal.aborted)throw new DOMException('Playback cancelled','AbortError');
-        backend='scheduled';paused=true;offset=0;
+        // Native metadata may already have applied the engine's pending seek.
+        backend='scheduled';paused=true;offset=Math.max(0,Math.min(buffer.duration,Number(nativeAudio.currentTime)||0));
         active={buffer,when:context.currentTime,offset:0,end:context.currentTime+buffer.duration,stop(){},level:context.createGain()};
         loadingMetadata=true;emit('durationchange');emit('loadedmetadata');loadingMetadata=false;
         if(token!==generation||signal.aborted)throw new DOMException('Playback cancelled','AbortError');

@@ -443,7 +443,7 @@ html:has(body.ui-next.b-dialog-open),body.ui-next.b-dialog-open {overflow:hidden
 
 .ui-next .player-track-row:has(>.player-row-queue)>.track-mini{padding-right:44px!important;width:100%}
 .ui-next .report-track-sections{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin:28px 0}
-.ui-next .report-track-open{display:flex;align-items:center;gap:12px;width:100%;padding:12px 44px 12px 0;border:0;border-bottom:1px solid var(--next-line);background:transparent;text-align:left;color:inherit;cursor:pointer;font:inherit}
+.ui-next .report-track-open{display:flex;align-items:center;gap:12px;width:100%;padding:12px 44px 12px 22px;border:0;border-bottom:1px solid var(--next-line);background:transparent;text-align:left;color:inherit;cursor:pointer;font:inherit}
 .ui-next .report-track-open img{width:40px;height:40px;object-fit:cover;border-radius:5px}
 .ui-next .report-track-open>span{min-width:0}
 .ui-next .report-track-open strong{display:block;font-size:13px;font-weight:600}

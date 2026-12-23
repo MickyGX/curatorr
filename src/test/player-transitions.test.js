@@ -71,3 +71,16 @@ test('scheduled repeat-one keeps the queue identity but creates a fresh history 
 test('an explicit converted source bypasses original decoding and scheduled transitions without changing preference',async()=>{const native=new NativeAudio();let reads=0;const audio=createAudioTransport({nativeAudio:native,window:{AudioContext:Context,localStorage:{getItem:()=> 'gapless',setItem(){}},navigator:{}},fetch:async()=>{reads++;throw Error('Original must not be fetched');}});try{audio.selectTrack(track(1),{directOnly:true});audio.src='blob:converted';await audio.play();audio.setPlan({track:track(2),sameAlbum:false});assert.equal(reads,0);assert.equal(native.paused,false);assert.equal(audio.status().mode,'gapless');assert.equal(audio.status().backend,'direct');assert.match(audio.status().message,/MP3 conversion/);assert.equal(audio.status().prepared,'');}finally{audio.destroy();}});
 
 test('visualiser analysis precedes output volume so muting cannot flatten its input',async()=>{class Metered extends Context{createGain(){const gain=super.createGain();(this.gains||=[]).push(gain);return gain;}createAnalyser(){return this.meter=super.createAnalyser();}}const f=setup({contextClass:Metered});try{f.engine.setQueue([track(1)],0,true);await flush();const c=Context.last;assert.equal(c.gains[0].outputs[0],c.meter);assert.equal(c.meter.outputs[0],c.gains[1]);assert.equal(c.gains[1].outputs[0],c.destination);f.engine.command('mute');assert.equal(c.gains[1].gain.calls.at(-1)[1],0);assert.equal(c.gains[0].outputs[0],c.meter);}finally{f.destroy();}});
+
+
+test('a direct-to-decoded source reload retains a seek applied by early native metadata',async()=>{
+ let release;class Slow extends Context{decodeAudioData(){return new Promise(resolve=>release=resolve);}}
+ const s=setup({mode:'off',contextClass:Slow});
+ try{s.engine.setQueue([track(1),track(2)],0,true);await flush();s.native.currentTime=3.5;const entries=s.engine.snapshot(true).queue.map(t=>t.id),finished=s.finished.length;
+  s.audio.setMode('gapless');s.engine.command('reload-source');await flush();assert.equal(typeof release,'function');
+  s.native.dispatchEvent(new Event('loadedmetadata'));assert.equal(s.native.currentTime,3.5,'native metadata applies the engine pending seek before decoding finishes');
+  release({duration:8,length:384000,numberOfChannels:2});await flush();
+  assert.equal(s.audio.status().backend,'scheduled');assert.equal(s.audio.currentTime,3.5,'decoded playback starts at the same requested position');
+  assert.deepEqual(s.engine.snapshot(true).queue.map(t=>t.id),entries);assert.equal(s.finished.length,finished,'source reload preserves the listening session');
+ }finally{s.destroy();}
+});
