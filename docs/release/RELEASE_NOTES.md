@@ -1,6 +1,6 @@
 # Release Notes
 
-## v0.1.123 (unreleased)
+## v0.1.123 (2026-12-23)
 
 - Added administrator-only full installation backup and restore, including upload inspection and a retained recovery copy.
 - Updated semver and enforced LF Docker entrypoint line endings for Windows checkouts.
