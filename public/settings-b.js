@@ -27,7 +27,9 @@
    const accent=document.createElement('div');accent.className='field';text(accent,'span','Accent colour');const swatches=document.createElement('div');swatches.className='b-accent-choices';swatches.setAttribute('role','group');swatches.setAttribute('aria-label','Accent colour');
    for(const [key,label,colour]of [['curatorr','Violet','#b5a1ff'],['pulsarr','Teal','#8bcfc7'],['sonarr','Blue','#9bbcff'],['plex','Amber','#e5bc7a']]){const original=card.querySelector('[data-brand-theme="'+key+'"]');if(!original)continue;original.classList.add('b-accent-choice');original.style.setProperty('--ui-swatch',colour);original.setAttribute('aria-label',label+' accent');original.querySelector('.theme-preset-name').textContent=label;swatches.append(original);}
    accent.append(swatches);text(accent,'small','Highlights and focus states, without recolouring every button.');grid.append(accent);
-   // The new UI exposes only colour mode and its four accent choices.
+   // Keep the original preference control and its persistence/save handlers.
+   const scrollbars=card.querySelector('#themeHideScrollbars,#profileThemeHideScrollbars')?.closest('label');
+   if(scrollbars){scrollbars.classList.add('b-scrollbar-choice');scrollbars.querySelector('small').textContent='Hide rails across the site. Scrolling still works with touch, wheel and keyboard.';grid.append(scrollbars);}
    for(const old of [...card.querySelectorAll('.theme-presets,.theme-options')])old.remove();
    if(help)help.after(grid);else title.after(grid);
    const sync=()=>{mode.value=root.dataset.theme||'night';for(const button of swatches.children)button.setAttribute('aria-pressed',String(button.dataset.brandTheme===(root.dataset.brandTheme||'curatorr')));};new MutationObserver(sync).observe(root,{attributes:true,attributeFilter:['data-theme','data-brand-theme']});sync();

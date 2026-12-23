@@ -139,3 +139,8 @@
 [data-theme="day"] .ui-next .settings-b input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=file]):not([type=color]),[data-theme="day"] .ui-next .settings-b select,[data-theme="day"] .ui-next .settings-b textarea{background:#fff!important;border-color:#d6d0df!important;color:var(--text)!important}
 
 .ui-next .settings-b .settings-card::before{display:none!important}.ui-next .settings-b-form-group[open]>form{margin-top:12px!important}
+
+.ui-next .settings-b .b-appearance-simple .b-scrollbar-choice{grid-column:1/-1;margin:0!important;padding-top:16px!important;border-top:1px solid var(--line)!important;align-items:center!important}
+.ui-next .settings-b .b-scrollbar-choice .theme-option-copy{display:grid;gap:5px}
+.ui-next .settings-b .b-scrollbar-choice strong{font-size:12px!important;font-weight:600!important}
+.ui-next .settings-b .b-scrollbar-choice small{font-size:11px!important;line-height:1.5!important}
