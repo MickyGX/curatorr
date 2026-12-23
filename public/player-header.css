@@ -51,3 +51,9 @@
 @media(max-width:699px) and (hover:none){
  .ui-next .dash-nav .nav-item:hover .nav-label{max-width:0;margin-left:0;opacity:0}
 }
+
+/* Expanded mobile controls meet both screen edges; the tucked-away tab stays small. */
+@media(max-width:760px){
+ .ui-next .header-mini-player:not(.is-retracted){left:0;right:0;width:100%;max-width:none;border-left:0;border-right:0;border-radius:0 0 12px 12px}
+ .ui-next .header-mini-player:not(.is-retracted) .header-mini-controls{left:12px;right:44px;width:auto;justify-content:center;gap:clamp(4px,2vw,12px)}
+}
