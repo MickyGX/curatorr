@@ -37,3 +37,6 @@
 .ui-next .b-notification-host{margin-left:auto!important;margin-right:-18px}.ui-next .dash-user{margin-left:0!important}.ui-next .user-avatar.b-admin-avatar{filter:invert(1);padding:5px;object-fit:contain}[data-theme="day"] .ui-next .user-avatar.b-admin-avatar{filter:none}@media(max-width:760px){.ui-next .b-notification-host{margin-right:0}}
 
 .ui-next .user-avatar.b-admin-avatar{width:28px!important;height:28px!important;padding:0!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important}
+
+/* The B header spans the viewport; classic mobile drawer width limits do not apply. */
+.ui-next .dash-sidebar{max-width:none!important}
