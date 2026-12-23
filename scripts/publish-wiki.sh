@@ -89,16 +89,20 @@ sync_content() {
   mkdir -p "$target_dir"
   cp "$WIKI_SRC_DIR"/*.md "$target_dir/"
   mkdir -p "$target_dir/media"
-  find "$target_dir/media" -type f \( -name "*.png" -o -name "*.jpg" -o -name "*.jpeg" -o -name "*.gif" -o -name "*.webp" \) -delete
-  cp "$MEDIA_SRC_DIR"/*.{png,jpg,jpeg,gif,webp} "$target_dir/media/" 2>/dev/null || true
+  # Preserve nested screenshot collections and assets added directly to the wiki.
+  while IFS= read -r -d '' asset; do
+    relative="${asset#"$MEDIA_SRC_DIR"/}"
+    mkdir -p "$target_dir/media/$(dirname "$relative")"
+    cp "$asset" "$target_dir/media/$relative"
+  done < <(find "$MEDIA_SRC_DIR" -type f \( -name "*.png" -o -name "*.jpg" -o -name "*.jpeg" -o -name "*.gif" -o -name "*.webp" \) -print0)
 
   for page in "$target_dir"/*.md; do
     [[ -f "$page" ]] || continue
     sed -E -i \
       -e 's#\(../media/#(media/#g' \
       -e 's#\(docs/media/#(media/#g' \
-      -e 's|\(([A-Za-z0-9-]+)\.md#|(\1#|g' \
-      -e 's|\(([A-Za-z0-9-]+)\.md\)|(\1)|g' \
+      -e 's|\(([A-Za-z0-9_.-]+)\.md#|(\1#|g' \
+      -e 's|\(([A-Za-z0-9_.-]+)\.md\)|(\1)|g' \
       "$page"
   done
 }

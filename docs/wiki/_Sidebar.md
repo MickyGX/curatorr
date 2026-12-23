@@ -2,7 +2,10 @@
 
 - [Home](Home.md)
 - [Quick Start](Quick-Start.md)
-- [1.0 UI Preview](1.0-Preview.md)
+- [1.0 Preview: features and sources](1.0-Preview.md)
+- [1.0 Installation, migration and rollback](1.0-Preview-Migration.md)
+- [1.0 Screenshots](1.0-Preview-Screenshots.md)
+- [1.0 Listening Room](Listening-Room.md)
 - [Configuration](Configuration.md)
 - [Authentication and Roles](Authentication-and-Roles.md)
 - [Integrations](Integrations.md)
