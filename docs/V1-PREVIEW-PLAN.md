@@ -1,6 +1,6 @@
 # Curatorr 1.0 trial and migration plan
 
-Status: isolated QNAP preview on `codex/1.0-ui-refresh`, PR #219 unmerged. Preview updates are authorised; image publication, release and stable deployment remain separate. Package version remains 0.1.122 until an approved release is prepared.
+Status, 23 December 2026: stable 0.1.123 and the dedicated public preview are published. The current verified preview is `1.0.0-preview.cf4bcd140260`. PR #219 remains unmerged on its dedicated 1.0 branch. The local launch pack and feedback-round drafts are prepared for review; further publication, deployment, merge and release actions require separate approval.
 
 ## Two experiences, one installation
 
@@ -12,9 +12,9 @@ The candidate adds local player-session and per-listener rating storage. A copie
 
 ## Dedicated image and announcement
 
-Proposed channel: a dedicated `1.0-preview` image tag plus immutable revision tags from this branch, never `latest` or the main development tag. The dedicated manual preview workflow builds only the app with its own concurrency/cache scope. The existing release workflow publishes `latest` for version tags, so do not use a `v1.0.0-*` tag without reviewing that workflow first.
+Published preview channel: a dedicated `1.0-preview` image tag plus immutable revision tags from this branch, never `latest` or the main development tag. The dedicated manual preview workflow builds only the app with its own concurrency/cache scope. The existing release workflow publishes `latest` for version tags, so do not use a `v1.0.0-*` tag without reviewing that workflow first.
 
-Keep the stable 0.1 line available. A separately approved 0.1 maintenance release can announce the trial, link to the exact image and trial guide, explain limitations and invite feedback. Announce only the verified capability set. Direct acquisition is fixture-tested with a real-service integration gate, and the player still has explicit audio/device gates.
+Keep the stable 0.1 line available. Stable 0.1.123 has shipped with backup/restore and preview guidance. Follow-up launch copy should link to the current verified image and trial guide, explain limitations and invite feedback. Announce only the verified capability set. Direct acquisition is fixture-tested with a real-service integration gate, and the player still has explicit audio/device gates.
 
 ## Testing with an existing installation
 
@@ -35,7 +35,7 @@ A UI trial has no automatic merge-back. Keep the stable instance authoritative d
 
 Plex playback is functional with own-account direct streams, a navigation-persistent engine, queue editing, radio policies, sonic suggestions where available, local history, stars/favourites and bounded memory preparation. Curatorr administrator preview mode cannot borrow the Plex owner's credentials. Queue restoration requires explicit Play. The preview keeps provider playlist writes and Plex timeline reporting disabled; local history remains in the preview copy.
 
-Sleep timers and optional track/album loudness attenuation are being tested in the dedicated preview. Optional prepared gapless/crossfade is available for files that fit bounded browser memory; direct streaming remains the default and fallback. Optional equaliser, prepared-only measured waveforms and own-Plex plain/timed lyrics are implemented. Persistent offline downloads, non-Plex playback and remote-output parity remain unimplemented. See the [review and release-readiness checklist](1.0-REVIEW-CHECKLIST.md) for the exact evidence and open gates.
+Sleep timers and optional track/album loudness attenuation are implemented in the preview; completed local/device checks and remaining limits are recorded in the review checklist. Optional prepared gapless/crossfade is available for files that fit bounded browser memory; direct streaming remains the default and fallback. Optional equaliser, prepared-only measured waveforms and own-Plex plain/timed lyrics are implemented. Persistent offline downloads, non-Plex playback and remote-output parity remain unimplemented. See the [review and release-readiness checklist](1.0-REVIEW-CHECKLIST.md) for the exact evidence and open gates.
 
 ## Optional direct slskd acquisition
 
@@ -43,7 +43,7 @@ Implemented opt-in search, file/quality review, owned batches, progress/retry/ca
 
 ## Review gates
 
-Before trial publication: complete local regression/browser checks, confirm there are no copied credentials or user databases in Git/Docker context, review image publishing triggers and provide tested backup/restore instructions. Before 1.0: integration tests for playback/acquisition, upgrade and rollback against representative copied installations, provider and role coverage, phone/desktop checks, and a documented cutover plan. User approval is still needed to publish or deploy.
+Completed preview-publication checks are recorded in the dated release verification records. For each later preview update, check affected behaviour, copied-data/privacy boundaries, publishing triggers and current backup/rollback instructions. Before stable 1.0: integration tests for playback/acquisition, upgrade and rollback against representative copied installations, provider and role coverage, phone/desktop checks, and a documented cutover plan. User approval is still needed to publish or deploy.
 
 
-Current public installation, source/account scope and rollback instructions: [first public preview guide](1.0-PUBLIC-PREVIEW.md). Full browser upload/restore and automatic Docker restart passed on the isolated QNAP preview on 23 December; the previous image and matching stopped-container backup remain available. This does not publish an image or certify physical mobile/background playback.
+Current public installation, source/account scope and rollback instructions: [first public preview guide](1.0-PUBLIC-PREVIEW.md). Full browser upload/restore and automatic Docker restart passed on the isolated QNAP preview on 23 December; the previous image and matching stopped-container backup remain available. This records the completed restore/restart test. Z Fold lock/background, media controls, interruption and reconnect/resume checks completed; broader mobile/device certification remains outside that evidence.
