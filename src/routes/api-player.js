@@ -7,7 +7,7 @@ import {playerRatingChoice,playerPreferences,rememberPlayerRating} from '../serv
 import {createPlayerHistory} from '../services/player-history.js';
 import {getPlayerSelection} from '../services/player-selection.js';
 import {lyricStream,parseLyrics,readLyricText} from '../services/player-lyrics.js';
-import {createPlexConversion,conversionTrack} from '../services/player-conversion.js';
+import {createPlexConversion,conversionTrack,ConversionError} from '../services/player-conversion.js';
 import {Readable} from 'node:stream';
 import {pipeline} from 'node:stream/promises';
 import {getRoomTracks,getRoomPlaylists,validPartPath,validRange,audioMime} from '../services/listening-room.js';
@@ -60,7 +60,7 @@ export function registerPlayer(app,{db,requireUser,loadConfig,buildAppApiUrl,bui
   if(process.env.CURATORR_PLEX_CONVERSION!=='1')return res.status(409).json({error:'Plex conversion is not enabled on this instance.'});
   const controller=new AbortController(),close=()=>controller.abort();res.on('close',close);
   try{const track=await ownRatedTrack(req),config=loadConfig(),data=await convert({actor:req.session.user.username,base:config.plex.url,key:req.params.key,track,libraries:config.plex.libraries||[],headers:buildPlexAuthHeaders(req.session.plexServerToken),signal:controller.signal});if(!res.destroyed)res.set({'Content-Type':'audio/mpeg','X-Content-Type-Options':'nosniff','Cache-Control':'private, no-store'}).send(data);}
-  catch{if(!res.destroyed)res.status(502).json({error:'Plex conversion could not be prepared. This track may be unavailable, too long or over the memory limit. Your queue is kept.'});}
+  catch(error){if(!res.destroyed)res.status(502).json({error:error instanceof ConversionError?error.message:error.message==='Preview blocks outbound provider requests'?'Conversion is blocked by this preview’s network policy. Original playback is still available.':'Plex conversion could not be prepared. This track may be unavailable, too long or over the memory limit. Your queue is kept.'});}
   finally{res.off('close',close);controller.abort();}
  });
  app.get('/api/player/info/:key',requireUser,preferenceListener,async(req,res)=>{
