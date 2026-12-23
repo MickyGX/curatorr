@@ -101,6 +101,7 @@
  if(general&&identity){
    const snapshot=general.querySelector('.b-library-snapshot'),urls=general.querySelector('.settings-b-extra'),analysis=general.querySelector('.b-settings-advanced');
    const parts=[['general','General',[identity]],['snapshot','Library snapshot',snapshot?[snapshot]:[]],['urls','URLs & access',urls?[...urls.children].filter(e=>e.tagName!=='SUMMARY'):[]],['analysis','Analysis',analysis?[...analysis.children].filter(e=>e.tagName!=='SUMMARY'):[]]];
+   const backup=general.querySelector('#installationBackup');if(backup)parts.push(['backups','Backup & restore',[backup]]);
    for(const [key,label,nodes]of parts){if(!nodes.length)continue;const section=document.createElement('section');section.className='b-server-section';section.id='settings-server-'+key;section.setAttribute('role','tabpanel');section.setAttribute('aria-label',label);section.append(...nodes);general.append(section);serverSections.set(key,{label,section});}
    urls?.remove();analysis?.remove();
    const urlPanel=serverSections.get('urls')?.section.querySelector('.settings-b-extra-panel');if(urlPanel){const heading=document.createElement('h2');heading.textContent='URLs, playback and account access';urlPanel.prepend(heading);}
@@ -135,7 +136,7 @@
    if (serverSection === 'snapshot') loadLibrarySnapshot();
    for(const [name,{section}]of serverSections)section.hidden=name!==serverSection;
    const selected=serverSections.get(serverSection)?.section;
-   if(generalFooter){generalFooter.hidden=serverSection==='snapshot';(selected?.querySelector('.settings-card,.settings-b-extra-panel')||identity).append(generalFooter);}
+   if(generalFooter){generalFooter.hidden=['snapshot','backups'].includes(serverSection);(selected?.querySelector('.settings-card,.settings-b-extra-panel')||identity).append(generalFooter);}
  }
  function makeTab(group,key,label,activate,controls){
    const button=text(group,'button',label);button.type='button';button.dataset.section=key;button.id='settings-detail-'+group.dataset.category+'-'+key;button.setAttribute('role','tab');button.setAttribute('aria-controls',controls);button.addEventListener('click',()=>{activate();sync();});return button;

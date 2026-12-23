@@ -15,6 +15,7 @@
 - [Smart Playlists](Smart-Playlists.md)
 - [Playlist Imports](Playlist-Imports.md)
 - [Playlist Backup and Restore](Playlist-Backup.md)
+- [Full Installation Backup and Restore](Installation-Backup.md)
 - [History](History.md)
 - [Tracks](Tracks.md)
 - [Blend](Blend.md)
