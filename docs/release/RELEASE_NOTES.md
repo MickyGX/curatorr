@@ -1,6 +1,6 @@
 # Release Notes
 
-## v0.1.125 (prepared, not published)
+## v0.1.125 (2026-12-24)
 
 - Improved YouTube imports to prefer an artist named in the video title over the uploader, building on the v0.1.124 matching fix (#221, #225).
 - Preserved featured and joint credits on Topic uploads without confusing remaster suffixes with artist names.
