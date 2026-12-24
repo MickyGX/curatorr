@@ -1910,41 +1910,34 @@ export function registerApiMusic(app, ctx) {
   function parseYouTubeTrackCandidates(item) {
     const rawTitle = normalizeYouTubeImportTitle(item?.title || '');
     const channelTitle = String((Array.isArray(item?.artists) && item.artists[0]?.name) || '').trim();
-    const titleCandidates = new Set();
-    const artistCandidates = new Set();
-    if (channelTitle) artistCandidates.add(channelTitle);
-    if (rawTitle) titleCandidates.add(rawTitle);
-    // "Artist - Topic" / "ArtistVEVO" channels and "Song (Official Video)" titles, cleaned.
-    const cleanedChannel = cleanYouTubeChannelName(channelTitle).name;
-    if (cleanedChannel) artistCandidates.add(cleanedChannel);
-    const identity = resolveYouTubeTrackIdentity({ title: item?.title || '', channelName: channelTitle });
-    if (identity.artistName) artistCandidates.add(identity.artistName);
-    if (identity.title) titleCandidates.add(identity.title);
-    const separators = [' - ', ' – ', ' — ', ' | ', ': '];
-    separators.forEach((separator) => {
-      const index = rawTitle.indexOf(separator);
-      if (index <= 0) return;
-      const left = rawTitle.slice(0, index).trim();
-      const right = rawTitle.slice(index + separator.length).trim();
-      if (left && right) {
-        artistCandidates.add(left);
-        titleCandidates.add(right);
-      }
-    });
+    const identity = resolveYouTubeTrackIdentity({ title: item?.title || '', channelName: channelTitle, allowColon: true });
+    // An explicit artist in the title takes precedence over the uploader. Retain the full
+    // credit for featured artists without changing the lead artist used for Lidarr requests.
+    const artistCandidates = new Set([identity.artistCredit, identity.artistName]);
     return {
-      titleCandidates: Array.from(titleCandidates).map((value) => normalizeImportMatchText(value)).filter(Boolean),
-      // Keep credit separators for buildImportArtistKeys (feat., ft., &, etc.).
-      artistCandidates: Array.from(artistCandidates).filter(Boolean),
+      titleCandidates: [...new Set([rawTitle, identity.title].map(normalizeImportMatchText).filter(Boolean))],
+      artistCandidates: [...artistCandidates].filter(Boolean),
     };
   }
 
   function pickYouTubeTrackMatch(trackLookups, item) {
+    const rawTitle = normalizeYouTubeImportTitle(item?.title || '');
+    if (rawTitle.includes(': ') && ![' - ', ' – ', ' — ', ' | '].some((separator) => rawTitle.includes(separator))) {
+      // A colon can belong to the song. Prefer an exact whole-title/channel
+      // match before interpreting it as an artist/title separator.
+      const channelName = (Array.isArray(item?.artists) && item.artists[0]?.name) || '';
+      const artistKey = normalizeImportMatchText(cleanYouTubeChannelName(channelName).name);
+      const titleKey = normalizeImportMatchText(rawTitle);
+      const exact = artistKey && titleKey ? trackLookups.byArtistTitle.get(`${artistKey}::${titleKey}`) || [] : [];
+      if (exact.length) return { method: 'artistTitle', match: exact[0], candidates: exact };
+    }
     const parsed = parseYouTubeTrackCandidates(item);
     const artistKeys = buildImportArtistKeys(parsed.artistCandidates);
     const seenCandidates = new Set();
     const candidates = [];
     parsed.artistCandidates.forEach((artist) => {
       const artistKey = normalizeImportMatchText(artist);
+      if (!artistKey) return;
       parsed.titleCandidates.forEach((titleKey) => {
         const key = `${artistKey}::${titleKey}`;
         if (seenCandidates.has(key)) return;
@@ -1952,14 +1945,12 @@ export function registerApiMusic(app, ctx) {
         (trackLookups.byArtistTitle.get(key) || []).forEach((entry) => candidates.push({ entry, method: 'artistTitle', score: 220 }));
       });
     });
+    const hasArtist = parsed.artistCandidates.length > 0;
     parsed.titleCandidates.forEach((titleKey) => {
       (trackLookups.byTitle.get(titleKey) || []).forEach((entry) => {
-        const candidateKeys = buildImportArtistKeys(entry.artistName);
-        const sharesArtist = Array.from(artistKeys).some((key) => candidateKeys.has(key));
-        // A known artist must agree; otherwise the real missing song is hidden
-        // by an unrelated same-titled track. Bare titles still work as before.
-        if (artistKeys.size && !sharesArtist) return;
-        candidates.push({ entry, method: sharesArtist ? 'artistCredit' : 'title', score: sharesArtist ? 180 : 120 });
+        // Keep title-only matches for videos without any artist information.
+        if (hasArtist && ![...buildImportArtistKeys(entry.artistName)].some((key) => artistKeys.has(key))) return;
+        candidates.push({ entry, method: hasArtist ? 'artistCredit' : 'title', score: hasArtist ? 180 : 120 });
       });
     });
     if (!candidates.length) return { method: 'unmatched', match: null, candidates: [] };
@@ -2190,6 +2181,7 @@ export function registerApiMusic(app, ctx) {
       const identity = resolveYouTubeTrackIdentity({
         title: item?.title || '',
         channelName: (Array.isArray(item?.artists) && item.artists[0]?.name) || '',
+        allowColon: true,
       });
       const identityArtists = [...new Set([identity.artistName, identity.channelName].filter(Boolean))];
       if (ratingKey) {
@@ -6615,6 +6607,8 @@ export function registerApiMusic(app, ctx) {
   function resolveUnmatchedLidarrArtist(row, playlist) {
     const artistName = String(row.artistName || (Array.isArray(row.artists) ? row.artists[0] : '') || '').trim();
     if (String(playlist?.sourceType || '').trim() !== 'youtube-playlist') return artistName;
+    // Saved rows already separate Artist: Song. A colon in their song title
+    // must not replace the saved artist while re-reading legacy imports.
     return resolveYouTubeTrackIdentity({ title: row.title || '', channelName: artistName }).artistName || artistName;
   }
 

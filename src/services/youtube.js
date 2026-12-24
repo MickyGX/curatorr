@@ -1,3 +1,5 @@
+import { buildImportArtistKeys } from './import-matching.js';
+
 function parsePositiveNumber(value, fallback = 0) {
   const parsed = Number(value);
   return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
@@ -70,26 +72,35 @@ function sameName(a, b) {
   return Boolean(norm(a)) && norm(a) === norm(b);
 }
 
-// Returns { artistName, title, channelName, artistSource } where artistSource says whether the
-// artist came from the video title or the channel.
-export function resolveYouTubeTrackIdentity({ title = '', channelName = '' } = {}) {
+// artistName is the lead artist for Lidarr; artistCredit also retains featured artists for matching.
+export function resolveYouTubeTrackIdentity({ title = '', channelName = '', allowColon = false } = {}) {
   const channel = cleanYouTubeChannelName(channelName);
   const cleanedTitle = cleanYouTubeVideoTitle(title);
   let artistName = channel.name;
   let trackTitle = cleanedTitle;
   let artistSource = 'channel';
 
-  const separator = TITLE_SEPARATORS.find((sep) => cleanedTitle.indexOf(sep) > 0);
+  const separator = TITLE_SEPARATORS.find((sep) => cleanedTitle.indexOf(sep) > 0)
+    || (allowColon && cleanedTitle.indexOf(': ') > 0 ? ': ' : '');
   if (separator) {
     const index = cleanedTitle.indexOf(separator);
     const left = cleanedTitle.slice(0, index).trim();
     const right = cleanedTitle.slice(index + separator.length).trim();
     if (left && right) {
-      if (channel.topic && !sameName(left, channel.name)) {
+      const channelKeys = buildImportArtistKeys(channel.name);
+      // A Topic channel may name just one artist from an explicit joint/featured
+      // credit. Keep that whole credit instead of treating it as a song title.
+      const sharesChannelArtist = sameName(left, channel.name)
+        || [...buildImportArtistKeys(left)].some((key) => channelKeys.has(key));
+      const colonOnArtistChannel = separator === ': '
+        && /(?:vevo|official(?:\s+(?:artist\s+)?(?:channel|music))?)$/i.test(trimText(channelName));
+      if ((channel.topic || colonOnArtistChannel) && !sharesChannelArtist) {
         // Auto-generated "Topic" uploads are titled with the song alone, so " - " belongs to
         // the song ("Song - Remastered 2011").
-        trackTitle = TRAILING_VERSION_RE.test(right) ? left : cleanedTitle;
-      } else if (TRAILING_VERSION_RE.test(right) && channel.name && !sameName(left, channel.name)) {
+        // A colon on an identified artist channel can be part of a real title,
+        // including missing songs for which the library cannot disambiguate.
+        trackTitle = separator !== ': ' && TRAILING_VERSION_RE.test(right) ? left : cleanedTitle;
+      } else if (TRAILING_VERSION_RE.test(right) && channel.name && !sharesChannelArtist) {
         // "Song - Live at Wembley" on the artist's own channel.
         trackTitle = left;
       } else {
@@ -102,6 +113,7 @@ export function resolveYouTubeTrackIdentity({ title = '', channelName = '' } = {
 
   return {
     artistName: stripFeaturedArtists(artistName),
+    artistCredit: artistName,
     title: trackTitle,
     channelName: channel.name,
     artistSource,
