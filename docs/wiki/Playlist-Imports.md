@@ -36,7 +36,7 @@ YouTube has no artist field, so Curatorr takes the artist from the video title (
 
 ## Matching accuracy
 
-Curatorr prefers identifiers or file paths where the source provides them. Metadata matching considers credited artists and title, with duration helping select a match. A named artist must match one of the track's artists; a same-titled song by someone else is left unmatched. Bare M3U entries with no artist information can still use title matching.
+Curatorr prefers identifiers or file paths where the source provides them. Metadata matching considers credited artists and title, with duration helping select a match. A named artist must match one of the track's artists; a same-titled song by someone else is left unmatched. Bare M3U entries and YouTube videos without an artist credit can still match by title alone.
 
 From v0.1.99, refreshing an older import can remove wrong-artist matches and increase its missing count. This is expected. Check artist credits and library metadata before requesting missing music.
 

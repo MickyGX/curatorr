@@ -81,6 +81,8 @@ describe('Queueing missing YouTube tracks for Lidarr', () => {
       { sourceTrackId: 'v2', position: 2, title: 'Crazy (Official Video)', artistName: 'Seal - Topic', artists: ['Seal - Topic'] },
       { sourceTrackId: 'v3', position: 3, title: 'ODESZA - A Moment Apart', artistName: 'Majestic Casual', artists: ['Majestic Casual'] },
       { sourceTrackId: 'v4', position: 4, title: 'Untitled', artistName: '', artists: [] },
+      // Newly parsed imports store the song title separately from its artist.
+      { sourceTrackId: 'v5', position: 5, title: 'Missing: Song', artistName: 'Robin Dial', artists: ['Robin Dial'] },
     ]);
 
     const queued = [];
@@ -120,7 +122,7 @@ describe('Queueing missing YouTube tracks for Lidarr', () => {
       .send({ playlistKey });
 
     assert.equal(res.status, 200, JSON.stringify(res.body));
-    assert.deepEqual(queued.sort(), ['ODESZA', 'Seal']);
+    assert.deepEqual(queued.sort(), ['ODESZA', 'Robin Dial', 'Seal']);
     assert.equal(res.body.skippedNoArtist, 1);
     assert.match(res.body.message, /1 track was skipped/);
     assert.match(res.body.message, /Lidarr Requests/);
