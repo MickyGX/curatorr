@@ -88,7 +88,7 @@ import { paginateRolledHistory } from '../history-rollup.js';
 import { buildImportArtistKeys, buildSpotifyTrackLookups, isImportedPlaylistSourceType, normalizeImportMatchText, pickSpotifyTrackMatch } from '../services/import-matching.js';
 import { promoteCompletedRequestsFromLidarr, resolveLibraryAlbumMatch } from '../services/album-reconciliation.js';
 import { isTidalMixId } from '../services/tidal.js';
-import { resolveYouTubeTrackIdentity } from '../services/youtube.js';
+import { cleanYouTubeChannelName, resolveYouTubeTrackIdentity } from '../services/youtube.js';
 import {
   attachMissingTrackStatus,
   buildLidarrRequestIndex,
@@ -1917,6 +1917,16 @@ export function registerApiMusic(app, ctx) {
   }
 
   function pickYouTubeTrackMatch(trackLookups, item) {
+    const rawTitle = normalizeYouTubeImportTitle(item?.title || '');
+    if (rawTitle.includes(': ') && ![' - ', ' – ', ' — ', ' | '].some((separator) => rawTitle.includes(separator))) {
+      // A colon can belong to the song. Prefer an exact whole-title/channel
+      // match before interpreting it as an artist/title separator.
+      const channelName = (Array.isArray(item?.artists) && item.artists[0]?.name) || '';
+      const artistKey = normalizeImportMatchText(cleanYouTubeChannelName(channelName).name);
+      const titleKey = normalizeImportMatchText(rawTitle);
+      const exact = artistKey && titleKey ? trackLookups.byArtistTitle.get(`${artistKey}::${titleKey}`) || [] : [];
+      if (exact.length) return { method: 'artistTitle', match: exact[0], candidates: exact };
+    }
     const parsed = parseYouTubeTrackCandidates(item);
     const artistKeys = buildImportArtistKeys(parsed.artistCandidates);
     const seenCandidates = new Set();
@@ -6576,7 +6586,9 @@ export function registerApiMusic(app, ctx) {
   function resolveUnmatchedLidarrArtist(row, playlist) {
     const artistName = String(row.artistName || (Array.isArray(row.artists) ? row.artists[0] : '') || '').trim();
     if (String(playlist?.sourceType || '').trim() !== 'youtube-playlist') return artistName;
-    return resolveYouTubeTrackIdentity({ title: row.title || '', channelName: artistName, allowColon: true }).artistName || artistName;
+    // Saved rows already separate Artist: Song. A colon in their song title
+    // must not replace the saved artist while re-reading legacy imports.
+    return resolveYouTubeTrackIdentity({ title: row.title || '', channelName: artistName }).artistName || artistName;
   }
 
   function groupUnmatchedRowsByArtist(rows, playlist) {

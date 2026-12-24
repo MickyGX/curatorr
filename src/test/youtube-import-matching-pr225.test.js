@@ -38,6 +38,11 @@ const source = {
     rightTrack,
     { id: 'colon-missing', title: 'Robin Dial: Missing Song', artists: [{ name: 'Clara Bay' }] },
   ],
+  colonSong: [{ id: 'colon-song', title: 'Love: Part Two', artists: [{ name: 'Robin DialVEVO' }] }],
+  colonArtistMissing: [
+    rightTrack,
+    { id: 'colon-artist-missing', title: 'Unheard: Part Two', artists: [{ name: 'Robin DialVEVO' }] },
+  ],
 };
 let app;
 let db;
@@ -55,6 +60,7 @@ before(() => {
     track('short-credit', 'Robin Dial ft. Jules Lane', 'Coastline'),
     track('right-artist', 'Robin Dial', 'Quiet Lake'),
     track('title-only', 'Clara Bay', 'Morning Echo'),
+    track('colon-song', 'Robin Dial', 'Love: Part Two'),
   ]);
   app = express();
   app.use(express.json());
@@ -129,6 +135,19 @@ test('colon-separated missing tracks retain the title artist rather than the upl
     .send({ playlistId: 'colonMissing' }).expect(200);
   assert.deepEqual(listImportedPlaylistUnmatched(db, owner, body.playlist.playlistKey)
     .map((track) => [track.artistName, track.title]), [['Robin Dial', 'Missing Song']]);
+});
+
+test('a whole colon-containing song title retains its exact channel-artist match', async () => {
+  const { matched, unmatched } = await preview('colonSong');
+  assert.deepEqual(matched.map((track) => track.ratingKey), ['colon-song']);
+  assert.equal(unmatched.length, 0);
+});
+
+test('missing colon-containing songs on an artist channel retain that artist and whole title', async () => {
+  const { body } = await request(app).post('/api/music/import/youtube')
+    .send({ playlistId: 'colonArtistMissing' }).expect(200);
+  assert.deepEqual(listImportedPlaylistUnmatched(db, owner, body.playlist.playlistKey)
+    .map((track) => [track.artistName, track.title]), [['Robin Dial', 'Unheard: Part Two']]);
 });
 
 test('saving a mixed YouTube import leaves the named track missing', async () => {

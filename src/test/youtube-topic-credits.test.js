@@ -31,4 +31,13 @@ describe('YouTube Topic channel artist credits', () => {
     assert.equal(identity.title, 'Blue Hour - Part Two');
     assert.equal(identity.artistSource, 'channel');
   });
+
+  for (const channelName of ['Robin DialVEVO', 'Robin Dial Official', 'Robin Dial - Topic']) {
+    it(`preserves a colon song title on ${channelName}`, () => {
+      const identity = resolveYouTubeTrackIdentity({ title: 'Love: Part Two', channelName, allowColon: true });
+      assert.equal(identity.artistName, 'Robin Dial');
+      assert.equal(identity.title, 'Love: Part Two');
+      assert.equal(identity.artistSource, 'channel');
+    });
+  }
 });

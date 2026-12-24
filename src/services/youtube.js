@@ -92,10 +92,14 @@ export function resolveYouTubeTrackIdentity({ title = '', channelName = '', allo
       // credit. Keep that whole credit instead of treating it as a song title.
       const sharesChannelArtist = sameName(left, channel.name)
         || [...buildImportArtistKeys(left)].some((key) => channelKeys.has(key));
-      if (channel.topic && !sharesChannelArtist) {
+      const colonOnArtistChannel = separator === ': '
+        && /(?:vevo|official(?:\s+(?:artist\s+)?(?:channel|music))?)$/i.test(trimText(channelName));
+      if ((channel.topic || colonOnArtistChannel) && !sharesChannelArtist) {
         // Auto-generated "Topic" uploads are titled with the song alone, so " - " belongs to
         // the song ("Song - Remastered 2011").
-        trackTitle = TRAILING_VERSION_RE.test(right) ? left : cleanedTitle;
+        // A colon on an identified artist channel can be part of a real title,
+        // including missing songs for which the library cannot disambiguate.
+        trackTitle = separator !== ': ' && TRAILING_VERSION_RE.test(right) ? left : cleanedTitle;
       } else if (TRAILING_VERSION_RE.test(right) && channel.name && !sharesChannelArtist) {
         // "Song - Live at Wembley" on the artist's own channel.
         trackTitle = left;
