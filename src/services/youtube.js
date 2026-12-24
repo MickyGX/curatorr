@@ -1,3 +1,5 @@
+import { buildImportArtistKeys } from './import-matching.js';
+
 function parsePositiveNumber(value, fallback = 0) {
   const parsed = Number(value);
   return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
@@ -85,11 +87,16 @@ export function resolveYouTubeTrackIdentity({ title = '', channelName = '', allo
     const left = cleanedTitle.slice(0, index).trim();
     const right = cleanedTitle.slice(index + separator.length).trim();
     if (left && right) {
-      if (channel.topic && !sameName(left, channel.name)) {
+      const channelKeys = buildImportArtistKeys(channel.name);
+      // A Topic channel may name just one artist from an explicit joint/featured
+      // credit. Keep that whole credit instead of treating it as a song title.
+      const sharesChannelArtist = sameName(left, channel.name)
+        || [...buildImportArtistKeys(left)].some((key) => channelKeys.has(key));
+      if (channel.topic && !sharesChannelArtist) {
         // Auto-generated "Topic" uploads are titled with the song alone, so " - " belongs to
         // the song ("Song - Remastered 2011").
         trackTitle = TRAILING_VERSION_RE.test(right) ? left : cleanedTitle;
-      } else if (TRAILING_VERSION_RE.test(right) && channel.name && !sameName(left, channel.name)) {
+      } else if (TRAILING_VERSION_RE.test(right) && channel.name && !sharesChannelArtist) {
         // "Song - Live at Wembley" on the artist's own channel.
         trackTitle = left;
       } else {

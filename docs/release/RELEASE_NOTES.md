@@ -1,5 +1,21 @@
 # Release Notes
 
+## v0.1.124 (2026-12-23)
+
+- Fixed YouTube imports matching a different artist's song with the same title (#221).
+- Fixed scheduled global imported playlist refreshes leaving recipients' copies stale (#222).
+- Preserved each listener's Plex playlist ID when renaming and sharing global playlists again (#223).
+
+[Full release notes](releases/v0.1.124.md) · [Announcement draft](releases/v0.1.124-announcement.md)
+
+## v0.1.123 (2026-12-23)
+
+- Added administrator-only full installation backup and restore, including upload inspection and a retained recovery copy.
+- Updated semver and enforced LF Docker entrypoint line endings for Windows checkouts.
+- Prepared guidance for the optional 1.0 preview. No preview image is published yet.
+
+[Full release notes](releases/v0.1.123.md) · [Announcement draft](releases/v0.1.123-announcement.md)
+
 ## v0.1.122 (2026-12-21)
 
 - Added initial Navidrome support through OpenSubsonic, including library indexing, account sign-in, playlist sync and playback polling (#26).

@@ -1918,6 +1918,7 @@ export function registerApiMusic(app, ctx) {
 
   function pickYouTubeTrackMatch(trackLookups, item) {
     const parsed = parseYouTubeTrackCandidates(item);
+    const artistKeys = buildImportArtistKeys(parsed.artistCandidates);
     const seenCandidates = new Set();
     const candidates = [];
     parsed.artistCandidates.forEach((artist) => {
@@ -1931,7 +1932,6 @@ export function registerApiMusic(app, ctx) {
       });
     });
     const hasArtist = parsed.artistCandidates.length > 0;
-    const artistKeys = buildImportArtistKeys(parsed.artistCandidates);
     parsed.titleCandidates.forEach((titleKey) => {
       (trackLookups.byTitle.get(titleKey) || []).forEach((entry) => {
         // Keep title-only matches for videos without any artist information.
@@ -2167,6 +2167,7 @@ export function registerApiMusic(app, ctx) {
       const identity = resolveYouTubeTrackIdentity({
         title: item?.title || '',
         channelName: (Array.isArray(item?.artists) && item.artists[0]?.name) || '',
+        allowColon: true,
       });
       const identityArtists = [...new Set([identity.artistName, identity.channelName].filter(Boolean))];
       if (ratingKey) {
@@ -2792,7 +2793,13 @@ export function registerApiMusic(app, ctx) {
     for (const { playlist, requested } of batch) {
       const failureKey = `${userPlexId}\n${playlist.playlistKey}`;
       try {
-        await refreshImportedCustomPlaylist(userPlexId, playlist);
+        const updated = await refreshImportedCustomPlaylist(userPlexId, playlist);
+        // Only the source's scheduled copy refreshes independently; recipients
+        // have refresh disabled and need the refreshed tracks pushed to them.
+        if (updated?.active !== false && updated?.audience === 'global'
+          && normalizeImportedSyncPeriod(playlist.importedSyncPeriod) !== 'disabled') {
+          await playlistService?.syncGlobalCustomPlaylist(userPlexId, updated, { skipOwner: true });
+        }
         importedRefreshFailures.delete(failureKey);
         if (requested) clearImportedPlaylistRefreshDue(db, userPlexId, playlist.playlistKey);
         refreshed += 1;
@@ -6569,7 +6576,7 @@ export function registerApiMusic(app, ctx) {
   function resolveUnmatchedLidarrArtist(row, playlist) {
     const artistName = String(row.artistName || (Array.isArray(row.artists) ? row.artists[0] : '') || '').trim();
     if (String(playlist?.sourceType || '').trim() !== 'youtube-playlist') return artistName;
-    return resolveYouTubeTrackIdentity({ title: row.title || '', channelName: artistName }).artistName || artistName;
+    return resolveYouTubeTrackIdentity({ title: row.title || '', channelName: artistName, allowColon: true }).artistName || artistName;
   }
 
   function groupUnmatchedRowsByArtist(rows, playlist) {

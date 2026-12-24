@@ -1,0 +1,19 @@
+<% if (actualRole === 'admin') { %>
+<section class="settings-card installation-backup" id="installationBackup" aria-label="Installation backup and restore">
+ <h2 class="settings-card-title">Backup &amp; restore</h2>
+ <p class="settings-card-sub">A full copy of this Curatorr installation: configuration, accounts, library, listening history, playlists, analysis and local artwork. Music files on your media server and browser player state are not included.</p>
+ <p class="installation-backup-warning">Backups contain account credentials and service tokens. They are compressed, not encrypted. Store them privately. Restoring replaces this instance and requires a restart. It does not undo changes already made in Plex or other services.</p>
+ <div class="installation-backup-actions"><button type="button" class="primary-button" data-backup-create>Create full backup</button></div>
+ <div data-backup-list aria-label="Saved installation backups"></div>
+ <div class="installation-restore">
+  <h3>Restore an installation</h3>
+  <label class="field"><span>Backup file</span><input type="file" accept=".gz,.curatorr-backup.gz" data-backup-file /></label>
+  <button type="button" class="ghost-button" data-backup-inspect>Inspect backup</button>
+  <div data-backup-preview hidden></div>
+  <div data-backup-confirm-panel hidden><p>A verified backup of the current installation will be retained automatically before replacement. Sign in afterwards using an account from the restored backup.</p><p data-backup-restart-note></p><label class="field"><span>Type RESTORE to confirm</span><input type="text" autocomplete="off" spellcheck="false" data-backup-confirm /></label><button type="button" class="danger-button" data-backup-restore disabled>Restore backup</button></div>
+ </div>
+ <p role="status" aria-live="polite" data-backup-status></p>
+</section>
+<link rel="stylesheet" href="/installation-backup.css?v=<%= assetVersion %>" />
+<script type="module" src="/installation-backup.js?v=<%= assetVersion %>"></script>
+<% } %>

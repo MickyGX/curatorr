@@ -1,3 +1,5 @@
+import {createInstallationBackup} from './services/installation-backup.js';
+import {registerInstallationBackup} from './routes/api-installation-backup.js';
 import { setDefaultResultOrder } from 'dns';
 setDefaultResultOrder('ipv4first');
 
@@ -45,6 +47,14 @@ import { parseReleaseHighlights } from './release-highlights.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+const installationOptions={dataDir:process.env.DATA_DIR||path.join(__dirname,'..','data'),configPath:process.env.CONFIG_PATH||path.join(__dirname,'..','config','config.json'),dbPath:process.env.DB_PATH||path.join(process.env.DATA_DIR||path.join(__dirname,'..','data'),'curatorr.db'),iconsDir:path.join(__dirname,'..','public','icons','custom'),appVersion:process.env.APP_VERSION||JSON.parse(fs.readFileSync(path.join(__dirname,'..','package.json'),'utf8')).version,initDb};
+let installationBackupService;
+const installationBackups=()=>installationBackupService||(installationBackupService=createInstallationBackup(installationOptions));
+const installationControl=path.join(installationOptions.dataDir,'.installation-backups');
+if(fs.existsSync(path.join(installationControl,'pending.json'))||fs.existsSync(path.join(installationControl,'journal.json')))await installationBackups().applyPending();
+const installationGenerationFile=path.join(installationControl,'session-generation');
+const installationGeneration=fs.existsSync(installationGenerationFile)?fs.readFileSync(installationGenerationFile,'utf8'):'initial';
+
 
 export const app = express();
 
@@ -1958,6 +1968,13 @@ app.use(
   })
 );
 
+// Restore invalidates sessions issued before the restored installation.
+app.use((req,res,next)=>{
+ if(req.session?.user&&((req.session.installationGeneration||'initial')!==installationGeneration))req.session=null;
+ if(req.session)req.session.installationGeneration=installationGeneration;
+ if(fs.existsSync(path.join(installationControl,'pending.json'))&&!['/healthz','/api/installation-backups'].includes(req.path))return res.status(503).send('Restore is staged. Curatorr must restart to finish restoring.');
+ next();
+});
 // CSRF token injection
 app.use((req, res, next) => {
   if (!req.session || typeof req.session !== 'object') return next();
@@ -2426,6 +2443,7 @@ export async function start() {
     registerPages(app, _routeCtx);
     registerApiMusic(app, _routeCtx);
     registerPlaylistBackup(app, _routeCtx);
+    registerInstallationBackup(app,{requireActualAdmin,service:installationBackups,isBusy:()=>Object.values(_routeCtx.jobService?.getStatus()||{}).some(j=>j.isRunning)||_routeCtx.jobService?.getSequenceStatus()?.running===true});
     registerWebhooks(app, _routeCtx);
     registerSettings(app, _routeCtx);
 
