@@ -112,6 +112,7 @@
           '<div class="plex-modal-actions"></div>' +
         '</div>' +
       '</div>';
+    if (window.CuratorrDetailDrawer) window.CuratorrDetailDrawer.prepare(backdrop);
     document.body.appendChild(backdrop);
     backdrop.addEventListener('click', function(event) {
       if (event.target === backdrop) closeModal();
@@ -181,7 +182,7 @@
     }).join('');
   }
 
-  function renderDetailSections(container, sections) {
+  function renderDetailSections(container, sections, collapseBiography) {
     var items = Array.isArray(sections) ? sections.filter(Boolean) : [];
     if (!items.length) {
       container.innerHTML = '';
@@ -192,12 +193,18 @@
         return row && row.label && typeof row.value !== 'undefined' && row.value !== null && row.value !== '';
       }) : [];
       var text = String(section.text || '').trim();
+      var textHtml = text ? '<p class="cur-overview-detail-text">' + escHtml(text) + '</p>' : '';
+      if (collapseBiography && text.length > 360) {
+        var end = text.lastIndexOf(' ', 240);
+        if (end < 160) end = 240;
+        textHtml = '<div class="b-biography"><p class="b-biography-excerpt cur-overview-detail-text">' + escHtml(text.slice(0,end)) + '…</p><details><summary><span class="b-biography-more">Read more</span><span class="b-biography-less">Read less</span></summary><p class="cur-overview-detail-text">' + escHtml(text) + '</p></details></div>';
+      }
       return '<div class="plex-section">' +
         (section.title ? '<h4>' + escHtml(section.title) + '</h4>' : '') +
-        (text ? '<p class="cur-overview-detail-text">' + escHtml(text) + '</p>' : '') +
+        textHtml +
         (rows.length
           ? '<div class="cur-overview-detail-grid">' + rows.map(function(row) {
-            return '<div class="cur-overview-detail-row">' +
+            return '<div class="cur-overview-detail-row' + (String(row.value).length > 64 ? ' is-wide' : '') + '">' +
               '<span class="cur-overview-detail-label">' + escHtml(row.label) + '</span>' +
               '<span class="cur-overview-detail-value">' + escHtml(row.value) + '</span>' +
             '</div>';
@@ -207,7 +214,7 @@
     }).join('');
   }
 
-  function renderTrackList(container, tracks) {
+  function renderTrackList(container, tracks, more, append) {
     var items = Array.isArray(tracks) ? tracks.filter(function(track) {
       return track && track.title;
     }) : [];
@@ -228,14 +235,15 @@
       });
     var hasDiscHeaders = (new Set(mediaNumbers)).size > 1;
     var currentMedium = null;
-    container.innerHTML = items.map(function(track) {
+    var rowsHtml = items.map(function(track) {
       var mediumNumber = Number(track.mediumNumber || 0) || 0;
       var html = '';
       if (hasDiscHeaders && mediumNumber > 0 && mediumNumber !== currentMedium) {
         currentMedium = mediumNumber;
         html += '<div class="cur-overview-track-group">CD ' + escHtml(mediumDisplayMap.get(mediumNumber) || mediumNumber) + '</div>';
       }
-      html += '<div class="cur-overview-track-row' + (track.thumb ? ' has-thumb' : '') + '">' +
+      html += '<div class="cur-overview-track-row' + (track.thumb ? ' has-thumb' : '') + (track.key ? ' player-track-row' : '') + '"' + (track.key ? ' data-player-track-key="' + escHtml(track.key) + '" data-player-track-title="' + escHtml(track.title) + '"' : '') + '>' +
+        (track.key ? '<button type="button" class="drawer-track-open" data-cur-overview-kind="track" data-cur-overview-key="' + escHtml(track.key) + '" aria-label="Track details for ' + escHtml(track.title) + '">' : '') +
         '<span class="cur-overview-track-index">' + escHtml(track.index || '') + '</span>' +
         (track.thumb
           ? '<span class="cur-overview-track-thumb"><img src="' + escHtml(track.thumb) + '" alt="" loading="lazy" /></span>'
@@ -244,9 +252,13 @@
           '<span class="cur-overview-track-title">' + escHtml(track.title || '') + '</span>' +
           (track.meta ? '<span class="cur-overview-track-meta">' + escHtml(track.meta || '') + '</span>' : '') +
         '</span>' +
+        (track.key ? '</button>' : '') +
       '</div>';
       return html;
     }).join('');
+    container.querySelector('[data-drawer-more]')?.remove();
+    if(append)container.insertAdjacentHTML('beforeend',rowsHtml);else container.innerHTML=rowsHtml;
+    if(more){var button=document.createElement('button');button.type='button';button.className='btn';button.dataset.drawerMore='true';button.textContent='Show more tracks';button.addEventListener('click',async function(){button.disabled=true;try{var response=await fetch(more);if(!response.ok)throw Error('Tracks could not be loaded.');var data=await response.json();if(button.isConnected)renderTrackList(container,data.trackList,data.trackMore,true);}catch(error){button.disabled=false;button.textContent='Retry loading tracks';}});container.append(button);}
     if (section) section.classList.remove('plex-hidden');
   }
 
@@ -281,7 +293,7 @@
     var statsPills = modal.querySelector('.plex-pills--stats');
     var actions = modal.querySelector('.plex-modal-actions');
     var detailSections = modal.querySelector('.cur-overview-details');
-    var scroll = modal.querySelector('.plex-modal-meta-scroll');
+    var scroll = modal.querySelector(document.body.classList.contains('ui-next') ? '.plex-modal-body' : '.plex-modal-meta-scroll');
     var trackList = modal.querySelector('.cur-overview-track-list');
     var trackHeading = modal.querySelector('.plex-section--tracks h4');
     var kindPills = pills;
@@ -298,10 +310,16 @@
     title.textContent = item.title || 'Untitled';
     subtitle.textContent = item.subtitle || '';
     renderPills(kindPills, item.pills);
-    renderDetailSections(detailSections, sections);
+    renderDetailSections(detailSections, sections, backdrop.classList.contains('b-overview-drawer'));
     renderStats(statsPills, item.stats);
     if (trackHeading) trackHeading.textContent = item.trackSectionTitle || 'Tracks';
-    renderTrackList(trackList, item.trackList);
+    renderTrackList(trackList, item.trackList, item.trackMore);
+    modal.querySelector('.drawer-track-sort')?.remove();
+    if(item.kind==='artist'&&item.trackArtist){
+      var sortControls=document.createElement('div');sortControls.className='drawer-track-sort';sortControls.setAttribute('role','group');sortControls.setAttribute('aria-label','Artist track order');
+      [['personal','Your most played'],['popularity','Plex popularity']].forEach(function(choice){var button=document.createElement('button');button.type='button';button.className='btn';button.textContent=choice[1];button.setAttribute('aria-pressed',String(choice[0]===item.trackSort));if(choice[0]==='popularity')button.title='Overall Plex rating count, where available';button.addEventListener('click',async function(){if(button.getAttribute('aria-pressed')==='true')return;sortControls.querySelectorAll('button').forEach(function(b){b.disabled=true;});try{var response=await fetch('/api/music/overview/tracks?'+new URLSearchParams({artist:item.trackArtist,user:item.trackUser||'',sort:choice[0]}));if(!response.ok)throw Error('Track order could not be loaded.');var data=await response.json();if(!sortControls.isConnected)return;renderTrackList(trackList,data.trackList,data.trackMore);sortControls.querySelectorAll('button').forEach(function(b){b.setAttribute('aria-pressed',String(b===button));});}catch(error){window.CuratorrUI?.toast(error.message,{type:'error'});}finally{sortControls.querySelectorAll('button').forEach(function(b){b.disabled=false;});}});sortControls.append(button);});
+      trackList.before(sortControls);
+    }
     renderActions(actions, item.actions);
     if (scroll) scroll.scrollTop = 0;
 
@@ -310,10 +328,28 @@
     modal.querySelector('.plex-modal-close').focus();
   }
 
+  function renderPlaybackAction(trigger) {
+    var backdrop = ensureModal();
+    backdrop.querySelectorAll('[data-player-kind]').forEach(function(button) { button.remove(); });
+    if (!document.body.classList.contains('ui-next') || !['artist','album','manual-album','manual-curatorr-pick'].includes(trigger.dataset.curOverviewKind)) return;
+    var action = document.createElement('button');
+    action.type = 'button';
+    action.className = 'drawer-art-play';
+    action.dataset.playerKind = ['artist','manual-curatorr-pick'].includes(trigger.dataset.curOverviewKind) ? 'artist' : 'album';
+    action.dataset.playerArtist = trigger.dataset.curOverviewName || trigger.dataset.curOverviewArtist || '';
+    action.dataset.playerAlbum = trigger.dataset.curOverviewAlbum || '';
+    action.setAttribute('aria-label', action.dataset.playerKind === 'artist' ? 'Play artist radio' : 'Play album');
+    action.title = action.getAttribute('aria-label');
+    action.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5.5 19 12 9 18.5Z" fill="currentColor" stroke="currentColor" stroke-linejoin="round"/></svg>';
+    backdrop.querySelector('.plex-modal-poster').append(action);
+  }
   function loadOverview(trigger) {
+    if(document.body.classList.contains('ui-next')&&trigger.dataset.curOverviewKind==='track'&&window.CuratorrTrackDrawer){window.CuratorrTrackDrawer.open(trigger.dataset.curOverviewKey,trigger);return;}
     var url = buildUrl(trigger);
     if (!url) return;
     modalState.lastTrigger = trigger;
+    ensureModal().classList.toggle('b-overview-drawer', document.body.classList.contains('ui-next'));
+    ensureModal().classList.toggle('b-artist-drawer', document.body.classList.contains('ui-next') && ['artist', 'manual-curatorr-pick'].includes(trigger.dataset.curOverviewKind));
     renderItem({
       title: 'Loading…',
       subtitle: '',
@@ -321,6 +357,7 @@
       pills: [],
       stats: [],
     });
+    renderPlaybackAction(trigger);
     fetch(url)
       .then(function(response) {
         return response.text().then(function(text) {
@@ -338,6 +375,7 @@
           throw new Error((result.data && result.data.error) || 'Failed to load item overview.');
         }
         renderItem(result.data.item);
+        renderPlaybackAction(trigger);
       })
       .catch(function(error) {
         renderItem({
@@ -347,6 +385,7 @@
           pills: [],
           stats: [],
         });
+        renderPlaybackAction(trigger);
       });
   }
 
@@ -358,6 +397,7 @@
   });
 
   document.addEventListener('keydown', function(event) {
+    if (event.key === 'Escape' && event.target.closest('dialog[open]')) return;
     if (event.key === 'Escape' && modalState.backdrop && !modalState.backdrop.classList.contains('plex-hidden')) {
       closeModal();
       return;

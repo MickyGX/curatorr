@@ -1,0 +1,16 @@
+// Keep full queue writes off synchronous localStorage. Position checkpoints are
+// separate small records, so timeupdate never clones or serialises the library.
+export function createQueuePersistence({indexedDB,storage,onWarning=()=>{}}={}){
+ let revision='',loadGeneration=0,db=null,listener='',record=null,pendingQueue=null,pendingMeta=null,scheduled=false,closed=false,failed=false;
+ const legacy=user=>{try{return JSON.parse(storage?.getItem('curatorr-player-v2:'+user)||storage?.getItem('curatorr-room-v1:'+user)||'null');}catch{return null;}};
+ const warning=()=>{failed=true;onWarning('Your queue could not be saved in this browser. Playback continues; it may not restore after refresh.');};
+ const ready=new Promise(resolve=>{if(!indexedDB)return resolve();let req;try{req=indexedDB.open('curatorr-player-queues',1);}catch{return resolve();}req.onupgradeneeded=()=>{for(const name of ['queues','positions'])if(!req.result.objectStoreNames.contains(name))req.result.createObjectStore(name);};req.onsuccess=()=>{if(closed){req.result.close();return resolve();}db=req.result;db.onversionchange=()=>{db.close();db=null;onWarning('Queue storage changed in another tab. Refresh this player before editing a large queue.');};resolve();};req.onerror=req.onblocked=()=>resolve();});
+ function flush(){scheduled=false;if(!pendingMeta||!listener||closed)return;const user=listener,meta=pendingMeta,queue=pendingQueue;pendingMeta=pendingQueue=null;
+  if(!db){try{storage?.setItem('curatorr-player-v2:'+user,JSON.stringify(record));}catch{warning();}return;}
+  try{const tx=db.transaction(queue?['queues','positions']:['positions'],'readwrite');if(queue)tx.objectStore('queues').put({tracks:queue,revision:meta.revision,meta},user);tx.objectStore('positions').put(meta,user);tx.onabort=()=>{if(queue&&!pendingQueue&&revision===meta.revision)pendingQueue=queue;warning();};tx.onerror=warning;tx.oncomplete=()=>{failed=false;};}catch{warning();}
+ }
+ return {get limit(){return db?50000:5000;},get failed(){return failed;},async load(user){const token=++loadGeneration;await ready;if(token!==loadGeneration||closed)return;flush();listener=String(user||'');record=null;if(!listener)return;const own=listener;let loaded=null;
+  if(db)try{loaded=await new Promise((resolve,reject)=>{const tx=db.transaction(['queues','positions'],'readonly'),q=tx.objectStore('queues').get(own),p=tx.objectStore('positions').get(own);tx.oncomplete=()=>{const saved=q.result;if(!saved)return resolve(null);const meta=p.result?.revision===saved.revision?p.result:saved.meta;resolve({...meta,queue:saved.tracks});};tx.onabort=tx.onerror=()=>reject(Error('Queue storage unavailable'));});}catch{onWarning('Saved queue unavailable. Your playlists are unchanged.');}
+  if(token!==loadGeneration||own!==listener||closed)return;record=loaded||legacy(own);revision=record?.revision||'';
+ },read(user){return String(user)===listener?record:null;},save(user,value,changed=false){if(closed||String(user)!==listener)return;const {queue,...meta}=value;if(changed||!revision)revision=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);meta.revision=revision;record={...meta,queue:changed?queue:record?.queue||queue};pendingMeta=meta;if(changed)pendingQueue=queue;if(!scheduled){scheduled=true;queueMicrotask(flush);}},flush,close(){flush();closed=true;db?.close();db=null;record=null;}};
+}

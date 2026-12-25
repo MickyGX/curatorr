@@ -67,10 +67,14 @@
     '"': '&quot;',
     "'": '&#039;',
   }[char]));
-  const buildReleaseUrl = (versionTag) => releaseBase + encodeURIComponent(String(versionTag || '').trim());
+  const buildReleaseUrl = (versionTag) => /preview/i.test(String(versionTag || ''))
+    ? 'https://github.com/MickyGX/curatorr/blob/codex/1.0-ui-refresh/docs/wiki/1.0-Preview.md'
+    : releaseBase + encodeURIComponent(String(versionTag || '').trim());
 
   const maybeShowReleaseWelcome = ({ current, highlights, releaseNotesUrl }) => {
     const versionTag = normalizeVersionTag(current);
+    const newUi = document.body.classList.contains('ui-next');
+    const preview = newUi && /preview/i.test(versionTag);
     if (!versionTag) return;
     if (document.getElementById('releaseWelcomeBackdrop')) return;
     const storageKey = 'curatorr-release-welcome-seen';
@@ -87,7 +91,7 @@
       .slice(0, 6);
     const displayHighlights = normalizedHighlights.length
       ? normalizedHighlights
-      : ['Release notes are available for this version.'];
+      : preview ? ['Changed: A refreshed interface, with Library and Discovery bringing related tools together.', 'Changed: An illustrated playlist builder with the existing editor still available.', 'Preview: Listening Room now plays Plex audio in this browser. Direct acquisition is experimental; real-service validation is still open.'] : ['Release notes are available for this version.'];
     const parsedHighlights = displayHighlights.map((item) => {
       const match = String(item || '').match(/^([A-Za-z][A-Za-z\s]+):\s*(.+)$/);
       const section = match ? String(match[1] || '').trim() : 'Update';
@@ -98,7 +102,7 @@
         : '';
       return { section, detail, sectionClass };
     });
-    const effectiveReleaseNotesUrl = String(releaseNotesUrl || '').trim() || buildReleaseUrl(versionTag);
+    const effectiveReleaseNotesUrl = preview ? 'https://github.com/MickyGX/curatorr/blob/codex/1.0-ui-refresh/docs/wiki/1.0-Preview.md' : String(releaseNotesUrl || '').trim() || buildReleaseUrl(versionTag);
 
     const backdrop = document.createElement('div');
     backdrop.id = 'releaseWelcomeBackdrop';
@@ -108,7 +112,7 @@
         '<button class="plex-modal-close" type="button" aria-label="Close">✕</button>' +
         '<div class="plex-modal-header">' +
           '<div class="plex-modal-title" id="releaseWelcomeTitle">' + escapeHtml(`Welcome to ${versionTag}`) + '</div>' +
-          '<div class="plex-modal-subtitle">' + escapeHtml(`Main changes in ${versionTag}`) + '</div>' +
+          '<div class="plex-modal-subtitle">' + escapeHtml(preview ? 'An early look at Curatorr 1.0. Your feedback helps shape it.' : `Main changes in ${versionTag}`) + '</div>' +
         '</div>' +
         '<div class="plex-modal-body release-welcome-body">' +
           '<div class="plex-modal-scroll release-welcome-scroll">' +
@@ -120,7 +124,7 @@
                     `<span class="plex-pill2 release-welcome-pill">${escapeHtml(versionTag)}</span>` +
                   '</div>' +
                 '</div>' +
-                '<div class="release-welcome-summary">Highlights from this release:</div>' +
+                '<div class="release-welcome-summary">' + (preview ? 'In this preview' : 'Highlights from this release') + '</div>' +
                 '<ul class="release-welcome-list">' +
                   parsedHighlights
                     .map((item) => (
@@ -136,9 +140,9 @@
           '</div>' +
         '</div>' +
         '<div class="plex-modal-footer release-welcome-footer">' +
-          `<a class="plex-modal-link release-welcome-nav" href="${escapeHtml(effectiveReleaseNotesUrl)}" target="_blank" rel="noreferrer noopener">Release Notes</a>` +
+          `<a class="plex-modal-link release-welcome-nav" href="${escapeHtml(effectiveReleaseNotesUrl)}" target="_blank" rel="noreferrer noopener">${preview ? 'Preview guide' : 'Release Notes'}</a>` +
           `<a class="plex-modal-link release-welcome-support" href="${escapeHtml(supportUrl)}" target="_blank" rel="noreferrer noopener">Buy Me a Coffee</a>` +
-          '<a class="plex-modal-link release-welcome-settings" href="/settings?tab=custom&settingsCustomTab=dashboard">Dashboard Settings</a>' +
+          (newUi ? '' : '<a class="plex-modal-link release-welcome-settings" href="/settings?tab=custom&settingsCustomTab=dashboard">Dashboard Settings</a>') +
           '<button class="plex-modal-link release-welcome-close" type="button">Continue</button>' +
         '</div>' +
       '</div>';
@@ -166,7 +170,8 @@
       if (event.target === backdrop) close();
     });
     backdrop.querySelectorAll('a').forEach((linkEl) => {
-      linkEl.addEventListener('click', markSeen);
+      linkEl.addEventListener('click', close);
+      linkEl.addEventListener('curatorr:before-navigate', close);
     });
     if (closeButton) closeButton.addEventListener('click', close);
     if (iconCloseButton) iconCloseButton.addEventListener('click', close);
@@ -197,14 +202,15 @@
         .map((item) => String(item || '').trim())
         .filter(Boolean)
         .slice(0, 6);
-      const displaySteps = steps.length
+      const newUi = document.body.classList.contains('ui-next');
+      const displaySteps = newUi ? ['Check your primary music source in Settings → Connections.', 'Sign in with your music account to view your own listening history and playlists.', 'Explore Library and Discovery, then build a playlist when you are ready.'] : steps.length
         ? steps
         : [
           'Open Settings and add your first app.',
           'Open Dashboard settings and add your first card.',
         ];
       const actions = data && typeof data.actions === 'object' ? data.actions : {};
-      const sidebarHref = String(actions.sidebar || '/settings?tab=custom&settingsCustomTab=sidebar').trim() || '/settings?tab=custom&settingsCustomTab=sidebar';
+      const sidebarHref = newUi ? '/settings?tab=' + (document.body.dataset.mediaServerType || 'plex') : String(actions.sidebar || '/settings?tab=custom&settingsCustomTab=sidebar').trim() || '/settings?tab=custom&settingsCustomTab=sidebar';
 
       const backdrop = document.createElement('div');
       backdrop.id = 'quickStartBackdrop';
@@ -214,7 +220,7 @@
           '<button class="plex-modal-close" type="button" aria-label="Close">✕</button>' +
           '<div class="plex-modal-header">' +
             '<div class="plex-modal-title" id="quickStartTitle">Quick Start Guide</div>' +
-            '<div class="plex-modal-subtitle">Set up your first app and dashboard cards.</div>' +
+            '<div class="plex-modal-subtitle">' + (newUi ? 'Connect your music. Make it personal.' : 'Set up your first app and dashboard cards.') + '</div>' +
           '</div>' +
           '<div class="plex-modal-body quick-start-body">' +
             '<div class="plex-modal-scroll quick-start-scroll">' +
@@ -239,7 +245,7 @@
             '</div>' +
           '</div>' +
           '<div class="plex-modal-footer quick-start-footer">' +
-            `<a class="plex-modal-link quick-start-link" href="${escapeHtml(sidebarHref)}">Open Sidebar Settings</a>` +
+            `<a class="plex-modal-link quick-start-link" href="${escapeHtml(sidebarHref)}">${newUi ? 'Open Connections' : 'Open Sidebar Settings'}</a>` +
             '<button class="plex-modal-link quick-start-close" type="button">Got it</button>' +
           '</div>' +
         '</div>';

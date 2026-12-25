@@ -1,3 +1,15 @@
+import {favouritePlayback} from '../services/library-favourites-playback.js';
+import {getLibraryFavourites,includeFavouriteArtists} from '../services/library-favourites.js';
+import {getAlbumLibraryPage} from '../services/album-library.js';
+import {getOverviewPlaylist} from '../services/overview-playlists.js';
+import {discoverySection,legacyDiscoveryUrl} from '../services/discovery-navigation.js';
+import { getDiscoveryRecommendations } from '../services/discovery-editorial.js';
+import { getPlaylistInsights } from '../services/playlist-insights.js';
+import { getLibraryPage, getLibraryTrack } from '../services/library-page.js';
+import { getArtistLibraryPage } from '../services/artist-library.js';
+import { buildHistoryJournal } from '../services/history-journal.js';
+import { buildListeningEditorial } from '../services/listening-editorial.js';
+import { buildReportPatterns } from '../services/report-patterns.js';
 // Page routes — HTML views
 
 import { ARTIST_RECOMMENDATION_MODEL_VERSION } from '../services/recommendations.js';
@@ -1367,7 +1379,28 @@ export function registerPages(app, ctx) {
 
   // ── Admin users ────────────────────────────────────────────────────────────
 
+  app.get('/settings/users/overview', requireAdmin, requireWizardComplete, async (req,res) => {
+    const config = loadConfig();
+    const usersOverview = await buildAdminUsersPageData({
+      db,
+      config,
+      resolveLocalUsers,
+      normalizeIdentityList,
+      loadAdmins,
+      loadCoAdmins,
+      loadPowerUsers,
+      loadGuestUsers,
+      loadDisabledUsers,
+      fetchPlexUser: ctx.fetchPlexUser,
+      fetchPlexHomeUsers: ctx.fetchPlexHomeUsers,
+      parsePlexUsers: ctx.parsePlexUsers,
+      currentUser: req.session?.user,
+    });
+    return res.render('partials/users-overview-b',{usersOverview,mediaServerType:String(config?.mediaServer?.type||'plex')});
+  });
+
   app.get('/admin/users', requireAdmin, requireWizardComplete, async (req, res) => {
+    if(res.locals.uiNext)return res.redirect('/settings?tab=users&section=overview');
     const config = loadConfig();
     const adminUsersData = await buildAdminUsersPageData({
       db,
@@ -1751,6 +1784,8 @@ export function registerPages(app, ctx) {
     const { heatmapData, heatmapStartDow } = buildActivityHeatmap(userPlexId, since52w, now);
 
     res.render('overview', {
+      listeningEditorial: res.locals.uiNext ? buildListeningEditorial(db,userPlexId,now,{overview:true,playlistOwner:personalUserId}) : null,
+      editorialPeriod: ['7d','30d','3m'].includes(req.query.period) ? req.query.period : '30d',
       title: 'Overview — Curatorr',
       user,
       role,
@@ -2366,7 +2401,10 @@ export function registerPages(app, ctx) {
     const decadeDataAll = queryDecades(0);
     const { heatmapData, heatmapStartDow } = buildActivityHeatmap(userPlexId, since52w, now);
 
-    res.render('listening-report', {
+    res.render(res.locals.uiNext ? 'report-b' : 'listening-report', {
+      editorialPeriod: ['7d','30d','90d'].includes(req.query.period) ? req.query.period : '30d',
+      listeningEditorial: res.locals.uiNext ? buildListeningEditorial(db,userPlexId,now,{periodDefinitions:{'7d':7,'30d':30,'90d':90},alignDays:true,trackLists:true}) : null,
+      reportPatterns: res.locals.uiNext ? buildReportPatterns(db,userPlexId,now,{periodDefinitions:{'7d':7,'30d':30,'90d':90},alignDays:true}) : null,
       title: 'Listening Report — Curatorr',
       user,
       role,
@@ -2426,10 +2464,30 @@ export function registerPages(app, ctx) {
 
   // ── History ───────────────────────────────────────────────────────────────
 
+  app.get('/api/music/playlists/insights', requireUser, requireWizardComplete, requireUserWizardComplete, async (req, res) => {
+    const config = loadConfig();
+    const { personalUserId, userPlexId } = await buildPageScope(req, config);
+    const key = String(req.query.playlistKey || '').slice(0,256);
+    const insights = getPlaylistInsights(db, personalUserId, key, userPlexId);
+    if (!insights) return res.status(404).json({error:'Playlist not found for this account.'});
+    res.json({ok:true,insights});
+  });
+
+  app.get('/listening-room', requireUser, requireWizardComplete, requireUserWizardComplete, async (req, res) => {
+    const config = loadConfig();
+    const { adminPreview, role, userPlexId } = await buildPageScope(req, config);
+    const roomTracks = userPlexId ? getRecentHistory(db, userPlexId, 12, 0) : [];
+    res.render('listening-room', { user: req.session.user, role, actualRole: getActualRole(req), adminPreview, config: safeConfig(config), roomSourceType: config.mediaServer?.type || 'plex', roomTracks });
+  });
+
   app.get('/history', requireUser, requireWizardComplete, requireUserWizardComplete, async (req, res) => {
     const config = loadConfig();
     const user = req.session.user;
     const { adminPreview, role, userPlexId } = await buildPageScope(req, config);
+    if(res.locals.uiNext) return res.render('history-b',{
+      title:'Play History — Curatorr',user,role,actualRole:getActualRole(req),adminPreview,config:safeConfig(config),
+      historyJournal:buildHistoryJournal(db,userPlexId,req.query)
+    });
     const offset = Math.max(0, Number(req.query?.offset || 0));
     const limit = 100;
     const { history, hasMore } = paginateRolledHistory(
@@ -2446,6 +2504,7 @@ export function registerPages(app, ctx) {
     }));
 
     res.render('history', {
+      historyJournal: res.locals.uiNext ? buildHistoryJournal(db,userPlexId,req.query) : null,
       title: 'Play History — Curatorr',
       user,
       role,
@@ -2462,7 +2521,53 @@ export function registerPages(app, ctx) {
 
   // ── Artists ───────────────────────────────────────────────────────────────
 
+  app.get('/api/music/playlists/overview-card',requireUser,requireWizardComplete,requireUserWizardComplete,async(req,res)=>{
+    const {personalUserId,userPlexId}=await buildPageScope(req,loadConfig());
+    const card=getOverviewPlaylist(db,personalUserId,String(req.query.playlistKey||'').slice(0,256),userPlexId,req.query.page);
+    if(!card)return res.status(404).json({error:'Playlist not found for this account.'});
+    res.set('Cache-Control','no-store');return res.json({ok:true,...card});
+  });
+
+  app.get('/library/track-card/:key',requireUser,requireWizardComplete,requireUserWizardComplete,async(req,res)=>{
+    if(!res.locals.uiNext)return res.sendStatus(404);
+    const config=loadConfig(),user=req.session.user,{adminPreview,userPlexId}=await buildPageScope(req,config);
+    const row=getLibraryTrack(db,userPlexId,req.params.key);if(!row)return res.status(404).send('This track is no longer in your stored library.');
+    const t={...row,track_title:stripArtistSuffix(row.track_title,row.artist_name),curatorrTier:deriveTrackTier(row)};
+    res.set('Cache-Control','no-store');return res.render('partials/track-detail-card',{t,name:adminPreview?.selectedName||user.username});
+  });
+
+  app.get('/library/favourites-playback',requireUser,requireWizardComplete,requireUserWizardComplete,async(req,res)=>{
+    res.set('Cache-Control','no-store');
+    try{const config=loadConfig(),{adminPreview,userPlexId}=await buildPageScope(req,config);
+      if(adminPreview?.selectedUserId||getPreviewUserId?.(req))return res.status(403).json({error:'Sign in as your own Plex listener to play favourites.'});
+      const tab=['tracks','artists','albums'].includes(req.query.tab)?req.query.tab:'tracks';
+      const favourites=await getLibraryFavourites(config,req.session,{tracks:'track',artists:'artist',albums:'album'}[tab]);
+      return res.json(favouritePlayback(db,userPlexId,tab,req.query,favourites,a=>deriveArtistTier(a,config)));
+    }catch(error){return res.status(502).json({error:error.message||'Your favourites could not be loaded. Your queue is unchanged.'});}
+  });
+
+  app.get('/library', requireUser, requireWizardComplete, requireUserWizardComplete, async (req, res) => {
+    const tab = ['artists','albums'].includes(req.query.tab) ? req.query.tab : 'tracks';
+    if (!res.locals.uiNext) {
+      const params = new URLSearchParams(req.query); params.delete('tab');
+      return res.redirect('/' + (tab==='albums'?'tracks':tab) + (params.size ? '?' + params : ''));
+    }
+    const config = loadConfig(), user = req.session.user;
+    const {adminPreview, role, userPlexId} = await buildPageScope(req, config);
+    const favouritesOnly=tab==='tracks'?req.query.scope==='favourites':req.query.filter==='favourites';
+    let favourites=[],favouritesError='';
+    if(favouritesOnly){res.set('Cache-Control','no-store');try{if(adminPreview?.selectedUserId||getPreviewUserId?.(req))throw Error('Sign in as your own Plex listener to see favourites.');favourites=await getLibraryFavourites(config,req.session,{tracks:'track',artists:'artist',albums:'album'}[tab]);}catch(error){favouritesError=error.message||'Plex favourites could not be loaded. Please try again.';}}
+    const libraryPage = tab === 'tracks' ? getLibraryPage(db, userPlexId, req.query, favourites) : null;
+    if (libraryPage) libraryPage.rows = libraryPage.rows.map(track => ({...track, track_title:stripArtistSuffix(track.track_title,track.artist_name),curatorrTier:deriveTrackTier(track)}));
+    // Artists represents the selected listener's stored artist profiles, not the full media catalogue.
+    let artists=tab==='artists'&&userPlexId?getTopArtists(db,userPlexId,-1):[];
+    if(tab==='artists'&&favouritesOnly)artists=includeFavouriteArtists(db,artists,favourites);
+    const artistPage = tab === 'artists' ? getArtistLibraryPage(artists.map(artist=>({...artist,curatorrTier:deriveArtistTier(artist,config)})), req.query) : null;
+    return res.render('tracks-b',{title:'Library — Curatorr',user,role,actualRole:getActualRole(req),adminPreview,config:safeConfig(config),libraryPage,artistPage,albumPage:tab==='albums'?getAlbumLibraryPage(db,userPlexId,req.query,favourites):null,favouritesError,libraryTab:tab});
+  });
+
   app.get('/artists', requireUser, requireWizardComplete, requireUserWizardComplete, async (req, res) => {
+    if (res.locals.uiNext) { const params = new URLSearchParams(req.query); params.set('tab','artists'); return res.redirect('/library?' + params); }
     const config = loadConfig();
     const user = req.session.user;
     const { adminPreview, role, userPlexId, suggestionUserId } = await buildPageScope(req, config);
@@ -2504,6 +2609,9 @@ export function registerPages(app, ctx) {
   // ── Discover ─────────────────────────────────────────────────────────────
 
   app.get('/discover', requireUser, requireWizardComplete, requireUserWizardComplete, async (req, res) => {
+    const discoveryTab=discoverySection(req.query);
+    if(res.locals.uiNext&&req.query.tools==='1')return res.redirect(legacyDiscoveryUrl('search',req.query));
+    if(res.locals.uiNext&&['missing','requests'].includes(discoveryTab))return renderMissingPage(discoveryTab==='missing'?'tracks':'requests','Discovery — Curatorr')(req,res);
     const config = loadConfig();
     const user = req.session.user;
     const { adminPreview, role, userPlexId, suggestionUserId } = await buildPageScope(req, config);
@@ -2511,6 +2619,15 @@ export function registerPages(app, ctx) {
     const lidarrQuota = lidarrService?.isConfigured() && lidarrAutomationEligible
       ? lidarrService.getRoleQuota(role, getCurrentLidarrUsage(db, userPlexId).usage || {})
       : null;
+    if(res.locals.uiNext && discoveryTab==='for-you') {
+      const hasSource=Boolean(String(config.discovery?.lastfmApiKey||'').trim()) || isListenbrainzFallbackEnabled(config);
+      return res.render('discover-b',{
+        title:'Discover — Curatorr',user,role,actualRole:getActualRole(req),adminPreview,config:safeConfig(config),discoveryTab,
+        recentAddedAlbums:buildDiscoverRecentAlbumCarousels(db,suggestionUserId,{addedLimit:24,requestedLimit:0}).recentAdded,
+        listeningEditorial:buildListeningEditorial(db,userPlexId,Date.now(),{discovery:true}),
+        discoveryRecommendations:getDiscoveryRecommendations(db,suggestionUserId,{limit:24,includeSimilar:hasSource&&canUserSeeDiscoveryPipeline(config,role)})
+      });
+    }
     const discoverSuggestions = await loadSuggestionBundle(recommendationService, suggestionUserId, { artistLimit: 24 });
     const lidarrStatus = buildLidarrStatusBundle(db, lidarrService, suggestionUserId, discoverSuggestions.artists);
     const recentAlbumCarousels = buildDiscoverRecentAlbumCarousels(db, suggestionUserId, { addedLimit: 16, requestedLimit: 0 });
@@ -2528,7 +2645,9 @@ export function registerPages(app, ctx) {
       ? lidarrStatus.actionableSuggestions
       : lidarrStatus.actionableSuggestions.filter((a) => a.source !== 'lastfm-similar');
 
-    res.render('discover', {
+    res.render(res.locals.uiNext?'discover-b':'discover', {
+      discoveryTab, discoveryQuery:typeof req.query.q==='string'?req.query.q.slice(0,200):'',
+      listeningEditorial: res.locals.uiNext ? buildListeningEditorial(db,userPlexId,Date.now(),{discovery:true}) : null,
       title: 'Discover — Curatorr',
       user,
       role,
@@ -2549,10 +2668,12 @@ export function registerPages(app, ctx) {
   // ── Tracks ────────────────────────────────────────────────────────────────
 
   app.get('/tracks', requireUser, requireWizardComplete, requireUserWizardComplete, async (req, res) => {
+    if (res.locals.uiNext) { const params = new URLSearchParams(req.query); params.set('tab','tracks'); return res.redirect('/library?' + params); }
     const config = loadConfig();
     const user = req.session.user;
     const { adminPreview, role, userPlexId, suggestionUserId } = await buildPageScope(req, config);
-    const trackRows = getTopTracks(db, userPlexId, 500).map((track) => ({
+    const libraryPage = null;
+    const trackRows = (libraryPage ? libraryPage.rows : getTopTracks(db, userPlexId, 500)).map((track) => ({
       ...track,
       track_title: stripArtistSuffix(track.track_title, track.artist_name),
       curatorrTier: deriveTrackTier(track),
@@ -2568,6 +2689,7 @@ export function registerPages(app, ctx) {
     });
 
     res.render('tracks', {
+      libraryPage,
       title: 'Tracks — Curatorr',
       user,
       role,
@@ -2585,6 +2707,10 @@ export function registerPages(app, ctx) {
   // ── Playlists ─────────────────────────────────────────────────────────────
 
   app.get('/playlists', requireUser, requireWizardComplete, requireUserWizardComplete, async (req, res) => {
+    if (req.query.tab === 'blend') {
+      if (res.locals.uiNext) return renderBlendPage(req,res);
+      const params = new URLSearchParams(req.query);params.delete('tab');return res.redirect('/blend'+(params.size?'?'+params:''));
+    }
     const config = loadConfig();
     const user = req.session.user;
     const { adminPreview, role, personalUserId: userPlexId } = await buildPageScope(req, config);
@@ -2688,6 +2814,13 @@ export function registerPages(app, ctx) {
       attachPlaylistArtwork(playlistCards, config, fetchPlexPlaylistsForToken, userPlexToken),
     ]);
 
+    if (res.locals.uiNext) {
+      const covers = db.prepare("SELECT COALESCE(NULLIF(p.artist_name,''),m.artist_name) artist,COALESCE(NULLIF(p.album_name,''),m.album_name) album FROM playlist_tracks p LEFT JOIN master_tracks m ON m.rating_key=p.rating_key WHERE p.user_plex_id=? AND p.playlist_key=? ORDER BY p.source_position LIMIT 100");
+      for (const card of playlistCards) {
+        const rows = covers.all(userPlexId, card.playlistKey || '');
+        card.nextCovers = [...new Map(rows.filter(row=>row.artist && row.album).map(row=>[row.artist+'\0'+row.album,row])).values()].slice(0,4);
+      }
+    }
     res.render('playlists', {
       title: 'Playlists — Curatorr',
       user,
@@ -2735,9 +2868,11 @@ export function registerPages(app, ctx) {
   // from /api/music/missing-tracks.
   // Lidarr Requests shares the view; pageMode picks which table it shows.
   const renderMissingPage = (pageMode, title) => async (req, res) => {
+    if(res.locals.uiNext&&req.path!=='/discover')return res.redirect(legacyDiscoveryUrl(pageMode==='requests'?'requests':'missing',req.query));
     const config = loadConfig();
     const { adminPreview, role } = await buildPageScope(req, config);
-    res.render('missing-tracks', {
+    res.render(res.locals.uiNext?'discover-b':'missing-tracks', {
+      discoveryTab:pageMode==='requests'?'requests':'missing',
       title,
       pageMode,
       user: req.session.user,
@@ -2753,7 +2888,7 @@ export function registerPages(app, ctx) {
   app.get('/missing-tracks', requireUser, requireWizardComplete, requireUserWizardComplete, renderMissingPage('tracks', 'Missing Tracks — Curatorr'));
   app.get('/lidarr-requests', requireUser, requireWizardComplete, requireUserWizardComplete, renderMissingPage('requests', 'Lidarr Requests — Curatorr'));
 
-  app.get('/blend', requireUser, requireWizardComplete, requireUserWizardComplete, async (req, res) => {
+  async function renderBlendPage(req, res) {
     const config = loadConfig();
     const { adminPreview, role, userPlexId } = await buildPageScope(req, config);
     const blendableUsers = await buildBlendableUsers(
@@ -2774,8 +2909,8 @@ export function registerPages(app, ctx) {
       fetchPlexPlaylistsForToken,
     );
     const currentBlendUser = blendableUsers.find((entry) => String(entry?.id || '').trim().toLowerCase() === String(userPlexId || '').trim().toLowerCase()) || null;
-    res.render('blend', {
-      title: 'Blend — Curatorr',
+    res.render(res.locals.uiNext?'blend-b':'blend', {
+      title: res.locals.uiNext?'Playlists · Blend — Curatorr':'Blend — Curatorr',
       user: req.session.user,
       role,
       actualRole: getActualRole(req),
@@ -2790,6 +2925,10 @@ export function registerPages(app, ctx) {
       mediaServerType: String(config?.mediaServer?.type || 'plex').toLowerCase(),
       extraCss: ['/styles-layout.css', '/styles-curatorr.css'],
     });
+  }
+  app.get('/blend', requireUser, requireWizardComplete, requireUserWizardComplete, (req,res) => {
+    if(res.locals.uiNext){const params=new URLSearchParams(req.query);params.set('tab','blend');return res.redirect('/playlists?'+params);}
+    return renderBlendPage(req,res);
   });
 
   // ── User settings ─────────────────────────────────────────────────────────

@@ -11,8 +11,9 @@
   <meta name="theme-color" content="#8b5cf6" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<% if (locals.uiNext) { %><link rel="stylesheet" href="/styles-next.css?v=<%= assetVersion %>" /><link rel="stylesheet" href="/styles-consistency-b.css?v=<%= assetVersion %>-b-review-65" /><% } %>
 </head>
-<body class="login-body">
+<body class="login-body<%= locals.uiNext ? ' ui-next' : '' %>">
   <div class="login-stars"></div>
   <div class="login-planet"></div>
 
@@ -56,5 +57,6 @@
     </div>
   </main>
   <script src="/starfield-3d.js"></script>
+<a class="next-auth-switch" href="<%= locals.uiToggleUrl || '?ui=next' %>"><%= locals.uiNext ? 'Classic UI' : 'Preview new UI' %></a>
 </body>
 </html>

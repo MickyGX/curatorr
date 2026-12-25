@@ -1,5 +1,9 @@
+import {createPlayerHistory as prepareInstallationPlayerHistory} from './services/player-history.js';
+import {ACQUISITION_SCHEMA as installationAcquisitionSchema} from './services/acquisition-schema.js';
+const prepareInstallationSchema=db=>{prepareInstallationPlayerHistory(db);db.exec(installationAcquisitionSchema);};
 import {createInstallationBackup} from './services/installation-backup.js';
 import {registerInstallationBackup} from './routes/api-installation-backup.js';
+import { uiExperience } from './ui-experience.js';
 import { setDefaultResultOrder } from 'dns';
 setDefaultResultOrder('ipv4first');
 
@@ -16,6 +20,8 @@ import { registerApiPlex } from './routes/api-plex.js';
 import { registerWizard, refreshMasterTrackCache } from './routes/wizard.js';
 import { syncLastfmTags } from './services/lastfm-tags.js';
 import { registerPages } from './routes/pages.js';
+import { registerPlayer } from './routes/api-player.js';
+import {registerAcquisition} from './routes/api-acquisition.js';
 import { registerApiMusic } from './routes/api-music.js';
 import { registerPlaylistBackup } from './routes/api-playlist-backup.js';
 import { registerWebhooks } from './routes/webhooks.js';
@@ -47,7 +53,7 @@ import { parseReleaseHighlights } from './release-highlights.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const installationOptions={dataDir:process.env.DATA_DIR||path.join(__dirname,'..','data'),configPath:process.env.CONFIG_PATH||path.join(__dirname,'..','config','config.json'),dbPath:process.env.DB_PATH||path.join(process.env.DATA_DIR||path.join(__dirname,'..','data'),'curatorr.db'),iconsDir:path.join(__dirname,'..','public','icons','custom'),appVersion:process.env.APP_VERSION||JSON.parse(fs.readFileSync(path.join(__dirname,'..','package.json'),'utf8')).version,initDb};
+const installationOptions={dataDir:process.env.DATA_DIR||path.join(__dirname,'..','data'),configPath:process.env.CONFIG_PATH||path.join(__dirname,'..','config','config.json'),dbPath:process.env.DB_PATH||path.join(process.env.DATA_DIR||path.join(__dirname,'..','data'),'curatorr.db'),iconsDir:path.join(__dirname,'..','public','icons','custom'),appVersion:process.env.APP_VERSION||JSON.parse(fs.readFileSync(path.join(__dirname,'..','package.json'),'utf8')).version,initDb,prepareSchema:prepareInstallationSchema};
 let installationBackupService;
 const installationBackups=()=>installationBackupService||(installationBackupService=createInstallationBackup(installationOptions));
 const installationControl=path.join(installationOptions.dataDir,'.installation-backups');
@@ -1944,6 +1950,7 @@ app.use((_req, res, next) => {
   next();
 });
 
+app.use(uiExperience);
 app.use(express.static(path.join(__dirname, '..', 'public')));
 app.use(express.urlencoded({ extended: false, limit: URLENCODED_BODY_LIMIT }));
 app.use(express.json({ limit: JSON_BODY_LIMIT }));
@@ -2442,6 +2449,8 @@ export async function start() {
     registerWizard(app, _routeCtx);
     registerPages(app, _routeCtx);
     registerApiMusic(app, _routeCtx);
+    registerPlayer(app, _routeCtx);
+    registerAcquisition(app, _routeCtx);
     registerPlaylistBackup(app, _routeCtx);
     registerInstallationBackup(app,{requireActualAdmin,service:installationBackups,isBusy:()=>Object.values(_routeCtx.jobService?.getStatus()||{}).some(j=>j.isRunning)||_routeCtx.jobService?.getSequenceStatus()?.running===true});
     registerWebhooks(app, _routeCtx);
@@ -2486,7 +2495,7 @@ export async function start() {
   // jobs that are overdue (their interval elapsed while the process was down/restarting)
   // on a staggered delay, so long-interval jobs aren't starved by frequent restarts.
   const config0 = loadConfig();
-  if (config0.wizard?.completed) {
+  if (config0.wizard?.completed && parseEnvFlag(process.env.CURATORR_BACKGROUND_JOBS, true)) {
     _routeCtx.jobService.startAll({
       runImmediately: false,
       catchUp: true,

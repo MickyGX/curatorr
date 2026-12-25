@@ -1,5 +1,5 @@
 <%- include('partials/head', { pageTitle: 'Error — Curatorr', extraCss: [] }) %>
-<body class="login-body">
+<body class="login-body<%= locals.uiNext ? ' ui-next' : '' %>">
   <%- include('partials/theme-init') %>
   <div class="auth-shell">
     <div class="auth-card">
@@ -14,5 +14,6 @@
       </div>
     </div>
   </div>
+<a class="next-auth-switch" href="<%= locals.uiToggleUrl || '?ui=next' %>"><%= locals.uiNext ? 'Classic UI' : 'Preview new UI' %></a>
 </body>
 </html>

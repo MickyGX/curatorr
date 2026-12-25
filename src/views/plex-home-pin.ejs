@@ -109,8 +109,9 @@
       }
       .back-link:hover { color: rgba(232,238,247,0.8); }
     </style>
-  </head>
-  <body>
+  <% if (locals.uiNext) { %><link rel="stylesheet" href="/styles-next.css?v=<%= assetVersion %>" /><link rel="stylesheet" href="/styles-consistency-b.css?v=<%= assetVersion %>-b-review-65" /><% } %>
+</head>
+  <body class="<%= locals.uiNext ? 'ui-next next-provider-auth' : '' %>">
     <div class="wrap">
       <div class="avatar-wrap">
         <% if (user.id) { %>

@@ -1,10 +1,11 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <meta name="csrf-token" content="<%= locals.csrfToken||'' %>" />
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title><%= locals.pageTitle || 'Curatorr' %></title>
-  <% const uiAssetVersion = String(assetVersion || 'dev') + '-ui-launcharr-64'; %>
+  <% const uiAssetVersion = String(assetVersion || 'dev') + '-ui-b-review-72'; %>
   <%- include('./theme-init') %>
   <link rel="stylesheet" href="/styles.css?v=<%= uiAssetVersion %>" />
   <% (locals.extraCss || []).forEach(function(href) { %>
@@ -14,10 +15,42 @@
   <script defer src="/filter-popovers.js?v=<%= uiAssetVersion %>"></script>
   <%# Not deferred: page scripts can call CuratorrUI before deferred scripts run. %>
   <script src="/ui-feedback.js?v=<%= uiAssetVersion %>"></script>
+  <% if(locals.uiNext){ %><script defer src="/modal-a11y.js?v=<%= uiAssetVersion %>"></script><% } %>
   <script defer src="/starfield-3d.js?v=<%= uiAssetVersion %>"></script>
-  <link rel="icon" type="image/png" href="/icons/curatorr-icon.png" />
+  <link rel="icon" type="image/png" href="/icons/curatorr-icon.png?v=c-record-20261223" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/icons/curatorr-icon.png?v=c-record-20261223" />
   <meta name="theme-color" content="#8b5cf6" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <% if (locals.uiNext) { %>
+  <link rel="stylesheet" href="/styles-next.css?v=<%= uiAssetVersion %>" />
+  <link rel="stylesheet" href="/styles-playlists-next.css?v=<%= uiAssetVersion %>" />
+  <script defer src="/track-detail-drawer.js?v=<%= uiAssetVersion %>"></script>
+  <script defer src="/detail-drawer.js?v=<%= uiAssetVersion %>"></script>
+  <script defer src="/next-ui.js?v=<%= uiAssetVersion %>"></script>
+  <script defer src="/next-playlists.js?v=<%= uiAssetVersion %>"></script>
+  <link rel="stylesheet" href="/styles-b-parity.css?v=<%= uiAssetVersion %>" />
+  <script defer src="/b-parity.js?v=<%= uiAssetVersion %>"></script>
+  <link rel="stylesheet" href="/styles-overview-b.css?v=<%= uiAssetVersion %>" />
+  <link rel="stylesheet" href="/styles-report-b.css?v=<%= uiAssetVersion %>" />
+  <link rel="stylesheet" href="/styles-discovery-b.css?v=<%= uiAssetVersion %>" />
+  <link rel="stylesheet" href="/styles-history-b.css?v=<%= uiAssetVersion %>" />
+  <link rel="stylesheet" href="/styles-playlists-b.css?v=<%= uiAssetVersion %>" />
+  <link rel="stylesheet" href="/styles-blend-b.css?v=<%= uiAssetVersion %>" />
+  <link rel="stylesheet" href="/styles-tracks-b.css?v=<%= uiAssetVersion %>" />
+  <link rel="stylesheet" href="/styles-settings-b.css?v=<%= uiAssetVersion %>" />
+  <link rel="stylesheet" href="/styles-settings-users-b.css?v=<%= uiAssetVersion %>" />
+  <link rel="stylesheet" href="/b-theme.css?v=<%= uiAssetVersion %>" />
+  <link rel="stylesheet" href="/styles-b-shell.css?v=<%= uiAssetVersion %>" />
+  <link rel="stylesheet" href="/styles-consistency-b.css?v=<%= uiAssetVersion %>" />
+  <link rel="stylesheet" href="/styles-settings-expanded-b.css?v=<%= uiAssetVersion %>" />
+  <link rel="stylesheet" href="/styles-dialogs-b.css?v=<%= uiAssetVersion %>" />
+  <script type="module" src="/b-shell.js?v=<%= uiAssetVersion %>"></script>
+  <meta name="curatorr-player-identity" content="<%= JSON.stringify([locals.user?.username||'',locals.user?.source||'']) %>">
+  <link rel="stylesheet" href="/player-queue.css?v=<%= uiAssetVersion %>">
+  <link rel="stylesheet" href="/player-header.css?v=<%= uiAssetVersion %>">
+  <script type="module" src="/player-bridge.js?v=<%= uiAssetVersion %>"></script>
+  <% } %>
 </head>

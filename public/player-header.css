@@ -1,0 +1,56 @@
+/* Navigation stays in one top row; compact playback has its own lower projection. */
+.ui-next .dash-sidebar{height:64px!important;min-height:64px!important;max-width:none!important;flex-wrap:nowrap!important;gap:8px!important;padding:0 16px!important}
+.ui-next .dash-brand{height:auto!important;min-height:0!important}
+.ui-next .dash-nav{order:0!important;flex:1 1 auto!important;flex-basis:auto!important;min-width:0!important;min-height:0!important;overflow-x:auto!important;overflow-y:hidden!important;gap:2px!important;padding:0!important;scrollbar-width:none}
+.ui-next .dash-nav::-webkit-scrollbar{display:none}
+.ui-next .b-notification-host{margin-left:0!important;margin-right:0!important}
+.ui-next .dash-user{position:relative!important;height:42px!important;min-height:0!important}
+.ui-next .header-mini-player{position:absolute;top:calc(100% - 1px);left:50%;transform:translateX(-50%);z-index:110;display:flex;align-items:center;justify-content:center;gap:4px;width:244px;max-width:calc(100% - 24px);height:52px;box-sizing:border-box;margin:0;padding:6px 8px;background:var(--next-panel,#1b1c22);border:1px solid var(--next-line,#ffffff18);border-top:0;border-radius:0 0 18px 18px;color:var(--next-text,#eeeef4);box-shadow:0 8px 14px #0002}
+.ui-next .header-mini-player[hidden]{display:none!important}
+.ui-next .dash-sidebar:has(.header-mini-player:not([hidden])){margin-bottom:52px!important}
+.ui-next .header-mini-player button{display:grid;place-items:center;flex:none;width:34px;height:36px;padding:6px;background:none;border:0;color:inherit;cursor:pointer;border-radius:6px}
+.ui-next .header-mini-player button svg{width:17px;height:17px}
+.ui-next .header-mini-player .header-mini-art{width:36px;padding:2px}
+.ui-next .header-mini-art img{width:32px;height:32px;object-fit:cover;border-radius:5px}
+.ui-next .header-mini-player button:hover{background:color-mix(in srgb,var(--next-text) 8%,transparent)}
+.ui-next .header-mini-player button:focus-visible{outline:2px solid var(--ui-accent,#b5a1ff);outline-offset:1px}
+.ui-next .header-mini-player button:disabled{opacity:.35;cursor:default}
+@media(max-width:699px){.ui-next .dash-sidebar{gap:6px!important;padding-inline:10px!important}.ui-next .dash-brand{gap:0!important}.ui-next .dash-brand>div{display:none!important}}
+
+/* The mini player retracts into a small artwork tab on the right. */
+.ui-next .dash-sidebar{--shell-gap:8px}
+.ui-next .header-mini-player{left:auto;right:16px;transform:none;width:280px;overflow:hidden;transition:height .22s ease,width .22s ease}
+.ui-next .header-mini-controls{position:absolute;top:6px;left:8px;width:228px;height:36px;display:flex;align-items:center;gap:4px;transition:transform .22s ease,opacity .18s ease}
+.ui-next .header-mini-player .header-mini-handle{position:absolute;right:6px;top:8px;width:28px;height:36px;padding:2px;display:flex;align-items:center;justify-content:center;gap:6px}
+.ui-next .header-mini-handle img{width:24px;height:24px;object-fit:cover;border-radius:4px}
+.ui-next .header-mini-handle img[hidden]{display:none}
+.ui-next .header-mini-handle span{display:grid;place-items:center}.ui-next .header-mini-handle svg{width:16px;height:16px;transition:transform .22s ease}
+.ui-next .header-mini-player.is-retracted{width:72px;height:40px;border-radius:0 0 12px 12px}
+.ui-next .header-mini-player.is-retracted .header-mini-controls{transform:translateY(-56px);opacity:0;pointer-events:none}
+.ui-next .header-mini-player.is-retracted .header-mini-handle{top:2px;width:58px}
+.ui-next .header-mini-player.is-retracted .header-mini-handle svg{transform:rotate(180deg)}
+.ui-next .dash-sidebar:has(.header-mini-player.is-retracted:not([hidden])){margin-bottom:40px!important}
+.ui-next .b-notification-panel{right:calc(-41px - var(--shell-gap));max-width:calc(100vw - 20px)}
+@media(max-width:699px){.ui-next .dash-sidebar{--shell-gap:6px}.ui-next .header-mini-player{right:10px}}
+@media(prefers-reduced-motion:reduce){.ui-next .header-mini-player,.ui-next .header-mini-controls,.ui-next .header-mini-handle svg{transition:none}}
+
+/* Cover screen: icon branding and a complete navigation row. The wordmark returns unfolded. */
+@media(max-width:699px){
+ .ui-next .dash-sidebar{--shell-gap:3px;gap:3px!important;padding-inline:6px!important}
+ .ui-next .dash-brand .dash-logo,.ui-next .dash-brand .dash-logo img{width:22px!important;height:22px!important}
+ .ui-next .dash-nav{gap:0!important;justify-content:center}
+ .ui-next .dash-nav .nav-item{--cover-nav-width:clamp(24px,calc(12.5vw - 13.625px),42px);flex:0 0 var(--cover-nav-width)!important;width:var(--cover-nav-width)!important;min-width:24px!important;padding:5px!important}
+ .ui-next .b-notification-host{flex-basis:28px;width:28px}
+ .ui-next .b-notifications{width:28px;height:36px;padding:4px}
+ .ui-next .dash-user{width:30px!important;flex-basis:30px!important}
+ .ui-next .user-pill{padding:0!important;box-sizing:border-box;width:100%!important;max-width:100%!important;min-width:0!important}
+ .ui-next .user-avatar{width:26px!important;height:26px!important}
+ .ui-next .b-notification-panel{right:calc(-30px - var(--shell-gap))}
+ .ui-next .header-mini-player{right:6px}
+}
+@media(max-width:699px) and (hover:none){
+ .ui-next .dash-nav .nav-item:hover .nav-label{max-width:0;margin-left:0;opacity:0}
+}
+
+/* Compact drawer and artwork tab meet the right edge at every screen width. */
+.ui-next .header-mini-player{left:auto;right:0}

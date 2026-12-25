@@ -1,5 +1,5 @@
 <%- include('partials/head', { pageTitle: title || 'My Settings — Curatorr', extraCss: extraCss || ['/styles-layout.css', '/styles-settings.css'] }) %>
-<body class="dash-body">
+<body class="dash-body<%= locals.uiNext ? ' ui-next' : '' %>">
   <div class="dash-frame<%= sidebarCollapsed ? ' sidebar-collapsed' : '' %>">
     <aside class="dash-sidebar">
       <div class="dash-brand">
@@ -31,7 +31,7 @@
         </div>
       </div>
 
-      <div class="dash-panel">
+      <div class="next-profile-content<%= locals.uiNext ? ' settings-b settings-b-profile' : '' %>"><%- include('partials/page-intro', {heading:'Make it your music.',description:'Your account, listening preferences and personal playlist settings.',eyebrow:'Your music profile'}) %><div class="dash-panel">
         <div class="panel-header">
           <h2>User Profile</h2>
           <span class="panel-sub">Profile settings</span>
@@ -41,7 +41,7 @@
           const isLocalUser = String(user?.source || '').toLowerCase() === 'local';
           const profileRole = isLocalUser ? (user?.role || actualRole || role) : (role || 'user');
           const profileAvatarFallback = user?.avatarFallback || '/icons/user-profile.svg';
-          const profileAvatarSrc = user?.avatar || profileAvatarFallback;
+          const profileAvatarSrc = locals.uiNext && profileRole === 'admin' && (!user?.avatar || user.avatar === '/icons/role.svg') ? '/icons/next/admin.svg' : (user?.avatar || profileAvatarFallback);
           const successMap = {
             'password-changed': 'Password changed successfully.',
             'plex-password-set': 'Password sign-in saved. You can now sign in with your Plex username or email and this password.',
@@ -610,6 +610,7 @@
 
         </div>
       </div>
+      </div>
     </section>
   </div>
 
@@ -1115,5 +1116,6 @@
       });
     })();
   </script>
+<% if(locals.uiNext){ %><script defer src="/settings-b.js?v=<%= assetVersion %>"></script><% } %>
 </body>
 </html>

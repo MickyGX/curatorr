@@ -96,8 +96,9 @@
         line-height: 1;
       }
     </style>
-  </head>
-  <body>
+  <% if (locals.uiNext) { %><link rel="stylesheet" href="/styles-next.css?v=<%= assetVersion %>" /><link rel="stylesheet" href="/styles-consistency-b.css?v=<%= assetVersion %>-b-review-65" /><% } %>
+</head>
+  <body class="<%= locals.uiNext ? 'ui-next next-provider-auth' : '' %>">
     <script>
       // Stop the Launcharr login page from polling /api/plex/pin/status while the
       // user selects a home profile. If we do not stop it here the poll can write a

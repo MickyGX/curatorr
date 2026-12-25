@@ -1,0 +1,2 @@
+// Bound both DOM rows and intermediate work to one page, even for 50k entries.
+export function queueWindow(total,index,tab,shown=80){const start=Math.max(0,index),count=tab==='played'?start:Math.max(0,total-start);shown=Math.min(Math.max(80,shown),Math.max(80,Math.ceil(count/80)*80));const positions=[];for(let i=shown-80;i<Math.min(shown,count);i++)positions.push(tab==='played'?start-1-i:start+i);return {count,shown,positions};}

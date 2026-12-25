@@ -64,6 +64,11 @@
           : (squareCorners ? "1" : "0");
         document.documentElement.dataset.bgMotion = bgMotion ? "1" : "0";
         document.documentElement.dataset.hideScrollbars = hideScrollbars ? "1" : "0";
+        // The workspace and each embedded page share this browser preference.
+        window.addEventListener("storage", function(event) {
+          if (event.key !== "curatorr-hide-scrollbars" && event.key !== null) return;
+          document.documentElement.dataset.hideScrollbars = parseStoredBool("curatorr-hide-scrollbars", themeDefaults && themeDefaults.hideScrollbars === true) ? "1" : "0";
+        });
         document.documentElement.dataset.maximized = maximizedWindow ? "1" : "0";
         var starDensity = 165;
         var starSpeed = 45;
@@ -155,3 +160,5 @@
       } catch (e) {}
     })();
   </script>
+
+<link rel="stylesheet" href="/scrollbars.css?v=<%= locals.assetVersion || locals.uiAssetVersion || '1' %>" />

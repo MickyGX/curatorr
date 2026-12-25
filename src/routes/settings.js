@@ -1,3 +1,4 @@
+import {samplePlaylistPreview} from '../services/playlist-preview-sample.js';
 import crypto from 'crypto';
 import { dedupeMasterArtistNames, getUserPreferences, saveUserPreferences, updateLastfmBackfillCursor, PRESET_VALUES, previewGlobalPlaylist, getAllUserIds, listPlaylistWatchFiles, getMasterTracks, getDistinctLibraryKeys, TRACK_RATING_FILTER_VALUES } from '../db.js';
 import { getPlaylistBuilderOptions } from '../services/playlist-builder-options.js';
@@ -30,7 +31,7 @@ const LEGACY_ANALYSIS_FEATURES_PATH = '/data/track-features.json';
 const LEGACY_ANALYSIS_RESULTS_PATH = '/data/track-features.results.json';
 const PLAYLIST_FEATURE_PRESETS = ['none', 'club', 'driving', 'workout', 'chill', 'harmonic', 'wakeup', 'downtempo'];
 const CAMELOT_MODES = ['exact', 'adjacent', 'relative', 'harmonic'];
-const PLAYLIST_SORT_VALUES = ['default', 'source', 'ratingCount', 'tierWeight', 'playCount', 'random', 'bpmAsc', 'bpmDesc', 'energyAsc', 'energyDesc', 'danceabilityDesc', 'camelot', 'djFlow'];
+const PLAYLIST_SORT_VALUES = ['default', 'source', 'ratingCount', 'tierWeight', 'playCount', 'libraryAddedDesc', 'releaseDateDesc', 'random', 'bpmAsc', 'bpmDesc', 'energyAsc', 'energyDesc', 'danceabilityDesc', 'camelot', 'djFlow'];
 const PLAYLIST_FINAL_ORDERING_VALUES = ['none', 'plexSonic', 'loudness', 'plexSonicLoudness'];
 const PLAYLIST_ALBUM_POPULARITY_VALUES = ['all', 'top3Only', 'excludeTop3'];
 const PLAYLIST_POPULARITY_VALUES = ['all', 'top50', 'top25', 'top10', 'top5', 'custom'];
@@ -388,6 +389,14 @@ function buildPlaylistFeatureRuleConfig(input = {}) {
     lastPlayedDays: parseNullableDayCount(input.lastPlayedDays),
     playCountMin: parseNullablePlayCount(input.playCountMin),
     playCountMax: parseNullablePlayCount(input.playCountMax),
+    libraryAddedMode: ['within','notWithin'].includes(String(input.libraryAddedMode||'')) ? String(input.libraryAddedMode) : 'any',
+    libraryAddedDays: parseNullableDayCount(input.libraryAddedDays),
+    releaseYearMin: parseNullableNumber(input.releaseYearMin),
+    releaseYearMax: parseNullableNumber(input.releaseYearMax),
+    releaseDateAfter: String(input.releaseDateAfter||'').trim(),
+    releaseDateBefore: String(input.releaseDateBefore||'').trim(),
+    releaseDateMode: ['within','notWithin'].includes(String(input.releaseDateMode||'')) ? String(input.releaseDateMode) : 'any',
+    releaseDateDays: parseNullableDayCount(input.releaseDateDays),
     excludeSkipLimited: input.excludeSkipLimited === true || input.excludeSkipLimited === 'true' || input.excludeSkipLimited === '1',
   };
 }
@@ -555,6 +564,11 @@ export function registerSettings(app, ctx) {
 
   // ── GET /settings ─────────────────────────────────────────────────────────
 
+  app.get('/settings/library-snapshot', requireSettingsAdmin, (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    res.json(db.prepare('SELECT COUNT(*) tracks,COUNT(DISTINCT artist_name) artists FROM master_tracks').get());
+  });
+
   app.get('/settings', requireSettingsAdmin, async (req, res) => {
     const config = loadConfig();
     const themeDefaultsResult = String(req.query?.themeDefaultsResult || '').trim();
@@ -615,6 +629,7 @@ export function registerSettings(app, ctx) {
     const logSettings = resolveLogSettings(config);
     const renderedConfig = {
       ...config,
+      slskd: {...config.slskd,apiKey:'',apiKeySet:!!config.slskd?.apiKey},
       analysis: normalizeAnalysisSettings(config.analysis),
       plex: {
         ...config.plex,
@@ -667,6 +682,7 @@ export function registerSettings(app, ctx) {
 
     const maListenerOptions = canViewServiceSecrets ? listMaListenerOptions(config) : [];
     res.render('settings', {
+      uiLibrarySnapshot: res.locals.uiNext ? { pending: true } : null,
       maListenerOptions,
       title: 'Settings — Curatorr',
       user: req.session.user,
@@ -2290,6 +2306,9 @@ export function registerSettings(app, ctx) {
       genres:      normaliseTriStateInput(req.body?.genres),
       moods:       normaliseTriStateInput(req.body?.moods),
       artistCountries: normaliseTriStateInput(req.body?.artistCountries),
+      albumGenres: normaliseTriStateInput(req.body?.albumGenres),
+      albumStyles: normaliseTriStateInput(req.body?.albumStyles),
+      albumMoods: normaliseTriStateInput(req.body?.albumMoods),
       tags:        normaliseTriStateInput(req.body?.tags),
       decades:     normaliseTriStateInput(req.body?.decades),
       topNPerArtist: req.body?.topNPerArtist ? Number(req.body.topNPerArtist) : null,
@@ -2381,6 +2400,9 @@ export function registerSettings(app, ctx) {
         genres:      req.body?.genres      !== undefined ? normaliseTriStateInput(req.body?.genres)      : existing.rules?.genres      || [],
         moods:       req.body?.moods       !== undefined ? normaliseTriStateInput(req.body?.moods)       : existing.rules?.moods       || [],
         artistCountries: req.body?.artistCountries !== undefined ? normaliseTriStateInput(req.body?.artistCountries) : existing.rules?.artistCountries || [],
+        albumGenres: req.body?.albumGenres !== undefined ? normaliseTriStateInput(req.body?.albumGenres) : existing.rules?.albumGenres || [],
+        albumStyles: req.body?.albumStyles !== undefined ? normaliseTriStateInput(req.body?.albumStyles) : existing.rules?.albumStyles || [],
+        albumMoods: req.body?.albumMoods !== undefined ? normaliseTriStateInput(req.body?.albumMoods) : existing.rules?.albumMoods || [],
         tags:        req.body?.tags        !== undefined ? normaliseTriStateInput(req.body?.tags)        : existing.rules?.tags        || [],
         decades:     req.body?.decades     !== undefined ? normaliseTriStateInput(req.body?.decades)     : existing.rules?.decades     || [],
         topNPerArtist: req.body?.topNPerArtist !== undefined ? (req.body.topNPerArtist ? Number(req.body.topNPerArtist) : null) : existing.rules?.topNPerArtist,
@@ -2394,6 +2416,7 @@ export function registerSettings(app, ctx) {
           : (existing.rules?.blendMode || 'average'),
         artwork,
         ...buildPlaylistFeatureRuleConfig({
+          ...existing.rules, ...req.body,
           featurePreset: req.body?.featurePreset !== undefined ? req.body.featurePreset : existing.rules?.featurePreset,
           bpmMin: req.body?.bpmMin !== undefined ? req.body.bpmMin : existing.rules?.bpmMin,
           bpmMax: req.body?.bpmMax !== undefined ? req.body.bpmMax : existing.rules?.bpmMax,
@@ -2475,7 +2498,8 @@ export function registerSettings(app, ctx) {
   });
 
   // GET /api/playlists/global/preview — live track/artist count estimate
-  app.get('/api/playlists/global/preview', requireAdmin, (req, res) => {
+  app.get('/api/playlists/global/preview', requireAdmin, async (req, res, next) => {
+    try {
     let rules;
     try { rules = JSON.parse(String(req.query?.rules || '{}')); } catch { return res.status(400).json({ error: 'Invalid rules JSON' }); }
     let trackFilters;
@@ -2491,13 +2515,17 @@ export function registerSettings(app, ctx) {
     const filteredTracks = filterResult.tracks;
     const featureFilteredTracks = applyFeaturePresetFilters(filteredTracks, rules || {});
     const result = previewGlobalPlaylist(db, rules, userId, smartSettings, featureFilteredTracks);
+    let sample={};
+    try {if(Number(req.query?.sampleLimit)>0)sample=await samplePlaylistPreview(db,userId,{rules,trackFilters,limit:req.query.sampleLimit},config);}catch(err){return next(err);}
     res.json({
+      ...sample,
       ok: true,
       featureTrackCount: featureFilteredTracks.length,
       dedupeDuplicateCount: filterResult.duplicateCount || 0,
       dedupeDuplicateMatches: filterResult.duplicateMatches || [],
       ...result,
     });
+    } catch(err) { next(err); }
   });
 
   // GET /api/playlists/smart/preview — live artist/track count estimate using all category pcts

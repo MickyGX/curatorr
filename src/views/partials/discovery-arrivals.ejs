@@ -1,0 +1,8 @@
+<% const arrivals=(locals.recentAddedAlbums||[]).slice(0,24); %>
+<section class="discovery-arrivals discovery-b">
+  <div class="section-heading"><div><div class="eyebrow section-kicker">From request to collection</div><h2>Recently added to your library</h2><p class="muted section-description">Acquired albums now matched in your library. Separate from music you have not heard yet.</p></div><a class="text-link" href="/discover?tab=requests">View requests →</a></div>
+  <div class="discovery-grid" data-arrivals-artwork aria-busy="true"><p class="empty" role="status">Finding albums with artwork…</p></div>
+  <div hidden><% arrivals.forEach(a=>{ const art='/api/music/thumb/album?artist='+encodeURIComponent(a.artistName)+'&album='+encodeURIComponent(a.albumTitle)+'&noArtistFallback=1'; %>
+    <template data-arrival-card data-artwork-src="<%= art %>"><a class="discovery-card" href="/tracks?q=<%= encodeURIComponent(a.artistName) %>"><img class="discovery-cover" src="<%= art %>" alt="<%= a.albumTitle %>" loading="lazy" /><div class="discovery-copy"><span class="eyebrow">In your library</span><strong><%= a.albumTitle %></strong><small><%= a.artistName %></small></div></a></template>
+  <% }) %></div>
+</section>

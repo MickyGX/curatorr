@@ -1,5 +1,5 @@
 <%- include('partials/head', { pageTitle: title || 'Playlists — Curatorr', extraCss: extraCss || ['/styles-layout.css', '/styles-curatorr.css'] }) %>
-<body class="dash-body">
+<body class="dash-body<%= locals.uiNext ? ' ui-next' : '' %>">
   <style>
     .dash-content--playlists { --ov-panel-line: rgba(255,255,255,0.14); --ov-muted: rgba(255,255,255,0.62); }
     .dash-content--playlists .cur-panel { margin-bottom: 16px; background: transparent; border: 0; border-radius: 0; }
@@ -111,8 +111,9 @@
         }
       %>
 
-      <div class="dash-content dash-content--playlists">
+      <div class="dash-content dash-content--playlists<%= locals.uiNext ? ' playlists-b' : '' %>">
         <%- include('partials/plex-banner') %>
+<% if(locals.uiNext){ %><%- include('partials/playlists-b-intro') %><% }else{ %><%- include('partials/page-intro', {heading:"Good music. Ready when you are.", description:"Your evolving mixes, imported favourites and shared collections.", eyebrow:"Your playlists", introArtists: locals.topArtists30d || locals.topArtists7d || locals.topArtists || []}) %><% } %>
         <% if (locals.builderOptionsPending) { %>
           <div class="local-admin-banner" role="status">
             <span class="local-admin-banner__text">Genre, mood, tag and folder lists are still being built from your library. Reload this page in a few minutes before creating a playlist with those filters.</span>
@@ -253,10 +254,10 @@
                       data-playlist-art-url="<%= p.artUrl || '' %>"
                       data-playlist-artwork-mode="<%= p.artworkMode || 'auto' %>"
                       onclick="selectPlaylist(this)"
-                      onkeydown="if(event.key==='Enter'||event.key===' ') { event.preventDefault(); selectPlaylist(this); }">
+                      onkeydown="if(event.target===this && (event.key==='Enter'||event.key===' ')) { event.preventDefault(); selectPlaylist(this); }">
                       <div class="plex-poster-wrap cur-discover-poster-wrap cur-playlist-carousel-poster-wrap">
                         <div class="plex-poster-well cur-discover-result-art cur-playlist-carousel-art<%= p.artUrl ? '' : ' is-empty' %>">
-                          <% if (p.artUrl) { %>
+                          <% if(locals.uiNext && p.nextCovers?.length){ %><div class="next-playlist-collage" aria-hidden="true"><% p.nextCovers.forEach(function(cover){ %><img src="/api/music/thumb/album?artist=<%= encodeURIComponent(cover.artist) %>&album=<%= encodeURIComponent(cover.album) %>&noArtistFallback=1" alt="" loading="lazy" onerror="this.style.visibility='hidden'" /><% }) %></div><% } %><% if (p.artUrl) { %>
                             <img src="<%= p.artUrl %>" alt="" loading="lazy" onerror="this.parentElement.classList.add('is-empty');this.remove()" />
                           <% } %>
                           <% if (p.playlistKey && p.playlistKind !== 'draft') { %>
@@ -265,7 +266,7 @@
                             <span class="pl-card-checkbox-ui"></span>
                           </label>
                           <% } %>
-                          <button class="pl-card-btn pl-card-btn--view" type="button" title="View playlist" style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);padding:9px" onclick="event.stopPropagation(); selectPlaylist(this.closest('.cur-playlist-carousel-card'))">
+                          <button class="pl-card-btn pl-card-btn--view" type="button" title="View playlist" aria-label="View playlist <%= p.playlistTitle || 'Playlist' %>" style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);padding:9px" onclick="event.stopPropagation(); selectPlaylist(this.closest('.cur-playlist-carousel-card'))">
                             <img src="/icons/view.svg" alt="View" style="display:block;width:23px;height:23px;filter:brightness(0) invert(1)" />
                           </button>
                           <div class="pl-card-audience-badge" title="<%= playlistAudienceTitle(p.playlistAudience, p.playlistType, p.sourceType) %>">
@@ -1042,6 +1043,7 @@
     <div class="spm-dialog" role="dialog" aria-modal="true" aria-label="Create Smart Playlist">
       <div class="spm-header">
         <span class="spm-title" id="spm-modal-title">Create Smart Playlist</span>
+        <% if(locals.uiNext){ %><button class="btn btn-ghost" type="button" onclick="CuratorrBuilderBridge.resume()">Use new builder</button><% } %>
         <button class="spm-close" type="button" onclick="requestCloseSmartPlaylistModal()" aria-label="Close">✕</button>
       </div>
       <div class="spm-body">
@@ -1325,7 +1327,7 @@
   <script src="/version-badge.js?v=<%= assetVersion %>"></script>
   <script src="/brand-menu.js?v=<%= assetVersion %>"></script>
   <script src="/curatorr-overview.js?v=<%= assetVersion %>"></script>
-  <script src="/modal-a11y.js?v=<%= assetVersion %>"></script>
+  <% if(!locals.uiNext){ %><script src="/modal-a11y.js?v=<%= assetVersion %>"></script><% } %>
   <script>
     var _offset = 0;
     var _total = 0;
@@ -1434,6 +1436,7 @@
     }
 
     function isPlaylistCardVisible(card) {
+      if (card?.classList.contains('b-playlist-filtered') || card?.classList.contains('b-collection-hidden')) return false;
       return Boolean(card) && !card.classList.contains('plex-hidden');
     }
 
@@ -1551,6 +1554,7 @@
         });
     }
 
+    window.setNextPlaylistSort = function(value) { _playlistViewState.sort = value === 'title' ? 'name' : value === 'tracks' ? 'tracks' : 'updated'; _playlistViewState.asc = value === 'title'; _playlistViewState.page = 0; renderPlaylistList(); };
     function getPlaylistListPageCards() {
       var cards = getSortedVisiblePlaylistCards();
       var pageCount = Math.max(1, Math.ceil(cards.length / _playlistViewState.pageSize));
@@ -1978,6 +1982,9 @@
           '</div>' +
           '<div class="imported-missing-inline__actions">' +
             '<a class="btn btn-sm btn-ghost" href="/missing-tracks" title="Missing tracks from all your imported playlists">All missing tracks</a>' +
+            <% if(locals.uiNext){ %>
+            '<a class="btn btn-sm btn-ghost" href="/discover?tab=missing&amp;playlist=' + encodeURIComponent(_importedMissingState.playlistKey) + '">This playlist in Discovery</a>' +
+            <% } %>
             '<button class="btn btn-sm btn-ghost" type="button" onclick="rematchImportedMissing(this)" title="Look for these tracks in your library again">Rematch now</button>' +
             '<button class="btn btn-sm btn-ghost" type="button" onclick="setAllImportedMissingSelected(true)">Select all</button>' +
             '<button class="btn btn-sm btn-ghost" type="button" onclick="setAllImportedMissingSelected(false)">Clear</button>' +
@@ -2403,7 +2410,7 @@
         '</div>';
       card.addEventListener('click', function() { selectPlaylist(card); });
       card.addEventListener('keydown', function(event) {
-        if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); selectPlaylist(card); }
+        if (event.target === card && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); selectPlaylist(card); }
       });
       var editBtn = card.querySelector('.pl-card-btn--edit:not(.pl-card-btn--edit-global):not(.pl-card-btn--edit-import)');
       if (editBtn) editBtn.addEventListener('click', function(e) { e.stopPropagation(); openEditPlaylistModal(card); });
@@ -3925,6 +3932,8 @@
     }
 
     function evaluatePlaylistCarouselAutoCollapse() {
+      // New UI uses a full-page collection and a separate focused detail state.
+      if (document.body.classList.contains('ui-next')) return;
       var panel = document.getElementById('playlistCarouselPanel');
       var tracksPanel = document.getElementById('playlistTracksPanel');
       var trackScroller = getPlaylistTrackScrollContainer();
@@ -4462,13 +4471,16 @@
       reader.readAsDataURL(file);
     });
 
-    function renameCardPlaylist(card) {
+    async function renameCardPlaylist(card) {
       if (!card) return;
       closeAllCardMenus();
       var playlistKey = String(card.dataset.plKey || '').trim();
       var currentTitle = String(card.dataset.plTitle || '').trim();
       if (!playlistKey) return;
-      var nextTitle = prompt('Plex playlist name. Leave blank to reset to the default system name.', currentTitle);
+      var renameMessage = MS_LABEL + ' playlist name. Leave blank to reset to the default system name.';
+      var nextTitle = document.body.classList.contains('ui-next')
+        ? await window.CuratorrUI.prompt(renameMessage, { title: 'Rename playlist', defaultValue: currentTitle, inputLabel: 'Playlist name', confirmLabel: 'Save name' })
+        : prompt(renameMessage, currentTitle);
       if (nextTitle === null) return;
       var status = document.getElementById('syncStatus');
       status.textContent = 'Renaming…';
@@ -5173,6 +5185,12 @@
     }
 
     function openSmartPlaylistModal(options) {
+      if (<%- jsonForScript(Boolean(locals.uiNext)) %> && !(options && options.legacy)) {
+        var pending={prefill:_wizardPendingPrefill||null,options:options||{}};_wizardPendingPrefill=null;
+        if(window.CuratorrPlaylistBuilder)window.CuratorrPlaylistBuilder.open(pending.prefill,pending.options);
+        else window.curatorrBuilderPending=pending;
+        return;
+      }
       options = options || {};
       _spmEditId = null;
       _wizardEditKind = options.editKind || null;
@@ -5572,6 +5590,7 @@
     }
 
     function closeSmartPlaylistModal() {
+      if(window.CuratorrPlaylistBuilder)window.CuratorrPlaylistBuilder.close(true);
       var modal = document.getElementById('smartPlModal');
       if (modal) modal.style.display = 'none';
       if (_spmPreviewTimer) { clearTimeout(_spmPreviewTimer); _spmPreviewTimer = null; }
@@ -5698,11 +5717,11 @@
 
     function createSmartPlaylist(nameOverride, rulesOverride, optionsOverride) {
       var name = nameOverride || (document.getElementById('spm-name').value || '').trim();
-      var msg = document.getElementById('wiz-msg') || document.getElementById('spm-msg');
-      var btn = document.getElementById('wiz-create-btn') || document.getElementById('spm-create-btn');
+      var msg = optionsOverride && optionsOverride.messageElement || document.getElementById('wiz-msg') || document.getElementById('spm-msg');
+      var btn = optionsOverride && optionsOverride.submitButton || document.getElementById('wiz-create-btn') || document.getElementById('spm-create-btn');
       if (!name) {
         if (msg) msg.textContent = 'Please enter a playlist name.';
-        var nameInput = document.getElementById('wiz-finish-name') || document.getElementById('spm-name');
+        var nameInput = optionsOverride && optionsOverride.nameInput || document.getElementById('wiz-finish-name') || document.getElementById('spm-name');
         if (nameInput) nameInput.focus();
         return;
       }
@@ -5730,7 +5749,7 @@
       if (removeImportedSourcePlaylistKey) payload.removeImportedSourcePlaylistKey = removeImportedSourcePlaylistKey;
       if (btn) btn.disabled = true;
       if (msg) msg.textContent = isEdit ? 'Saving…' : 'Creating…';
-      fetch(endpoint, {
+      return fetch(endpoint, {
         method: isEdit ? 'PUT' : 'POST',
         headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': CSRF },
         body: JSON.stringify(payload),
@@ -6028,7 +6047,7 @@
           _wizardTemplates = data.templates || [];
           var keepTemplateId = String(options.keepTemplateId || '').trim();
           if (!keepTemplateId) return _wizardTemplates;
-          if (_wizardTemplates.some(function(t) { return t.id === keepTemplateId; }) || keepTemplateId === 'blank') {
+          if (wizardFindTemplate(keepTemplateId) || keepTemplateId === 'blank') {
             _wizardState.templateId = keepTemplateId;
             if (!String(_wizardState.startingPointId || '').trim()) _wizardState.startingPointId = 'blank';
             return _wizardTemplates;
@@ -7040,12 +7059,12 @@
       html += '</div>';
       html += wizardContentPrefillSummaryHtml(cur || 'none');
       html += '<div class="playlist-feature-grid">' +
-        '<label class="field"><span>BPM min</span><input type="number" id="wiz-bpm-min" min="0" step="1" placeholder="Any" value="' + (ws.bpmMin || '') + '"/></label>' +
-        '<label class="field"><span>BPM max</span><input type="number" id="wiz-bpm-max" min="0" step="1" placeholder="Any" value="' + (ws.bpmMax || '') + '"/></label>' +
-        '<label class="field"><span>Energy min</span><input type="number" id="wiz-energy-min" min="0" max="1" step="0.01" placeholder="Any" value="' + (ws.energyMin || '') + '"/></label>' +
-        '<label class="field"><span>Energy max</span><input type="number" id="wiz-energy-max" min="0" max="1" step="0.01" placeholder="Any" value="' + (ws.energyMax || '') + '"/></label>' +
-        '<label class="field"><span>Danceability min</span><input type="number" id="wiz-dance-min" min="0" max="1" step="0.01" placeholder="Any" value="' + (ws.danceabilityMin || '') + '"/></label>' +
-        '<label class="field"><span>Danceability max</span><input type="number" id="wiz-dance-max" min="0" max="1" step="0.01" placeholder="Any" value="' + (ws.danceabilityMax || '') + '"/></label>' +
+        '<label class="field"><span>BPM min</span><input type="number" id="wiz-bpm-min" min="0" step="1" placeholder="Any" value="' + (ws.bpmMin ?? '') + '"/></label>' +
+        '<label class="field"><span>BPM max</span><input type="number" id="wiz-bpm-max" min="0" step="1" placeholder="Any" value="' + (ws.bpmMax ?? '') + '"/></label>' +
+        '<label class="field"><span>Energy min</span><input type="number" id="wiz-energy-min" min="0" max="1" step="0.01" placeholder="Any" value="' + (ws.energyMin ?? '') + '"/></label>' +
+        '<label class="field"><span>Energy max</span><input type="number" id="wiz-energy-max" min="0" max="1" step="0.01" placeholder="Any" value="' + (ws.energyMax ?? '') + '"/></label>' +
+        '<label class="field"><span>Danceability min</span><input type="number" id="wiz-dance-min" min="0" max="1" step="0.01" placeholder="Any" value="' + (ws.danceabilityMin ?? '') + '"/></label>' +
+        '<label class="field"><span>Danceability max</span><input type="number" id="wiz-dance-max" min="0" max="1" step="0.01" placeholder="Any" value="' + (ws.danceabilityMax ?? '') + '"/></label>' +
         '<label class="field"><span>Camelot spread</span><select id="wiz-camelot-mode"><option value="exact"' + (ws.camelotMode === 'exact' ? ' selected' : '') + '>Exact key</option><option value="adjacent"' + (ws.camelotMode === 'adjacent' ? ' selected' : '') + '>Adjacent keys</option><option value="relative"' + (ws.camelotMode === 'relative' ? ' selected' : '') + '>Relative</option><option value="harmonic"' + (ws.camelotMode === 'harmonic' ? ' selected' : '') + '>Full harmonic</option></select></label>' +
         '<label class="field"><span>Camelot focus</span><input type="text" id="wiz-camelot-focus" placeholder="8A, 9A" value="' + escH(ws.camelotFocus || '') + '"/></label>' +
         '</div>';
@@ -8836,6 +8855,41 @@
       });
     }
 
+    // Both editors use the established wizard defaults, serializers and save path.
+    window.CuratorrBuilderBridge = {
+      bootstrap: function() { return {
+        user: CURRENT_USER_ID, users: Array.from(new Set([CURRENT_USER_ID].concat(WIZARD_BLEND_USERS.map(function(u){return u.id;})).filter(Boolean))),
+        source: _msType, role: IS_ACTUAL_ADMIN ? 'admin' : 'user',
+        options: <%- jsonForScript({allGenres:locals.allGenres||[],allMoods:locals.allMoods||[],allArtistCountries:locals.allArtistCountries||[],allAlbumGenres:locals.allAlbumGenres||[],allAlbumStyles:locals.allAlbumStyles||[],allAlbumMoods:locals.allAlbumMoods||[],allLastfmTags:locals.allLastfmTags||[],allTrackDecades:locals.allTrackDecades||[]}) %>,
+        folders: <%- jsonForScript(locals.allPathSegments||[]) %>,
+        coverage: WIZARD_PRESET_COVERAGE,
+        playlists: wizardCombinedSourceOptions().map(function(p){return {id:p.key,title:p.title,tracks:p.trackCount};})
+      }; },
+      defaults: function(){var ws=wizardDefaultState();wizardSyncSuggestedName(ws,true);return ws;},
+      rules: wizardAssembleRules, filters: wizardAssembleTrackFilters,
+      name: wizardSuggestedName,
+      refreshTemplates: function(){return wizardRefreshTemplates({keepTemplateId:_wizardState.templateId||'blank'}).then(function(){return wizardUserTemplates();});},
+      starter: function(ws,id){_wizardState=JSON.parse(JSON.stringify(ws));wizardApplyTemplate(id);return JSON.parse(JSON.stringify(_wizardState));},
+      preset: function(ws,id){wizardReplaceAudioState(ws,id);wizardSyncSuggestedName(ws,false);return ws;},
+      applied: function(ws){return wizardSuggestedContentApplied(ws,ws.featurePreset||'none');},
+      suggestions: function(ws){wizardToggleContentStateFromAudioProfile(ws,ws.featurePreset||'none');return ws;},
+      imported: function(ws,mode){wizardApplyImportedContentSet(ws,mode==='detected'?ws.importDetectedContent:ws.importSuggestedContent);return ws;},
+      clearContent: function(ws){wizardClearContentState(ws);return ws;},
+      preview: function(ws,userId){_wizardState=ws;var r=wizardBuildPreviewRequest(25);if(r.isGlobal&&userId)r.params.set('userId',userId);r.params.set('sampleLimit','12');return r;},
+      submit: function(ws,edit,ui,allowDraft){
+        _wizardState=ws;_wizardEditKind=edit.kind||null;_wizardEditId=edit.id||'';
+        return createSmartPlaylist(ws.name,wizardAssembleRules(ws),{
+          playlistTarget:ws.playlistTarget,trackFilters:wizardAssembleTrackFilters(ws),artwork:wizardAssembleArtwork(ws),
+          editKind:edit.kind||null,editId:edit.id||'',allowEmptyDraft:Boolean(allowDraft),importSource:ws.importSource||null,
+          removeImportedSourcePlaylistKey:ws.importSource&&ws.keepImportedSource===false?String(ws.importSource.playlistKey||''):'',
+          messageElement:ui.message,submitButton:ui.button,nameInput:ui.name
+        });
+      },
+      legacy: function(ws,options){window.CuratorrPlaylistBuilder.close(true);_wizardPendingPrefill=ws;openSmartPlaylistModal(Object.assign({},options,{legacy:true}));},
+      resume: function(){wizardSaveStateFromStep(_wizardState.step||1);var ws=JSON.parse(JSON.stringify(_wizardState)),options={editKind:_wizardEditKind,editId:_wizardEditId};closeSmartPlaylistModal();window.CuratorrPlaylistBuilder.open(ws,options);},
+      request: function(url,method,body){return fetch(url,{method:method,headers:{'Content-Type':'application/json','X-CSRF-Token':CSRF},body:body===undefined?undefined:JSON.stringify(body)}).then(function(r){return r.json().then(function(v){if(!r.ok||v.ok===false)throw new Error(v.error||'Request failed');return v;});});}
+    };
+
     initSmartPlaylistModal();
 
     bindPlaylistCarousel();
@@ -8898,5 +8952,7 @@
       if (!e.target.closest('.pl-card-dots-wrap')) closeAllCardMenus();
     });
   </script>
+<% if(locals.uiNext){ %><script type="module" src="/playlists-b.js?v=<%= assetVersion %>"></script><% } %>
+<% if(locals.uiNext){ %><link rel="stylesheet" href="/styles-playlist-builder.css?v=<%= assetVersion %>"><script type="module" src="/playlist-builder.js?v=<%= assetVersion %>"></script><% } %>
 </body>
 </html>

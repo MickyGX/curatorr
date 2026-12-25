@@ -1,0 +1,7 @@
+<%- include('partials/head', {pageTitle:'Play History — Curatorr',extraCss:['/styles-layout.css','/styles-curatorr.css']}) %>
+<body class="dash-body<%= locals.uiNext ? ' ui-next' : '' %>">
+<div class="dash-frame<%= sidebarCollapsed ? ' sidebar-collapsed' : '' %>"><aside class="dash-sidebar"><div class="dash-brand"><span class="dash-logo"><img class="nav-icon app-icon" src="/icons/curatorr-icon.png" alt="Curatorr" /></span><div><div class="dash-title">Curatorr</div></div></div><div class="dash-nav"><%- include('partials/nav-categories',{navActivePage:'history',role:role}) %></div><%- include('partials/user-menu') %></aside>
+<section class="dash-main"><div class="main-window-bar"><div class="main-window-status"><span class="status-dot"></span></div></div><div class="dash-content dash-content--history-b"><%- include('partials/plex-banner') %><%- include('partials/history-b-content') %></div></section></div>
+<script src="/sidebar.js?v=<%= assetVersion %>"></script><script src="/user-menu.js?v=<%= assetVersion %>"></script><script src="/version-badge.js?v=<%= assetVersion %>"></script><script src="/brand-menu.js?v=<%= assetVersion %>"></script><script src="/curatorr-overview.js?v=<%= assetVersion %>"></script>
+<script defer src="/history-b.js?v=<%= assetVersion %>"></script>
+</body></html>

@@ -1,0 +1,70 @@
+name: 1.0 preview bug
+description: Report a reproducible problem in the Curatorr 1.0 preview
+title: "[1.0 preview] "
+body:
+  - type: markdown
+    attributes:
+      value: "Please remove credentials and private details. Do not attach a backup, database or full configuration."
+  - type: input
+    id: version
+    attributes:
+      label: Exact preview version or image revision
+      placeholder: 1.0.0-preview.cf4bcd140260
+    validations:
+      required: true
+  - type: dropdown
+    id: source
+    attributes:
+      label: Music source
+      options:
+        - Plex
+        - Jellyfin
+        - Emby
+        - Navidrome
+    validations:
+      required: true
+  - type: dropdown
+    id: role
+    attributes:
+      label: Account role
+      options:
+        - Signed-in listener
+        - Local administrator
+        - Account preview
+        - Unsure
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device, OS and browser version
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Include the page, UI mode and whether this is a new, upgraded or copied installation.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Expected and actual result
+    validations:
+      required: true
+  - type: textarea
+    id: impact
+    attributes:
+      label: Impact and frequency
+      description: Note blocked tasks, data changes or unexpected provider effects. Does a normal refresh change the result?
+  - type: textarea
+    id: playback
+    attributes:
+      label: Playback context, if relevant
+      description: Queue type, format, transition setting, foreground/background and last action.
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Redacted evidence
+      description: Optional screenshot or relevant log excerpt. No tokens, private addresses, backup archives or full configuration.

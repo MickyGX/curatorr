@@ -1,5 +1,5 @@
 <%- include('partials/head', { pageTitle: title || 'Settings — Curatorr', extraCss: extraCss || ['/styles-layout.css', '/styles-settings.css'] }) %>
-<body class="dash-body">
+<body class="dash-body<%= locals.uiNext ? ' ui-next' : '' %>">
   <div class="dash-frame<%= sidebarCollapsed ? ' sidebar-collapsed' : '' %>">
     <aside class="dash-sidebar">
       <div class="dash-brand">
@@ -30,7 +30,9 @@
         </div>
       </div>
 
-      <div class="dash-content dash-content--settings">
+      <div class="dash-content dash-content--settings<%= locals.uiNext ? ' settings-b' : '' %>">
+        <% if(locals.uiNext){ %><%- include('partials/plex-banner', {adminPreview:locals.adminPreview || null}) %><% } %>
+<%- include('partials/page-intro', {heading:"Your server. Your way.", description:"Connections, curation and people. Choose a category to manage its settings.", eyebrow:"Server settings", introArtists: locals.topArtists30d || locals.topArtists7d || locals.topArtists || []}) %>
         <% const _tab = tab || 'general'; %>
         <% const canManageServiceConfig = actualRole === 'admin'; %>
         <% const safeJson = (value) => JSON.stringify(value)
@@ -521,15 +523,18 @@
         <div class="settings-tab-panel<%= _tab === 'navidrome' ? ' is-active' : '' %>" data-tab="navidrome">
           <form method="post" action="/settings/navidrome" class="settings-form">
             <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
-            <h2>Navidrome</h2>
-            <label>Server URL<input type="url" name="navidromeUrl" value="<%= config.navidrome?.url || '' %>" required /></label>
-            <label>Administrator username<input name="serverUsername" autocomplete="username" /></label>
-            <label>Administrator password<input type="password" name="serverPassword" autocomplete="current-password" placeholder="Leave blank to keep the saved connection" /></label>
-            <p>Playback is polled automatically. Each user must sign in once with their Navidrome account before playlists can sync to that account. Passwords are not stored.</p>
-            <% (config.navidrome?.availableLibraries || []).forEach(function(lib) { %>
-            <label><input type="checkbox" name="libraries" value="<%= lib.key %>" <%= (config.navidrome?.libraries || []).includes(lib.key) ? 'checked' : '' %> /><%= lib.title %></label>
-            <% }); %>
-            <button type="submit" class="primary-button">Save Navidrome</button>
+            <div class="settings-card">
+              <div class="settings-card-title">Navidrome connection</div>
+              <div class="settings-card-sub">Connect this instance to your Navidrome music library.</div>
+              <label class="field"><span>Server URL</span><input type="url" name="navidromeUrl" value="<%= config.navidrome?.url || '' %>" required /></label>
+              <label class="field"><span>Administrator username</span><input name="serverUsername" autocomplete="username" /></label>
+              <label class="field"><span>Administrator password</span><input type="password" name="serverPassword" autocomplete="current-password" placeholder="Leave blank to keep the saved connection" /></label>
+              <p class="settings-card-sub">Playback is polled automatically. Each user must sign in once with their Navidrome account before playlists can sync to that account. Passwords are not stored.</p>
+              <% (config.navidrome?.availableLibraries || []).forEach(function(lib) { %>
+              <label class="settings-toggle"><input type="checkbox" name="libraries" value="<%= lib.key %>" <%= (config.navidrome?.libraries || []).includes(lib.key) ? 'checked' : '' %> /><span class="settings-toggle-text"><%= lib.title %></span></label>
+              <% }); %>
+              <div class="settings-card-actions settings-card-actions--full"><button type="submit" class="primary-button">Save Navidrome</button></div>
+            </div>
           </form>
         </div>
         <% } %>
@@ -1355,6 +1360,7 @@
               </div>
             </form>
 
+            <script src="/settings-preview-lazy.js?v=<%= assetVersion %>"></script>
             <script>
             (function() {
               var INPUT_MAP = {
@@ -1396,7 +1402,7 @@
                   var el = document.querySelector('[name="' + name + '"]');
                   if (el) el.addEventListener('input', schedule);
                 });
-                fetchPreview(prefix);
+                CuratorrSettingsPreview.whenVisible(document.getElementById(prefix + '-prev-tracks'), function() { fetchPreview(prefix); });
               });
             })();
             </script>
@@ -2862,7 +2868,7 @@
                 window.location.replace('/playlists?editGlobal=' + encodeURIComponent(editId));
               })();
 
-              runPreview();
+              CuratorrSettingsPreview.whenVisible(document.getElementById('gp-prev-tracks'), runPreview);
             })();
             </script>
             <% } %>
@@ -2964,6 +2970,7 @@
         <div class="settings-tab-panel<%= _tab === 'users' ? ' is-active' : '' %>" data-tab="users">
           <div class="dash-panel">
             <div class="settings-form settings-users">
+              <% if(locals.uiNext){ %><section id="settings-users-overview" class="settings-users-overview" data-users-overview="<%= actualRole==='admin'?'allowed':'unavailable' %>" hidden><p class="muted" role="status">Loading listener overview…</p></section><% } %>
               <%
                 const _users = Array.isArray(users) ? users : [];
                 const usersQueryError = _tab === 'users' ? String(error || '') : '';
@@ -3670,7 +3677,14 @@
       tabPanels.forEach(function(p) { p.classList.toggle('is-active', p.dataset.tab === id); });
       try { localStorage.setItem('curatorr-settings-tab', id); } catch(e) {}
       if (opts.updateHash !== false) {
-        try { history.replaceState(null, '', '#' + id); } catch(e) {}
+        try {
+          var nextUrl = new URL(location.href);
+          if (nextUrl.searchParams.get('tab') !== id) nextUrl.searchParams.delete('section');
+          nextUrl.searchParams.set('tab', id);
+          if (id !== 'jobs') nextUrl.searchParams.delete('group');
+          nextUrl.hash = id;
+          history.replaceState(null, '', nextUrl.pathname + nextUrl.search + nextUrl.hash);
+        } catch(e) {}
       }
       if (opts.focus) {
         var btn = tabBtns.find(function(b) { return b.dataset.tab === id; });
@@ -4191,13 +4205,14 @@
       var fallbackLatest = normalizeVersionTag(settingsAboutLatest && settingsAboutLatest.textContent || '');
       if (fallbackLatest && settingsAboutLatest) settingsAboutLatest.textContent = fallbackLatest;
       if (fallbackCurrent && settingsAboutVersion) settingsAboutVersion.textContent = fallbackCurrent;
-      if (fallbackCurrent && fallbackLatest && fallbackCurrent === fallbackLatest) {
-        setVersionState('Up to Date', 'ok');
-      } else if (fallbackLatest) {
-        setVersionState('Update Available', 'warn');
-      } else {
-        setVersionState('Unknown', '');
-      }
+      // Use the same semantic comparison as the release bell, including previews.
+      var showReleaseVersionState = function(current, latest) {
+        import('/release-notice.js').then(function(module) {
+          var state = module.releaseNotice({ current: current, latest: latest }).state;
+          setVersionState(state === 'available' ? 'Update Available' : state === 'current' ? 'Up to Date' : 'Version Info', state === 'available' ? 'warn' : state === 'current' ? 'ok' : '');
+        }).catch(function() { setVersionState('Version Info', ''); });
+      };
+      showReleaseVersionState(fallbackCurrent, fallbackLatest);
 
       fetch('/api/version')
         .then(function(response) { return response.ok ? response.json() : null; })
@@ -4207,13 +4222,7 @@
           var latest = normalizeVersionTag(payload.latest || fallbackLatest);
           if (settingsAboutVersion && current) settingsAboutVersion.textContent = current;
           if (settingsAboutLatest && latest) settingsAboutLatest.textContent = latest;
-          if (current && latest && current === latest) {
-            setVersionState('Up to Date', 'ok');
-          } else if (current && latest && current !== latest) {
-            setVersionState('Update Available', 'warn');
-          } else {
-            setVersionState('Version Info', '');
-          }
+          showReleaseVersionState(current, latest);
         })
         .catch(function() {
           setVersionState('Version Info', '');
@@ -4991,5 +5000,6 @@
     if (usersTabBtn && usersTabBtn.classList.contains('is-active')) fetchUsers();
   })();
   </script>
+<% if(locals.uiNext){ %><%- include('partials/settings-b-context') %><script defer src="/settings-b.js?v=<%= assetVersion %>"></script><script defer src="/settings-b-structure.js?v=<%= assetVersion %>-sections-1"></script><script type="module" src="/settings-users-b.js?v=<%= assetVersion %>"></script><% } %>
 </body>
 </html>
