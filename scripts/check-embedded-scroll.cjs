@@ -10,7 +10,7 @@ const path = require('node:path');
     const page = await browser.newPage();
     const base = fs.readFileSync('public/styles.css', 'utf8').replace(/@import[^;]+;/g, '');
     const versions = {
-      before: cp.execFileSync('git', ['show', 'origin/main:public/styles-layout.css'], { encoding: 'utf8' }),
+      before: cp.execFileSync('git', ['show', '7291a7a6a27feacbeee6f4a434c4d32a70ec8585:public/styles-layout.css'], { encoding: 'utf8' }),
       after: fs.readFileSync('public/styles-layout.css', 'utf8'),
     };
     for (const [version, css] of Object.entries(versions)) {
