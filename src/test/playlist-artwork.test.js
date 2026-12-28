@@ -94,7 +94,7 @@ describe('playlist artwork sync', () => {
     });
 
     assert.equal(requests.length, 1);
-    assert.equal(requests[0].url, 'http://plex.local/library/metadata/playlist-1/thumb');
+    assert.equal(requests[0].url, 'http://plex.local/library/metadata/playlist-1/posters');
     assert.equal(requests[0].options.method, 'POST');
     assert.equal(requests[0].options.headers['Content-Type'], 'image/png');
     assert.ok(Buffer.isBuffer(requests[0].options.body));
@@ -130,7 +130,7 @@ describe('playlist artwork sync', () => {
     });
 
     assert.equal(requests.length, 2);
-    assert.equal(requests[0].url, 'http://plex.local/library/metadata/playlist-2/thumb');
+    assert.equal(requests[0].url, 'http://plex.local/library/metadata/playlist-2/posters');
     assert.equal(requests[0].options.method, 'POST');
     assert.equal(requests[1].options.method, 'PUT');
     const fallbackUrl = new URL(requests[1].url);
