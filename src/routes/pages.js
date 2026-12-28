@@ -33,7 +33,7 @@ import {
   getArtistTagMap,
 } from '../db.js';
 import { paginateRolledHistory } from '../history-rollup.js';
-import { buildStoredPlaylistArtworkUrl } from '../services/playlist-artwork.js';
+import { buildStoredPlaylistArtworkUrl, resolvePlaylistArtworkAsset } from '../services/playlist-artwork.js';
 import { getPlaylistBuilderOptions } from '../services/playlist-builder-options.js';
 import { resolveLibraryAlbumMatch } from '../services/album-reconciliation.js';
 import { IMPORTED_PLAYLIST_SOURCE_TYPES, isImportedPlaylistSourceType } from '../services/import-matching.js';
@@ -1673,9 +1673,7 @@ export function registerPages(app, ctx) {
             sample_rating_key: String(row?.sample_rating_key || '').trim(),
             artPath: '',
             artUrl: buildStoredPlaylistArtworkUrl(
-              playlist.artworkMode === 'custom'
-                ? playlist.customArtworkAsset
-                : (playlist.artworkMode === 'preserve' ? playlist.preservedArtworkAsset : ''),
+              resolvePlaylistArtworkAsset(config, playlist),
             ),
           };
         })
@@ -2624,9 +2622,7 @@ export function registerPages(app, ctx) {
         description: String(playlist.playlistType || 'generated'),
         playlistAudience: resolvePlaylistAudience(playlist.playlistType, playlist.playlistKey, personalPlaylistMap, playlist.sourceType, playlist.audience),
         artPath: '',
-        artUrl: buildStoredPlaylistArtworkUrl(playlist.artworkMode === 'custom'
-          ? playlist.customArtworkAsset
-          : (playlist.artworkMode === 'preserve' ? playlist.preservedArtworkAsset : '')),
+        artUrl: buildStoredPlaylistArtworkUrl(resolvePlaylistArtworkAsset(config, playlist)),
         tracksAdded: Number(lastSync?.tracks_added || 0),
         tracksRemoved: Number(lastSync?.tracks_removed || 0),
       }))

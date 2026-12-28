@@ -1519,6 +1519,62 @@
             <%# ── Imported playlist defaults ──────────────────────────────── %>
             <% if (actualRole === 'admin') { %>
             <% const _importDefault = String(config.playlistImports?.defaultSyncPeriod || 'disabled'); %>
+            <% if (canManageServiceConfig && String(config.mediaServer?.type || 'plex').toLowerCase() === 'plex') { %>
+            <div id="system-playlist-artwork">
+              <div class="settings-card">
+                <div class="settings-card-title">Default system playlist covers</div>
+                <div class="settings-card-sub">Plex playlists in Automatic artwork mode use these covers for new and existing users on their next sync. Personal custom and preserved covers take precedence. PNG, JPG or WEBP, up to 5 MB each. Removing a default stops future uploads; it does not remove artwork already stored in Plex.</div>
+                <% [['daily-mix', 'Daily Mix'], ['curatorr', 'Curatorr'], ['crescive', 'Crescive'], ['curative', 'Curative']].forEach(function(entry) { const asset = config.smartPlaylist?.defaultArtwork?.[entry[0]] || ''; %>
+                  <form method="post" action="/settings/system-playlist-artwork" class="settings-form">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                    <label class="field"><span><%= entry[1] %></span>
+                      <% if (asset) { %><img src="/api/music/playlists/artwork/<%= encodeURIComponent(asset) %>" width="64" height="64" alt="Current default cover for <%= entry[1] %>" /><% } %>
+                      <input type="file" accept="image/png,image/jpeg,image/webp" data-system-cover="<%= entry[0] %>" />
+                      <input type="hidden" name="cover_<%= entry[0] %>" value="" />
+                    </label>
+                    <% if (asset) { %><label class="settings-toggle"><input type="checkbox" name="clear_<%= entry[0] %>" /><span class="settings-toggle-slider" aria-hidden="true"></span><span class="settings-toggle-text">Remove <%= entry[1] %> default</span></label><% } %>
+                    <p role="alert" data-cover-error hidden></p>
+                    <div class="settings-card-actions"><button class="primary-button" type="submit">Save <%= entry[1] %> cover</button></div>
+                  </form>
+                <% }); %>
+              </div>
+            </div>
+            <script>
+              (function() {
+                document.querySelectorAll('#system-playlist-artwork form').forEach(function(form) {
+                  var pending = 0;
+                  form.querySelectorAll('[data-system-cover]').forEach(function(input) {
+                    input.addEventListener('change', function() {
+                      var hidden = form.elements['cover_' + input.dataset.systemCover];
+                      hidden.value = '';
+                      input.setCustomValidity('');
+                      var file = input.files[0];
+                      if (!file) return;
+                      if (file.size > 5 * 1024 * 1024) {
+                        input.setCustomValidity('Choose an image no larger than 5 MB.');
+                        input.reportValidity();
+                        return;
+                      }
+                      pending += 1;
+                      var reader = new FileReader();
+                      reader.onload = function() { if (input.files[0] === file) hidden.value = String(reader.result || ''); };
+                      reader.onerror = function() { input.setCustomValidity('The image could not be read. Select it again.'); };
+                      reader.onloadend = function() { pending -= 1; };
+                      reader.readAsDataURL(file);
+                    });
+                  });
+                  form.addEventListener('submit', function(event) {
+                    if (pending) {
+                      event.preventDefault();
+                      form.querySelector('[data-cover-error]').hidden = false;
+                      form.querySelector('[data-cover-error]').textContent = 'Wait for the images to finish loading, then save again.';
+                    }
+                  });
+                });
+              })();
+            </script>
+            <% } %>
+
             <form method="post" action="/settings/playlist-imports" class="settings-form" id="playlist-imports">
               <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
               <div class="settings-card">
