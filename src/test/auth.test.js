@@ -303,6 +303,21 @@ describe('auth flows', () => {
     assert.equal(res.status, 401);
   });
 
+  it('checks popup session completion without rewriting the session cookie', async () => {
+    const anonymous = createClient();
+    await anonymous.request('/login');
+    const pending = await anonymous.request('/api/plex/session/status');
+    assert.equal(JSON.parse(pending.text).ok, false);
+    assert.equal(pending.headers.get('set-cookie'), null);
+    const { client } = await login('testadmin', 'TestPassword1!');
+    const complete = await client.request('/api/plex/session/status?next=%2Fplaylists');
+    assert.deepEqual(JSON.parse(complete.text), { ok: true, redirect: '/playlists' });
+    assert.equal(complete.headers.get('set-cookie'), null);
+    assert.equal(complete.headers.get('cache-control'), 'no-store');
+    const unsafe = await client.request('/api/plex/session/status?next=https://untrusted.test');
+    assert.equal(JSON.parse(unsafe.text).redirect, '/overview');
+  });
+
   it('POST /login with correct credentials redirects to /overview', async () => {
     const { response } = await login('testadmin', 'TestPassword1!');
     assert.equal(response.status, 302);

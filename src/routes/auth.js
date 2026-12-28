@@ -941,6 +941,16 @@ export function registerAuth(app, ctx) {
     }
   });
 
+  // Popup completion checks must not exchange a PIN or write a stale session
+  // cookie over the profile selected in the popup.
+  app.get('/api/plex/session/status', (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    return res.json({
+      ok: Boolean(req.session?.user),
+      redirect: normalizePostLoginRedirectPath(req.query?.next, '/overview'),
+    });
+  });
+
   app.get('/api/plex/pin/status', async (req, res) => {
     try {
       const redirectFallback = normalizePostLoginRedirectPath(req.query?.next, '/overview');
