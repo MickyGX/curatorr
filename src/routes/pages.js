@@ -1782,7 +1782,7 @@ export function registerPages(app, ctx) {
     const { heatmapData, heatmapStartDow } = buildActivityHeatmap(userPlexId, since52w, now);
 
     res.render('overview', {
-      listeningEditorial: res.locals.uiNext ? buildListeningEditorial(db,userPlexId,now,{overview:true,playlistOwner:personalUserId}) : null,
+      listeningEditorial: res.locals.uiNext ? buildListeningEditorial(db,userPlexId,now,{overview:true,playlistOwner:personalUserId,config}) : null,
       editorialPeriod: ['7d','30d','3m'].includes(req.query.period) ? req.query.period : '30d',
       title: 'Overview — Curatorr',
       user,

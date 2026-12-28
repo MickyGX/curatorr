@@ -1,15 +1,15 @@
-import {buildStoredPlaylistArtworkUrl} from './playlist-artwork.js';
+import {buildStoredPlaylistArtworkUrl,resolvePlaylistArtworkAsset} from './playlist-artwork.js';
 import {getPlaylistInsights} from './playlist-insights.js';
-export function getPopularPlaylists(db,owner,listener){
+export function getPopularPlaylists(db,owner,listener,config={}){
  if(!owner||!listener)return [];
- const playlists=db.prepare(`SELECT g.artwork_mode,g.custom_artwork_asset,g.preserved_artwork_asset,g.playlist_key key,g.playlist_title title,g.track_count tracks,g.last_synced_at synced,
+ const playlists=db.prepare(`SELECT g.playlist_type,g.artwork_mode,g.custom_artwork_asset,g.preserved_artwork_asset,g.playlist_key key,g.playlist_title title,g.track_count tracks,g.last_synced_at synced,
  COALESCE(SUM(s.play_count),0) trackPlays,SUM(CASE WHEN s.play_count>0 THEN 1 ELSE 0 END) heardTracks
  FROM user_generated_playlists g LEFT JOIN playlist_tracks p ON p.user_plex_id=g.user_plex_id AND p.playlist_key=g.playlist_key
  LEFT JOIN track_stats s ON s.plex_rating_key=p.rating_key AND s.user_plex_id=?
  WHERE g.user_plex_id=? AND g.active=1 GROUP BY g.id HAVING trackPlays>0
  ORDER BY trackPlays DESC,heardTracks DESC,g.playlist_title COLLATE NOCASE,g.playlist_key LIMIT 6`).all(listener,owner);
  return playlists.map(playlist=>{
-  const asset=playlist.artwork_mode==='custom'?playlist.custom_artwork_asset:playlist.artwork_mode==='preserve'?playlist.preserved_artwork_asset:'';
+  const asset=resolvePlaylistArtworkAsset(config,{playlistType:playlist.playlist_type,playlistKey:playlist.key,artworkMode:playlist.artwork_mode,customArtworkAsset:playlist.custom_artwork_asset,preservedArtworkAsset:playlist.preserved_artwork_asset});
   const covers=db.prepare(`SELECT m.artist_name artist,m.album_name album FROM playlist_tracks p JOIN master_tracks m ON m.rating_key=p.rating_key
     WHERE p.user_plex_id=? AND p.playlist_key=? AND COALESCE(m.album_name,'')!=''
     GROUP BY m.artist_name,m.album_name ORDER BY MIN(p.source_position),m.artist_name,m.album_name LIMIT 12`).all(owner,playlist.key);

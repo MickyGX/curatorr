@@ -30,3 +30,23 @@ test('Overview artwork candidates preserve rankings, listener scope and original
   assert(!data.recentArtworkCandidates.some(t=>['private','future'].includes(t.key)));
  }finally{db.close();}
 });
+
+test('Overview popular playlists inherit system covers while retaining personal cover choices',()=>{
+ const db=initDb(':memory:');
+ try{
+  const add=db.prepare('INSERT INTO user_generated_playlists(user_plex_id,playlist_key,playlist_type,artwork_mode,custom_artwork_asset,preserved_artwork_asset) VALUES (?,?,?,?,?,?)');
+  for(const [key,type,mode,custom,preserved] of [['daily-mix','daily-mix','auto','',''],['curatorr','curatorr','custom','mine.png',''],['crescive','crescive','preserve','','saved.png']]){
+   add.run('owner',key,type,mode,custom,preserved);
+   db.prepare('INSERT INTO playlist_tracks(user_plex_id,playlist_key,rating_key) VALUES (?,?,?)').run('owner',key,key);
+   db.prepare('INSERT INTO track_stats(user_plex_id,plex_rating_key,play_count) VALUES (?,?,?)').run('listener',key,1);
+  }
+  const config={mediaServer:{type:'plex'},smartPlaylist:{defaultArtwork:{'daily-mix':'default.png',curatorr:'default.png',crescive:'default.png'}}};
+  const data=buildListeningEditorial(db,'listener',Date.now(),{overview:true,playlistOwner:'owner',config});
+  const covers=Object.fromEntries(data.popularPlaylists.map(p=>[p.key,p.artworkCandidates[0]]));
+  assert.deepEqual(covers,{'daily-mix':'/api/music/playlists/artwork/default.png',curatorr:'/api/music/playlists/artwork/mine.png',crescive:'/api/music/playlists/artwork/saved.png'});
+  assert(data.popularPlaylists.every(p=>p.artworkLimit===1));
+  config.smartPlaylist.defaultArtwork['daily-mix']='updated.png';
+  const updated=buildListeningEditorial(db,'listener',Date.now(),{overview:true,playlistOwner:'owner',config});
+  assert.equal(updated.popularPlaylists.find(p=>p.key==='daily-mix').artworkCandidates[0],'/api/music/playlists/artwork/updated.png');
+ }finally{db.close();}
+});

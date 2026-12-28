@@ -19,8 +19,10 @@ if(page){
    card.querySelector(':scope>.playlist-mosaic')?.remove();card.querySelector(':scope>.mix-copy')?.remove();
    const data=card.dataset,mosaic=document.createElement('div');mosaic.className='playlist-mosaic';mosaic.setAttribute('aria-label','Album artwork collage from stored playlist tracks');
    const images=[...card.querySelectorAll('.b-card-source .next-playlist-collage img')];
-   const fallback=card.querySelector('.b-card-source .cur-playlist-carousel-art img');
-   for(const original of (images.length?images:fallback?[fallback]:[]).slice(0,4)){const image=original.cloneNode();image.className='mosaic-cover';image.alt='';image.loading='lazy';mosaic.append(image);}
+   const fallback=card.querySelector('.b-card-source .cur-playlist-carousel-art > img');
+   const stored=fallback?.getAttribute('src')?.startsWith('/api/music/playlists/artwork/');
+   if(stored)mosaic.setAttribute('aria-label','Playlist cover');
+   for(const original of (stored?[fallback]:images.length?images:fallback?[fallback]:[]).slice(0,4)){const image=original.cloneNode();image.className='mosaic-cover';image.alt='';image.loading='lazy';mosaic.append(image);}
    if(!mosaic.children.length){const image=document.createElement('img');image.src='/icons/next/playlists.svg';image.alt='';image.className='mosaic-cover cover-fallback';mosaic.append(image);}
    const copy=document.createElement('span');copy.className='mix-copy';text(copy,'span',playlistGroup(data)+' · '+(data.playlistAudience||'personal'),'eyebrow');text(copy,'strong',data.plTitle||'Playlist');
    text(copy,'span',n(data.playlistTrackCount)+' tracks · '+(data.playlistSourceType||data.playlistType||'Curatorr').replaceAll('-',' '),'mix-meta');
