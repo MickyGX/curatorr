@@ -83,7 +83,7 @@
 
       async function pollPlexLoginStatus() {
         try {
-          if (plexPopup && plexPopup.closed) {
+          if (Date.now() - plexPollStartedAt > 180000) {
             stopPlexPolling();
             plexPopup = null;
             return;
@@ -94,7 +94,7 @@
             nextTarget = String(new URLSearchParams(window.location.search).get("next") || "").trim();
           } catch (_nextErr) {}
 
-          var statusUrl = "/api/plex/pin/status";
+          var statusUrl = "/api/plex/session/status";
           if (nextTarget) {
             statusUrl += "?next=" + encodeURIComponent(nextTarget);
           }
@@ -128,11 +128,12 @@
       }
 
       window.addEventListener("message", function(event) {
+        if (event.origin !== window.location.origin) return;
         var payload = event && event.data && typeof event.data === "object" ? event.data : null;
         if (!payload) return;
-        // Stop polling while the popup is on the home-user selection page so that
-        // the poll cannot overwrite the session cookie set by /oauth/callback.
-        if (payload.type === "curatorr-plex-home-users-start") { stopPlexPolling(); return; }
+        // Session checks are read-only and can continue through Home selection,
+        // even if browser isolation disconnects the popup's opener.
+        if (payload.type === "curatorr-plex-home-users-start") return;
         if (payload.type !== "curatorr-plex-auth-complete") return;
         stopPlexPolling();
         closePlexPopup();
@@ -159,7 +160,7 @@
           );
         } catch (_popupErr) {}
 
-        if (popup && !popup.closed) {
+        if (popup) {
           plexPopup = popup;
           startPlexPolling();
           try { popup.focus(); } catch (_focusErr) {}
