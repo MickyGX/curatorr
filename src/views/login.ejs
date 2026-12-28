@@ -68,6 +68,8 @@
       var plexPopup = null;
       var plexPollTimer = null;
       var plexPollStartedAt = 0;
+      // Plex allows 15 minutes for the PIN and another 5 for Home selection.
+      var plexPollMaxAgeMs = 20 * 60 * 1000;
 
       function stopPlexPolling() {
         if (plexPollTimer) {
@@ -83,7 +85,7 @@
 
       async function pollPlexLoginStatus() {
         try {
-          if (Date.now() - plexPollStartedAt > 180000) {
+          if (Date.now() - plexPollStartedAt > plexPollMaxAgeMs) {
             stopPlexPolling();
             plexPopup = null;
             return;
@@ -116,7 +118,7 @@
           plexPopup = null;
           window.location.assign(typeof data.redirect === "string" && data.redirect ? data.redirect : "/overview");
         } catch (_err) {
-          if (Date.now() - plexPollStartedAt > 180000) stopPlexPolling();
+          if (Date.now() - plexPollStartedAt > plexPollMaxAgeMs) stopPlexPolling();
         }
       }
 
