@@ -1,5 +1,9 @@
 # Troubleshooting
 
+## Curatorr inside Organizr or another iframe
+
+Plex sign-in uses a popup when embedded. Allow popups and, for Organizr sandbox settings, allow popups to escape the sandbox. After Plex Home profile selection, the original iframe checks for the completed session and opens the dashboard. This also works when browser isolation disconnects the popup from its opener. If the popup is blocked, open Curatorr directly to sign in.
+
 ## Plays are not being recorded
 
 First check which live playback source is selected in `Settings -> General`.

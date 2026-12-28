@@ -6,7 +6,7 @@ import { applyFeaturePresetFilters, applyTrackFiltersWithReport } from '../servi
 import { JOB_DEFS, JOB_GROUPS, buildJobRunSequence, resolveJobAvailability } from '../services/jobs.js';
 import { clearLastfmKeyRejection } from '../services/lastfm-api.js';
 import { normalizePlaylistWatchConfig } from '../services/playlist-watch-folder.js';
-import { parsePlaylistArtworkDataUrl, savePlaylistArtworkBuffer } from '../services/playlist-artwork.js';
+import { parsePlaylistArtworkDataUrl, savePlaylistArtworkBuffer, SYSTEM_PLAYLIST_ARTWORK_TYPES } from '../services/playlist-artwork.js';
 import { pruneDeselectedPlexLibraries } from '../services/plex-library-cleanup.js';
 import { runLastfmHistoryBackfillForUser } from '../services/lastfm-backfill.js';
 import * as jellyfinAdapter from '../services/media-servers/jellyfin.js';
@@ -1218,6 +1218,39 @@ export function registerSettings(app, ctx) {
     pushLog({ level: 'info', app: 'settings', action: 'playlist-watch-folder.save', message: `Playlist watch folder ${next.enabled ? `enabled for ${next.path}` : 'disabled'}` });
     if (next.enabled) jobService?.runJob('playlistWatchFolder').catch(() => {});
     return res.redirect('/settings?tab=smart-playlist&success=1#playlist-watch-folder');
+  });
+
+  app.post('/settings/system-playlist-artwork', requireAdmin, (req, res) => {
+    const config = loadConfig();
+    if (String(config.mediaServer?.type || 'plex').toLowerCase() !== 'plex') {
+      return res.status(400).send('System playlist covers currently require Plex.');
+    }
+    const defaults = { ...(config.smartPlaylist?.defaultArtwork || {}) };
+    try {
+      // Validate every image before saving any files or changing configuration.
+      const uploads = new Map();
+      for (const type of SYSTEM_PLAYLIST_ARTWORK_TYPES) {
+        const data = String(req.body?.[`cover_${type}`] || '').trim();
+        if (data) {
+          const parsed = parsePlaylistArtworkDataUrl(data);
+          if (!parsed.ok) throw new Error(parsed.error);
+          uploads.set(type, parsed);
+        }
+      }
+      for (const type of SYSTEM_PLAYLIST_ARTWORK_TYPES) {
+        if (req.body?.[`clear_${type}`] === 'on') delete defaults[type];
+        const image = uploads.get(type);
+        if (image) {
+          const asset = savePlaylistArtworkBuffer(image.buffer, image.ext, type, 'system-default');
+          if (!asset) throw new Error('Cover could not be saved.');
+          defaults[type] = asset;
+        }
+      }
+      saveConfig({ ...config, smartPlaylist: { ...config.smartPlaylist, defaultArtwork: defaults } });
+      return res.redirect('/settings?tab=smart-playlist&success=1#system-playlist-artwork');
+    } catch (err) {
+      return res.redirect('/settings?tab=smart-playlist&error=' + encodeURIComponent(err.message) + '#system-playlist-artwork');
+    }
   });
 
   // ── Imported playlist defaults ────────────────────────────────────────────

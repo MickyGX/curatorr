@@ -1,5 +1,14 @@
 # Release Notes
 
+## v0.1.126 (2026-12-28)
+
+- Restored Settings and long-page scrolling in desktop iframes, preserving Launcharr and narrow-screen layouts (#235, #236).
+- Fixed embedded Plex login completion after Home profile selection, including slow logins and disconnected popups (#234, #238).
+- Fixed custom playlist cover uploads for Plexamp and TV clients (#231, #237).
+- Added administrator defaults for Plex system playlist covers, with personal custom and preserved covers taking precedence (#224, #239).
+
+[Full release notes](releases/v0.1.126.md) · [Announcement draft](releases/v0.1.126-announcement.md)
+
 ## v0.1.125 (2026-12-24)
 
 - Improved YouTube imports to prefer an artist named in the video title over the uploader, building on the v0.1.124 matching fix (#221, #225).

@@ -303,6 +303,47 @@ describe('auth flows', () => {
     assert.equal(res.status, 401);
   });
 
+  it('saves validated admin system covers and preserves unrelated defaults', async () => {
+    const original = await readConfig();
+    try {
+      const { client } = await login('testadmin', 'TestPassword1!');
+      const image = 'data:image/png;base64,' + Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0x0d]).toString('base64');
+      let result = await client.postForm('/settings/system-playlist-artwork', { 'cover_daily-mix': image }, '/settings?tab=smart-playlist');
+      assert.equal(result.status, 302);
+      assert.ok(result.location.includes('success=1'));
+      const first = (await readConfig()).smartPlaylist.defaultArtwork['daily-mix'];
+      assert.ok(first);
+      result = await client.postForm('/settings/system-playlist-artwork', { cover_curatorr: image }, '/settings?tab=smart-playlist');
+      const saved = await readConfig();
+      assert.equal(saved.smartPlaylist.defaultArtwork['daily-mix'], first);
+      assert.ok(saved.smartPlaylist.defaultArtwork.curatorr);
+      result = await client.postForm('/settings/system-playlist-artwork', { cover_curatorr: 'not an image' }, '/settings?tab=smart-playlist');
+      assert.ok(result.location.includes('error='));
+      assert.deepEqual((await readConfig()).smartPlaylist.defaultArtwork, saved.smartPlaylist.defaultArtwork);
+      const { client: coadmin } = await login('coadmin', 'TestPassword1!');
+      result = await coadmin.postForm('/settings/system-playlist-artwork', { 'clear_daily-mix': 'on' }, '/settings?tab=smart-playlist');
+      assert.equal(result.status, 403);
+      result = await client.postForm('/settings/system-playlist-artwork', { 'clear_daily-mix': 'on' }, '/settings?tab=smart-playlist');
+      assert.equal((await readConfig()).smartPlaylist.defaultArtwork['daily-mix'], undefined);
+      assert.ok((await readConfig()).smartPlaylist.defaultArtwork.curatorr);
+    } finally { await writeConfig(original); }
+  });
+
+  it('checks popup session completion without rewriting the session cookie', async () => {
+    const anonymous = createClient();
+    await anonymous.request('/login');
+    const pending = await anonymous.request('/api/plex/session/status');
+    assert.equal(JSON.parse(pending.text).ok, false);
+    assert.equal(pending.headers.get('set-cookie'), null);
+    const { client } = await login('testadmin', 'TestPassword1!');
+    const complete = await client.request('/api/plex/session/status?next=%2Fplaylists');
+    assert.deepEqual(JSON.parse(complete.text), { ok: true, redirect: '/playlists' });
+    assert.equal(complete.headers.get('set-cookie'), null);
+    assert.equal(complete.headers.get('cache-control'), 'no-store');
+    const unsafe = await client.request('/api/plex/session/status?next=https://untrusted.test');
+    assert.equal(JSON.parse(unsafe.text).redirect, '/overview');
+  });
+
   it('POST /login with correct credentials redirects to /overview', async () => {
     const { response } = await login('testadmin', 'TestPassword1!');
     assert.equal(response.status, 302);

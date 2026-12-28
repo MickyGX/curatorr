@@ -9,6 +9,16 @@ const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, '..', '..', 'data'
 const PLAYLIST_ARTWORK_DIR = path.join(DATA_DIR, 'playlist-artwork');
 const PLAYLIST_ARTWORK_ROUTE_BASE = '/api/music/playlists/artwork';
 export const PLAYLIST_ARTWORK_MAX_BYTES = 5 * 1024 * 1024;
+export const SYSTEM_PLAYLIST_ARTWORK_TYPES = ['daily-mix', 'curatorr', 'crescive', 'curative'];
+
+export function resolvePlaylistArtworkAsset(config, playlist = {}) {
+  if (playlist.artworkMode === 'custom') return String(playlist.customArtworkAsset || '');
+  if (playlist.artworkMode === 'preserve') return String(playlist.preservedArtworkAsset || '');
+  const type = String(playlist.playlistType || playlist.playlistKey || '');
+  if (!SYSTEM_PLAYLIST_ARTWORK_TYPES.includes(type)) return '';
+  if (String(config?.mediaServer?.type || 'plex').toLowerCase() !== 'plex') return '';
+  return String(config?.smartPlaylist?.defaultArtwork?.[type] || '');
+}
 const PLAYLIST_ARTWORK_ALLOWED_MIME = new Set(['image/png', 'image/jpeg', 'image/webp']);
 
 function slugify(value) {

@@ -10,6 +10,12 @@ Select a playlist card to view its tracks. The filter menu separates playlist ca
 
 Use a card's **View**, **Edit**, or options menu for the actions available to that playlist type. These can include rebuilding, refreshing an import, renaming, enabling/disabling, artwork controls, and **Export backup** or **Export M3U**. See [Playlist Backup and Restore](Playlist-Backup.md). System playlist name overrides change the exported title; clearing the override restores the generated name.
 
+## Default system playlist covers
+
+For Plex, administrators can set covers under **Settings → Playlists → Default system playlist covers** for **Daily Mix**, **Curatorr**, **Crescive**, and **Curative**. Select a PNG, JPG or WEBP image up to 5 MB and save that cover. New and existing users receive the current default on their next playlist sync; rebuild a playlist to apply it sooner.
+
+**Automatic** artwork uses the system default where one is set. A listener's **Custom artwork** or **Preserve existing artwork** takes precedence. Switching back to Automatic resumes inheritance. Removing a default stops future uploads but does not erase an image already stored in Plex.
+
 ## Track tiers and artist scores
 
 Track tiers are **Belter**, **Decent**, **Half Decent**, **Skip**, and **Curatorr**. Playback duration and skip/completion behavior drive classification. Artist scores and skip streaks influence which artists and tracks qualify for generated playlists.
@@ -89,3 +95,7 @@ Choose **Blend** in the wizard and add listeners, or use **Create blended playli
 Core smart, personal, and blended playlists support Plex, Jellyfin, and Emby. Plex has additional integrations including Daily Mix, Curatorr rotation, Last.fm station/ListenBrainz sync, sonic ordering, and loudness-aware sequencing.
 
 Relevant jobs in **Settings → Jobs** include Master Track Cache Refresh, Smart Playlist Sync, Daily Mix Sync, Track Analysis Pipeline, and Plex Loudness Sync. New library tracks must reach the cache before rules or imports can match them.
+
+## Custom covers in Plex clients
+
+Custom covers are uploaded directly to Plex for Plexamp and TV clients. To repair an older blank cover, reapply the custom artwork or rebuild the playlist.

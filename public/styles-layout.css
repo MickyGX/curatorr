@@ -189,7 +189,6 @@ html[data-launcharr-embed="1"] .dash-frame{
   max-width:100% !important;
   margin:0 !important;
   padding:0 !important;
-  height:auto !important;
   min-height:100vh !important;
   min-height:100svh !important;
   min-height:100dvh !important;
@@ -202,7 +201,19 @@ html[data-launcharr-embed="1"] .dash-frame{
 
 html[data-launcharr-embed="1"] .dash-frame{
   grid-template-columns:minmax(0, 1fr);
+  height:auto !important;
 }
+
+/* The body does not scroll on wide screens. The frame keeps the height of the
+   iframe, so that .dash-main scrolls as it does outside an iframe. */
+@media (min-width: 981px){
+  html[data-embedded="1"]:not([data-launcharr-embed="1"]) .dash-frame{
+    height:100vh;
+    height:100svh;
+    height:100dvh;
+  }
+}
+
 html[data-maximized="1"] .dash-frame{
   width:100% !important;
   max-width:100% !important;
