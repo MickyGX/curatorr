@@ -24,10 +24,11 @@ function createPngFixture() {
   ]);
 }
 
-function createTestContext(db) {
+function createTestContext(db, configOverride = null) {
   return {
     db,
     loadConfig() {
+      if (configOverride) return configOverride;
       return {
         mediaServer: { type: 'plex' },
         plex: { url: 'http://plex.local' },
@@ -136,5 +137,39 @@ describe('playlist artwork sync', () => {
     const fallbackUrl = new URL(requests[1].url);
     assert.equal(fallbackUrl.origin + fallbackUrl.pathname, 'http://plex.local/library/metadata/playlist-2/thumb');
     assert.match(fallbackUrl.searchParams.get('url') || '', /^http:\/\/curatorr\.local\/api\/music\/playlists\/artwork\//);
+  });
+
+  it('inherits changing system defaults without turning them into personal overrides', async () => {
+    const firstBytes = createPngFixture();
+    const secondBytes = Buffer.concat([firstBytes, Buffer.from([1])]);
+    const ownBytes = Buffer.concat([firstBytes, Buffer.from([2])]);
+    const first = savePlaylistArtworkBuffer(firstBytes, 'png', 'first', 'default');
+    const second = savePlaylistArtworkBuffer(secondBytes, 'png', 'second', 'default');
+    const own = savePlaylistArtworkBuffer(ownBytes, 'png', 'own', 'custom');
+    const config = { mediaServer: { type: 'plex' }, plex: { url: 'http://plex.local' }, smartPlaylist: { defaultArtwork: { 'daily-mix': first } } };
+    const service = createPlaylistService(createTestContext(db, config));
+    for (const user of ['existing', 'new']) {
+      saveUserGeneratedPlaylist(db, user, { playlistType: 'daily-mix', playlistKey: 'daily-mix', plexPlaylistId: user, artworkMode: 'auto', active: true });
+    }
+    const uploads = [];
+    global.fetch = async (_, options = {}) => { uploads.push(options.body); return new Response('', { status: 200 }); };
+    for (const user of ['existing', 'new']) {
+      const updated = await service.updateGeneratedPlaylistArtwork(user, 'daily-mix', { mode: 'auto' });
+      assert.equal(updated.artworkMode, 'auto');
+      assert.equal(updated.customArtworkAsset, '');
+    }
+    assert.equal(uploads.length, 2);
+    assert.deepEqual(uploads[0], firstBytes);
+    assert.deepEqual(uploads[1], firstBytes);
+    config.smartPlaylist.defaultArtwork['daily-mix'] = second;
+    await service.updateGeneratedPlaylistArtwork('existing', 'daily-mix', { mode: 'auto' });
+    assert.equal(uploads.length, 3);
+    assert.deepEqual(uploads[2], secondBytes);
+    await service.updateGeneratedPlaylistArtwork('existing', 'daily-mix', { mode: 'custom', customArtworkAsset: own });
+    assert.equal(service.listGenerated('existing')[0].customArtworkAsset, own);
+    assert.deepEqual(uploads[3], ownBytes);
+    delete config.smartPlaylist.defaultArtwork['daily-mix'];
+    await service.updateGeneratedPlaylistArtwork('new', 'daily-mix', { mode: 'auto' });
+    assert.equal(uploads.length, 4, 'cleared defaults cause no further upload');
   });
 });

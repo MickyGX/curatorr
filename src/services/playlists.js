@@ -35,6 +35,7 @@ import {
   detectPlaylistArtworkMimeFromBuffer,
   getStoredPlaylistArtworkInfo,
   savePlaylistArtworkBuffer,
+  resolvePlaylistArtworkAsset,
 } from './playlist-artwork.js';
 import { mediaBrowserAuthHeaders } from './media-servers/mediabrowser-auth.js';
 
@@ -3340,9 +3341,7 @@ export function createPlaylistService(ctx) {
       if (captured) normalized.preservedArtworkAsset = captured;
     }
 
-    const assetToApply = normalized.artworkMode === 'custom'
-      ? normalized.customArtworkAsset
-      : (normalized.artworkMode === 'preserve' ? normalized.preservedArtworkAsset : '');
+    const assetToApply = resolvePlaylistArtworkAsset(config, { ...playlist, ...normalized });
     if (!assetToApply) return normalized;
     await applyPlexPlaylistArtworkAsset(ctx, userPlexId, plexPlaylistId, assetToApply).catch((err) => {
       ctx.pushLog?.({
