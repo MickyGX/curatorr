@@ -8,7 +8,7 @@ const testDir = fs.mkdtempSync(path.join(os.tmpdir(), 'curatorr-playlist-artwork
 process.env.DATA_DIR = testDir;
 process.env.BASE_URL = 'http://curatorr.local';
 
-const { initDb, saveUserGeneratedPlaylist } = await import('../db.js');
+const { initDb, saveUserGeneratedPlaylist, refreshMasterTracks } = await import('../db.js');
 const { savePlaylistArtworkBuffer } = await import('../services/playlist-artwork.js');
 const { createPlaylistService } = await import('../services/playlists.js');
 
@@ -171,5 +171,48 @@ describe('playlist artwork sync', () => {
     delete config.smartPlaylist.defaultArtwork['daily-mix'];
     await service.updateGeneratedPlaylistArtwork('new', 'daily-mix', { mode: 'auto' });
     assert.equal(uploads.length, 4, 'cleared defaults cause no further upload');
+  });
+
+  it('applies defaults through all four system sync paths for existing and new users', async () => {
+    refreshMasterTracks(db, [{ ratingKey: 'rk-1', artistName: 'Artist A', trackTitle: 'Track A', albumName: 'Album A', libraryKey: '1', ratingCount: 30, addedAt: Date.now() }]);
+    const bytes = createPngFixture();
+    const asset = savePlaylistArtworkBuffer(bytes, 'png', 'all-systems', 'default');
+    const methods = [['daily-mix', 'syncDailyMix'], ['curatorr', 'syncCuratorr'], ['crescive', 'syncCrescive'], ['curative', 'syncCurative']];
+    const config = {
+      mediaServer: { type: 'plex' },
+      plex: { url: 'http://plex.local', machineId: 'machine-1' },
+      smartPlaylist: { defaultArtwork: Object.fromEntries(methods.map(([type]) => [type, asset])) },
+    };
+    const uploads = [];
+    let created = 0;
+    global.fetch = async (url, options = {}) => {
+      const target = new URL(url);
+      const method = options.method || 'GET';
+      if (target.pathname.endsWith('/posters') && method === 'POST') {
+        uploads.push({ url: target.pathname, bytes: options.body });
+        return new Response('', { status: 200 });
+      }
+      if (target.pathname === '/playlists' && method === 'GET') return Response.json({ MediaContainer: { Metadata: [], size: 0, totalSize: 0 } });
+      if (target.pathname === '/playlists' && method === 'POST') return Response.json({ MediaContainer: { Metadata: [{ ratingKey: `created-${++created}` }] } });
+      if (/^\/playlists\/[^/]+\/items$/.test(target.pathname) && method === 'GET') return Response.json({ MediaContainer: { Metadata: [{ ratingKey: 'rk-1' }], size: 1, totalSize: 1 } });
+      if (/^\/playlists\/[^/]+$/.test(target.pathname) && method === 'GET') return Response.json({ MediaContainer: { Metadata: [{ ratingKey: target.pathname.split('/').pop() }] } });
+      if (/^\/playlists\/[^/]+(?:\/items)?$/.test(target.pathname) && ['PUT', 'DELETE'].includes(method)) return new Response('', { status: 200 });
+      throw new Error(`Unexpected fetch: ${method} ${url}`);
+    };
+    const service = createPlaylistService(createTestContext(db, config));
+    for (const [type, method] of methods) {
+      saveUserGeneratedPlaylist(db, 'existing', { playlistType: type, playlistKey: type, plexPlaylistId: `existing-${type}`, artworkMode: 'auto', active: true });
+      for (const user of ['existing', 'new']) {
+        await service[method](user);
+        const row = service.listGenerated(user).find(entry => entry.playlistKey === type);
+        assert.ok(row?.plexPlaylistId, `${user}/${type} synced`);
+        assert.equal(row.artworkMode, 'auto');
+        assert.equal(row.customArtworkAsset, '');
+        assert.ok(uploads.some(entry => entry.url === `/library/metadata/${row.plexPlaylistId}/posters`), `${user}/${type} uploaded its default`);
+      }
+    }
+    assert.equal(created, 4);
+    assert.equal(uploads.length, 8);
+    for (const upload of uploads) assert.deepEqual(upload.bytes, bytes);
   });
 });
