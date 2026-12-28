@@ -89,3 +89,7 @@ Choose **Blend** in the wizard and add listeners, or use **Create blended playli
 Core smart, personal, and blended playlists support Plex, Jellyfin, and Emby. Plex has additional integrations including Daily Mix, Curatorr rotation, Last.fm station/ListenBrainz sync, sonic ordering, and loudness-aware sequencing.
 
 Relevant jobs in **Settings → Jobs** include Master Track Cache Refresh, Smart Playlist Sync, Daily Mix Sync, Track Analysis Pipeline, and Plex Loudness Sync. New library tracks must reach the cache before rules or imports can match them.
+
+## Custom covers in Plex clients
+
+Custom covers are uploaded directly to Plex for Plexamp and TV clients. To repair an older blank cover, reapply the custom artwork or rebuild the playlist.

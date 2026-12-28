@@ -587,7 +587,9 @@ async function applyPlexPlaylistArtworkAsset(ctx, userPlexId, plexPlaylistId, as
   const storedArtwork = getStoredPlaylistArtworkInfo(assetName);
   if (!base || !token || !plexPlaylistId || !storedArtwork?.filePath) return false;
 
-  const uploadUrl = ctx.buildAppApiUrl(base, `library/metadata/${encodeURIComponent(String(plexPlaylistId || ''))}/thumb`);
+  const metadataPath = `library/metadata/${encodeURIComponent(String(plexPlaylistId || ''))}`;
+  // Upload the image itself so Plex clients need no access to Curatorr's URL.
+  const uploadUrl = ctx.buildAppApiUrl(base, `${metadataPath}/posters`);
   const requestHeaders = ctx.buildPlexAuthHeaders(token, {
     Accept: 'application/json',
     'Content-Type': storedArtwork.mime || 'application/octet-stream',
@@ -608,8 +610,9 @@ async function applyPlexPlaylistArtworkAsset(ctx, userPlexId, plexPlaylistId, as
 
   const artworkUrl = buildLocalPlaylistArtworkAppUrl(ctx, storedArtwork.assetName || assetName);
   if (!artworkUrl) return false;
-  uploadUrl.searchParams.set('url', artworkUrl);
-  const response = await fetch(uploadUrl.toString(), {
+  const fallbackUrl = ctx.buildAppApiUrl(base, `${metadataPath}/thumb`);
+  fallbackUrl.searchParams.set('url', artworkUrl);
+  const response = await fetch(fallbackUrl.toString(), {
     method: 'PUT',
     headers: ctx.buildPlexAuthHeaders(token, { Accept: 'application/json' }),
     signal: AbortSignal.timeout(20_000),
