@@ -1,4 +1,4 @@
-# Release preparation: tags are not available until publication is approved.
+# Choose the verified preview revision or digest from docs/1.0-PUBLIC-PREVIEW.md.
 name: curatorr-1-0-preview
 services:
   curatorr-preview:
