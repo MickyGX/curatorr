@@ -114,7 +114,11 @@ html.room-expanded,body.room-expanded{overflow:hidden!important}.listening-room.
 .room-immersive-mini-progress svg{stroke-width:5}
 .room-flowing.room-is-playing .room-immersive-mini-progress .player-flow{display:block}
 .room-now{position:relative;isolation:isolate}
-.room-art-background .room-now::before{content:'';position:absolute;inset:-12px;z-index:-1;border-radius:12px;pointer-events:none;background:linear-gradient(#14151bdf,#14151bf0),var(--player-art,none) center/cover}
+.room-art-background{position:relative;isolation:isolate}
+/* Anchor artwork to the viewport, independently of the now-playing column or
+   expanded layout. Overscan keeps blurred edges filled at every aspect ratio. */
+.room-art-background::before{content:'';position:fixed;inset:-64px;z-index:0;pointer-events:none;background:linear-gradient(#14151bbf,#14151bd9),var(--player-art,none) center/cover no-repeat,rgb(var(--room-art-colour,28 29 36));filter:blur(32px)}
+.room-art-background > :is(.room-intro,.room-layout,.room-footnote,.room-account-notice){position:relative;z-index:1}
 .room-art-background .room-now{color:#eeeef4;--room-muted:#c2c1cd}
 
 /* Low, mid and high bands use distinct shades of the chosen accent. */
