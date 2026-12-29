@@ -99,7 +99,7 @@
   function confirmDialog(message, options) {
     options = options || {};
     return new Promise(function (resolve) {
-      if (confirmOpen) { resolve(false); return; }
+      if (confirmOpen) { resolve(options.prompt ? null : false); return; }
       confirmOpen = true;
       var previousFocus = document.activeElement;
 
@@ -108,7 +108,7 @@
 
       var dialog = document.createElement('div');
       dialog.className = 'cur-confirm';
-      dialog.setAttribute('role', 'alertdialog');
+      dialog.setAttribute('role', options.prompt ? 'dialog' : 'alertdialog');
       dialog.setAttribute('aria-modal', 'true');
 
       var titleId = 'cur-confirm-title-' + Date.now();
@@ -132,6 +132,16 @@
       dialog.appendChild(body);
       dialog.setAttribute('aria-describedby', bodyId);
       if (!options.title) dialog.setAttribute('aria-label', 'Confirm');
+
+      var input = null;
+      if (options.prompt) {
+        input = document.createElement('input');
+        input.type = 'text';
+        input.className = 'cur-prompt-input';
+        input.value = options.defaultValue == null ? '' : String(options.defaultValue);
+        input.setAttribute('aria-label', options.inputLabel || 'Value');
+        dialog.appendChild(input);
+      }
 
       var actions = document.createElement('div');
       actions.className = 'cur-confirm-actions';
@@ -157,7 +167,7 @@
         if (previousFocus && previousFocus.isConnected && typeof previousFocus.focus === 'function') {
           try { previousFocus.focus({ preventScroll: true }); } catch (e) { previousFocus.focus(); }
         }
-        resolve(result);
+        resolve(options.prompt ? (result ? input.value : null) : result);
       }
 
       // Capture phase, so dialogs underneath (and their Escape handling) never
@@ -170,7 +180,14 @@
         } else if (event.key === 'Tab') {
           event.preventDefault();
           event.stopPropagation();
-          (document.activeElement === okBtn ? cancelBtn : okBtn).focus();
+          var items = input ? [input, cancelBtn, okBtn] : [cancelBtn, okBtn];
+          var index = items.indexOf(document.activeElement);
+          var next = index < 0 ? (event.shiftKey ? items.length - 1 : 0) : (index + (event.shiftKey ? -1 : 1) + items.length) % items.length;
+          items[next].focus();
+        } else if (input && event.key === 'Enter' && document.activeElement === input && !event.isComposing) {
+          event.preventDefault();
+          event.stopPropagation();
+          finish(true);
         }
       }
       document.addEventListener('keydown', onKeydown, true);
@@ -179,7 +196,8 @@
       backdrop.addEventListener('click', function (event) { if (event.target === backdrop) finish(false); });
 
       // Destructive actions start on Cancel so Enter does not delete by accident.
-      (options.danger ? cancelBtn : okBtn).focus();
+      (input || (options.danger ? cancelBtn : okBtn)).focus();
+      if (input) input.select();
     });
   }
 
@@ -201,7 +219,10 @@
     });
   }, true);
 
-  window.CuratorrUI = { toast: toast, confirm: confirmDialog, flash: flash };
+  window.CuratorrUI = {
+    toast: toast, confirm: confirmDialog, flash: flash,
+    prompt: function (message, options) { return confirmDialog(message, Object.assign({}, options, { prompt: true })); },
+  };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', showPendingFlash);
   else showPendingFlash();

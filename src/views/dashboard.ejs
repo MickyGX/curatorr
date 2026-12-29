@@ -1,5 +1,5 @@
 <%- include('partials/head', { pageTitle: title || 'Dashboard — Curatorr', extraCss: extraCss || ['/styles-layout.css', '/styles-curatorr.css'] }) %>
-<body class="dash-body">
+<body class="dash-body<%= locals.uiNext ? ' ui-next' : '' %>">
   <style>
     .dash-content--dashboard .cur-panel--stats .cur-stat-value--sm {
       font-size: 14px;
@@ -42,6 +42,7 @@
 
       <div class="dash-content dash-content--dashboard">
         <%- include('partials/plex-banner') %>
+<%- include('partials/page-intro', {heading:"Your music, in perspective.", description:"Listening activity, library status and the next useful action.", eyebrow:"Dashboard", introArtists: locals.topArtists30d || locals.topArtists7d || locals.topArtists || []}) %>
         <%
           const _stats7d = stats7d || { plays: 0, skips: 0, skipRate: 0 };
           const _stats30d = stats30d || { plays: 0, skips: 0, skipRate: 0 };

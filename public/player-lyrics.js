@@ -1,0 +1,9 @@
+// On-demand, track-scoped lyrics. Provider text is always rendered as text.
+export function mountLyrics({root,fetch}){
+ let state={},active=false,key='',generation=0,controller,lines=[],timed=false,highlight=-1;
+ const status=root.querySelector('[data-lyrics-status]'),host=root.querySelector('[data-lyrics-lines]');
+ function clear(){controller?.abort();generation++;key='';lines=[];highlight=-1;host.replaceChildren();status.textContent='Choose music to see lyrics.';}
+ async function load(){const next=String(state.track?.key||'');if(!active||next===key)return;if(!next){clear();return;}clear();key=next;const token=generation;controller=new AbortController();status.textContent='Reading lyrics from Plex…';try{const response=await fetch('/api/player/lyrics/'+encodeURIComponent(next),{signal:controller.signal}),data=await response.json();if(token!==generation||!active)return;if(!response.ok)throw Error(data.error||'Lyrics unavailable.');lines=(data.lines||[]).slice(0,4000);timed=data.timed===true;status.textContent=data.available?(timed?'Synced lyrics':'Lyrics')+' · '+(data.provider||'Plex'):data.message||'Plex has no supported lyrics for this track.';for(const line of lines){const p=root.ownerDocument.createElement('p');p.textContent=line.text||' ';host.append(p);}update(state);}catch(error){if(token===generation&&error.name!=='AbortError')status.textContent=error.message||'Lyrics unavailable.';}}
+ function update(value){state={...state,...value};if(!active)return;if(String(state.track?.key||'')!==key){load();return;}if(!timed)return;let index=-1;for(let i=0;i<lines.length;i++)if(lines[i].time<=state.position)index=i;else break;if(index===highlight)return;if(highlight>=0)host.children[highlight]?.removeAttribute('aria-current');highlight=index;if(index>=0)host.children[index]?.setAttribute('aria-current','true');}
+ return {update,setActive(value){active=!!value;if(active)load();else{clear();}},destroy:clear};
+}

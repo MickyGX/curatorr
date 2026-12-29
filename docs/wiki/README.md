@@ -10,7 +10,7 @@ You can:
 - Publish them to the GitHub wiki with the included sync script.
 - Edit them alongside feature work so README and wiki stay aligned.
 
-The site navigation is maintained in `_Sidebar.md`. The current docs and screenshot set were reviewed against v0.1.100; see `docs/media/README.md` for capture details.
+The site navigation is maintained in `_Sidebar.md`. Stable screenshot captures remain labelled v0.1.100. The published 1.0 preview guides and nine captures are documented in `1.0-Preview.md`, `1.0-Preview-Migration.md` and `1.0-Preview-Screenshots.md`. Preview media lives under `docs/media/1.0-preview/`; preserve the nested directory during publishing.
 
 Recommended publish order:
 

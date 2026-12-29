@@ -1,5 +1,5 @@
 <%- include('partials/head', { pageTitle: title || 'Listening Report — Curatorr', extraCss: extraCss || ['/styles-layout.css', '/styles-curatorr.css'] }) %>
-<body class="dash-body">
+<body class="dash-body<%= locals.uiNext ? ' ui-next' : '' %>">
   <style>
     /* ── Listening Report page ──────────────────────────────────────────────── */
     .dash-content--report {
@@ -1684,8 +1684,10 @@
 
       <div class="dash-content dash-content--report">
         <%- include('partials/plex-banner') %>
+<%- include('partials/editorial-pages', {editorialPage:'report'}) %>
+<%- include('partials/report-patterns') %>
         <%
-          const _displayUsername = String(user?.username || user?.displayName || 'User').trim();
+          const _displayUsername = String(user?.source === 'local' && locals.adminPreview?.selectedUserId ? adminPreview.selectedName || adminPreview.selectedUserId : user?.username || user?.displayName || 'User').trim();
           const _userAvatar      = String(user?.avatar || '').trim();
           const _avatarFallback  = String(user?.avatarFallback || '/icons/user-profile.svg').trim();
           const _avatarInitial   = _displayUsername.charAt(0).toUpperCase();
@@ -2177,6 +2179,7 @@
           const _ddAll = Array.isArray(decadeDataAll) ? decadeDataAll : [];
         %>
 
+        <% if(locals.uiNext){ %><details class="b-report-extra"><summary>More listening details: weekly comparison, rankings and original charts</summary><% } %>
         <%# ── Hero header ─────────────────────────────────────────────────── %>
         <div class="cur-panel ov-profile" data-panel-collapsible="false">
           <% [['7d', _heroArtistByPeriod['7d']], ['30d', _heroArtistByPeriod['30d']], ['3m', _heroArtistByPeriod['3m']], ['12m', _heroArtistByPeriod['12m']], ['all', _heroArtistByPeriod['all']]].forEach(function(pair) { %>
@@ -2506,6 +2509,7 @@
           </div><%# end lr-top-three %>
         <% }) %>
 
+
         <div class="lr-two-col">
 
           <div class="cur-panel" data-panel-collapsible="false">
@@ -2755,6 +2759,7 @@
           </div>
         <% }) %>
 
+        <% if(locals.uiNext){ %></details><% } %>
       </div><%# end dash-content %>
     </section>
   </div>

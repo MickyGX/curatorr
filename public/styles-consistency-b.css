@@ -1,0 +1,195 @@
+/* Shared B details after the page-specific compositions. */
+.ui-next {
+  --next-bg:#111216;
+  --next-panel:#1a1c22;
+  --next-line:#30323b;
+  --next-text:#f3f2f7;
+  --next-muted:#abaeba;
+  font-family:Inter,"Segoe UI",sans-serif;
+}
+[data-theme="day"] .ui-next {
+  --next-bg:#f4f3f6;
+  --next-panel:#fff;
+  --next-line:#dddbe3;
+  --next-text:#24222c;
+  --next-muted:#696674;
+}
+.ui-next .dash-sidebar {height:74px!important;background:#16171c!important;gap:30px!important}
+.ui-next .dash-nav {gap:7px!important}
+[data-theme="day"] .ui-next .dash-sidebar {background:var(--next-panel)!important}
+.ui-next .dash-content--overview {padding-inline:34px!important}
+.ui-next .dash-content--overview>.local-admin-banner {margin-inline:-34px!important;padding-inline:34px!important}
+.ui-next .overview-b {padding-top:30px}
+.ui-next .local-admin-preview__option {font:12px Inter,"Segoe UI",sans-serif!important;line-height:1.5!important}
+.ui-next .local-admin-preview__option.is-active {background:color-mix(in srgb,var(--next-accent) 12%,var(--next-panel))!important}
+.ui-next .history-b h2.journal-day {letter-spacing:-.35px!important}
+
+/* Secondary destinations share B's collection typography and surfaces. */
+.ui-next .dash-content:has(>.next-intro):not(.settings-b) {padding:0 34px 120px!important}
+.ui-next .dash-content:has(>.next-intro):not(.settings-b)>.local-admin-banner {min-height:52px!important;margin:0 -34px!important;padding:11px 34px!important}
+.ui-next .dash-content:not(.settings-b)>.next-intro {margin:50px 0 32px!important;padding:0!important;gap:20px!important}
+.ui-next .dash-content:not(.settings-b)>.next-intro .next-eyebrow {font-weight:700!important}
+.ui-next .dash-content:not(.settings-b)>.next-intro h1 {font-size:54px!important;line-height:1.04!important;letter-spacing:-2px!important;font-weight:700!important;margin:16px 0!important;max-width:760px!important}
+.ui-next .dash-content:not(.settings-b)>.next-intro p {font-size:13px!important;line-height:1.55!important;margin:8px 0 0!important}
+.ui-next .dash-content:has(>.next-intro):not(.settings-b) :is(.cur-panel,.dash-panel) {border-radius:10px!important}
+.ui-next .dash-content:has(>.next-intro):not(.settings-b) .cur-panel-title {font-size:18px!important;font-weight:700!important;letter-spacing:-.35px!important}
+.ui-next .dash-content:has(>.next-intro):not(.settings-b) :is(th,.cur-pl-head,.cur-hi-head,.cur-pl-head-btn) {font-size:10px!important;letter-spacing:1px!important;font-weight:400!important;text-transform:uppercase!important}
+.ui-next .dash-content:has(>.next-intro):not(.settings-b) :is(.cur-hi-scroll,.cur-pl-scroll) {max-height:none!important;height:auto!important;overflow-y:visible!important}
+.ui-next .dash-content:has(>.next-intro):not(.settings-b) :is(.cur-panel-toggle,.cur-panel-maximize) {display:none!important}
+
+/* Operational settings use the same panel and footer rhythm. */
+.ui-next .settings-b .settings-job-group {background:var(--panel)!important;border:1px solid var(--line)!important;border-radius:10px!important;overflow:hidden;margin-bottom:18px!important}
+.ui-next .settings-b .settings-job-group-summary {padding:18px 22px!important;background:transparent!important;border-bottom:1px solid var(--line)!important;font-size:12px!important}
+.ui-next .settings-b .settings-job-group-head {padding:18px 22px!important;gap:16px!important}
+.ui-next .settings-b .settings-job-row {margin:0 22px!important}
+.ui-next .settings-b .settings-job-row:last-child {border-bottom:0!important}
+.ui-next .settings-b .settings-card-actions.form-actions.settings-job-save {padding:25px!important;margin-bottom:18px!important;border:1px solid var(--line)!important;border-radius:10px!important;background:var(--panel)!important}
+.ui-next .settings-b .settings-release-row {border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0!important;background:none!important;padding:18px 0!important;box-shadow:none!important}
+.ui-next .settings-b .settings-release-row:last-child {border-bottom:0!important}
+.ui-next .settings-b .settings-release-open {background:none!important;color:var(--text)!important;border:1px solid var(--line)!important;flex:none!important}
+.ui-next .settings-b :is(.settings-users-head,.settings-local-user-row,.settings-user-row) {background:transparent!important;border-radius:0!important;box-shadow:none!important}
+
+@media(min-width:1600px){
+ .ui-next .dash-content--report-b{padding-inline:48px!important}
+ .ui-next .dash-content--report-b>.local-admin-banner{margin-inline:-48px!important;padding-inline:48px!important}
+ .ui-next .dash-content--overview,.ui-next .dash-content:has(>.next-intro):not(.settings-b){padding-inline:48px!important}
+ .ui-next .dash-content--overview>.local-admin-banner,.ui-next .dash-content:has(>.next-intro):not(.settings-b)>.local-admin-banner{margin-inline:-48px!important;padding-inline:48px!important}
+}
+@media(max-width:1150px){
+ .ui-next .dash-content--overview,.ui-next .dash-content:has(>.next-intro):not(.settings-b){padding-inline:25px!important}
+ .ui-next .dash-content--overview>.local-admin-banner,.ui-next .dash-content:has(>.next-intro):not(.settings-b)>.local-admin-banner{margin-inline:-25px!important;padding-inline:25px!important}
+}
+@media(max-width:850px){
+ .ui-next .dash-content--overview,.ui-next .dash-content:has(>.next-intro):not(.settings-b){padding-inline:20px!important}
+ .ui-next .dash-content--overview>.local-admin-banner,.ui-next .dash-content:has(>.next-intro):not(.settings-b)>.local-admin-banner{margin-inline:-20px!important;padding-inline:20px!important}
+ .ui-next .dash-content:not(.settings-b)>.next-intro h1{font-size:44px!important}
+ .ui-next .settings-b .settings-job-row{margin-inline:18px!important}
+}
+@media(max-width:760px){.ui-next .dash-sidebar{height:auto!important;min-height:64px!important;gap:8px!important}.ui-next .dash-nav{gap:2px!important}.ui-next .dash-user{position:static!important}}
+@media(max-width:580px){
+ .ui-next .dash-content--overview,.ui-next .dash-content:has(>.next-intro):not(.settings-b){padding-inline:15px!important}
+ .ui-next .dash-content--overview>.local-admin-banner,.ui-next .dash-content:has(>.next-intro):not(.settings-b)>.local-admin-banner{margin-inline:-15px!important;padding-inline:15px!important;height:auto!important}
+ .ui-next .dash-content:not(.settings-b)>.next-intro{margin-top:24px!important}
+ .ui-next .dash-content:not(.settings-b)>.next-intro h1{font-size:39px!important}
+ .ui-next .settings-b .settings-release-row{flex-wrap:wrap!important;gap:14px!important}
+ .ui-next .settings-b .settings-job-row{margin-inline:14px!important}
+}
+
+/* Main-page style tabs replace Settings' section dropdowns. */
+.ui-next .settings-b .settings-detail-tabs {display:flex!important;gap:26px!important;border-bottom:1px solid var(--line);margin:0 0 25px!important;overflow-x:auto;white-space:nowrap}
+.ui-next .settings-b .settings-detail-tabs[hidden],.ui-next .settings-b .b-server-section[hidden] {display:none!important}
+.ui-next .settings-b .settings-detail-tabs button {font:12px Inter,"Segoe UI",sans-serif!important;padding:3px 0 13px!important;color:var(--muted)!important;background:none!important;border:0!important;border-bottom:2px solid transparent!important;border-radius:0!important;cursor:pointer;flex:none}
+.ui-next .settings-b .settings-detail-tabs button[aria-selected=true] {color:var(--text)!important;border-bottom-color:var(--accent)!important}
+.ui-next .settings-b .settings-detail-tabs button:focus-visible {outline:2px solid var(--accent);outline-offset:-2px}
+.ui-next .settings-b .field[style*="display: none"] {display:none!important}
+.ui-next .settings-b .field[hidden] {display:none!important}
+.ui-next .settings-b .b-server-section .settings-b-extra-panel {padding:25px!important;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.ui-next .settings-b .b-server-section .settings-b-extra-panel h2 {font-size:18px;letter-spacing:-.35px;margin:0 0 22px}
+.ui-next .settings-b .b-server-section .settings-b-extra-panel .form-grid {margin-bottom:22px}
+@media(max-width:580px){.ui-next .overview-b{padding-top:24px}.ui-next .settings-b .settings-detail-tabs{gap:20px!important}}
+
+/* Sign-in and setup use the same quiet panels and form typography. */
+.ui-next :is(.login-card,.auth-card,.wizard-card) {border-radius:10px!important;box-shadow:none!important}
+.ui-next :is(.login-card-title,.auth-title,.wizard-title) {font-size:32px!important;letter-spacing:-1.1px!important;font-weight:700!important}
+.ui-next :is(.login-field,.auth-field,.wizard-field,.login-form,.auth-form,.wizard-form) {font-family:Inter,"Segoe UI",sans-serif!important}
+.ui-next :is(.login-field,.auth-field,.wizard-field)>span {font-family:Inter,"Segoe UI",sans-serif!important;font-size:11px!important;letter-spacing:0!important;text-transform:none!important}
+.ui-next :is(.login-card,.auth-card,.wizard-card) :is(.primary-button,.ghost-button,.plex-button) {font:600 12px Inter,"Segoe UI",sans-serif!important;letter-spacing:0!important;text-transform:none!important;border-radius:7px!important}
+
+.ui-next .settings-b .settings-job-toolbar-actions {display:flex;align-items:center;gap:14px;margin-top:22px}
+.ui-next .settings-b .settings-job-run-help {font-size:11px;color:var(--muted);margin-top:16px}
+.ui-next .settings-b .settings-job-run-help>summary {cursor:pointer}
+.ui-next .settings-b .settings-job-run-help .settings-card-sub {margin-top:12px!important}
+.ui-next .settings-b .settings-job-row {display:grid!important;grid-template-columns:minmax(0,1fr) 445px!important;gap:16px!important;align-items:center!important;padding:20px 0!important}
+.ui-next .settings-b .settings-job-row-main {min-width:0!important}
+.ui-next .settings-b .settings-job-row-title {font-size:13px!important;font-weight:600!important}
+.ui-next .settings-b .settings-job-last-run {font-size:11px!important;line-height:1.6!important;white-space:normal!important;overflow-wrap:anywhere}
+.ui-next .settings-b .settings-job-row-controls {display:grid!important;grid-template-columns:70px 155px 90px 100px!important;gap:10px!important;align-items:center!important;width:100%!important}
+.ui-next .settings-b .settings-job-row-controls>.settings-job-status-badge {grid-column:1;justify-self:start}
+.ui-next .settings-b .settings-job-row-controls>.settings-job-interval {grid-column:2}
+.ui-next .settings-b .settings-job-row-controls>.settings-job-toggle {grid-column:3;margin:0!important}
+.ui-next .settings-b .settings-job-row-controls>.settings-job-run-btn {grid-column:4;justify-self:end}
+.ui-next .settings-b .settings-job-interval {font:11px Inter,"Segoe UI",sans-serif!important;gap:7px!important}
+.ui-next .settings-b .settings-job-interval input {width:66px!important;padding:9px!important}
+.ui-next .settings-b .settings-job-row-extra {grid-column:1/-1!important;margin:0!important;font-size:11px!important}
+.ui-next .settings-b .settings-job-backfill {display:flex;align-items:center;justify-content:flex-end;gap:14px;border-top:1px solid var(--line);padding-top:14px}
+.ui-next .settings-b .settings-job-group-title {font-size:15px;font-weight:700}
+.ui-next .settings-b .settings-job-group-count {font-size:11px;color:var(--muted)}
+.ui-next .settings-b .settings-job-maint {margin:0 22px 22px!important;padding:18px 0 0!important;border:0!important;border-top:1px solid var(--line)!important;background:none!important;gap:20px!important;display:flex!important;align-items:flex-start!important}
+.ui-next .settings-b .settings-job-maint .settings-job-row-controls {display:block!important;width:auto!important;flex:none}
+.ui-next .settings-b .settings-job-maint .settings-card-sub {max-width:750px}
+.ui-next .settings-b .settings-log-row.form-grid {grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:20px!important;align-items:start!important}
+.ui-next .settings-b .log-toolbar {display:flex!important;align-items:flex-end!important;flex-wrap:wrap;gap:14px!important;border-bottom:1px solid var(--line);padding:0 0 20px!important;margin:0!important}
+.ui-next .settings-b .log-filter {display:flex!important;flex-direction:column!important;gap:8px!important;min-width:150px}
+.ui-next .settings-b .log-filter-label {font:11px Inter,"Segoe UI",sans-serif!important;letter-spacing:0!important;text-transform:none!important;color:var(--muted)!important}
+.ui-next .settings-b .log-refresh {margin-left:auto!important;background:none!important;color:var(--text)!important;border-color:var(--line)!important}
+.ui-next .settings-b .log-list {gap:0!important;border:0!important;border-radius:0!important;background:none!important}
+.ui-next .settings-b .log-row {display:grid!important;grid-template-columns:145px minmax(0,1fr) 52px!important;gap:18px!important;padding:18px 0!important;border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0!important;background:none!important;box-shadow:none!important}
+.ui-next .settings-b .log-time {font:10px Inter,"Segoe UI",sans-serif!important;color:var(--muted)!important;line-height:1.6!important;letter-spacing:0!important;text-transform:none!important}
+.ui-next .settings-b .log-title {font-size:12px!important;font-weight:600!important;color:var(--text)!important}
+.ui-next .settings-b .log-text {font:12px Inter,"Segoe UI",sans-serif!important;line-height:1.6!important;color:var(--muted)!important;overflow-wrap:anywhere;margin-top:7px}
+.ui-next .settings-b .log-message {min-width:0}
+.ui-next .settings-b .log-app-pill {font-size:9px!important;letter-spacing:1px!important;padding:0!important;border:0!important;background:none!important;color:var(--muted)!important;margin-right:10px!important}
+.ui-next .settings-b .b-log-level {font-size:9px;line-height:1.4;align-self:start;justify-self:end;padding:4px 7px;border-radius:4px;color:var(--muted);background:color-mix(in srgb,var(--muted) 10%,transparent)}
+.ui-next .settings-b .b-log-level--error {color:#e1a1aa;background:#a44d5c22}
+.ui-next .settings-b .b-log-level--warn {color:#dfc08e;background:#b18c4222}
+.ui-next .settings-b .b-log-details {font-size:10px;color:var(--muted);margin-top:9px}
+.ui-next .settings-b .b-log-details summary {cursor:pointer}
+.ui-next .settings-b .log-meta {white-space:pre-wrap!important;overflow-wrap:anywhere!important;font-size:10px!important;background:none!important;border:0!important;padding:10px 0!important}
+.ui-next .settings-b .settings-users-row {border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0!important;background:none!important;padding:16px 12px!important}
+.ui-next .settings-b .settings-head-icon {display:none!important}
+.ui-next .settings-b :is(label,span,small,p,div,button,select,input,textarea,summary,a) {font-family:Inter,"Segoe UI",sans-serif!important}
+.ui-next .settings-b input[type=range] {accent-color:var(--accent)!important}
+.ui-next .settings-b .notice {background:color-mix(in srgb,var(--accent) 8%,var(--panel))!important;border-color:color-mix(in srgb,var(--accent) 20%,var(--line))!important}
+.ui-next .settings-b .plex-settings-note:empty {display:none!important}
+.ui-next .settings-b :is(.settings-about-row,.settings-about-link-row) {border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0!important;background:none!important;padding:17px 0!important;box-shadow:none!important;font-size:12px!important}
+.ui-next .settings-b .settings-users-actions {display:flex!important;flex-wrap:wrap;align-items:center;gap:12px!important;margin:20px 0!important}
+.ui-next .settings-b .settings-users-actions>.primary-button {width:auto!important;flex:none!important}
+.ui-next .settings-b .settings-users-note {flex-basis:100%;font-size:11px;color:var(--muted)}
+.ui-next .auth-shell {display:grid!important;place-items:center}
+.ui-next .auth-shell>.auth-card {width:min(500px,100%);box-sizing:border-box}
+.ui-next .auth-brand {display:flex;align-items:center;gap:10px;margin-bottom:25px}
+.ui-next .auth-logo {width:31px!important;height:31px!important;object-fit:contain}
+.ui-next .auth-brand-name {font-size:21px;font-weight:700;letter-spacing:-.5px}
+.ui-next .auth-error-code {font-size:54px;letter-spacing:-2px;font-weight:700;margin-bottom:15px}
+.ui-next .auth-error-message {font-size:13px;line-height:1.55;color:var(--next-muted)}
+@media(max-width:1000px){
+ .ui-next .settings-b .settings-job-row{grid-template-columns:minmax(0,1fr)!important}
+ .ui-next .settings-b .settings-job-row-controls{justify-content:start!important;max-width:100%!important}
+ .ui-next .settings-b .settings-job-backfill{justify-content:flex-start}
+}
+@media(max-width:580px){
+ .ui-next .settings-b .settings-job-row-controls{grid-template-columns:65px minmax(130px,1fr)!important;gap:14px!important}
+ .ui-next .settings-b .settings-job-row-controls>.settings-job-toggle{grid-column:1;margin:0!important}
+ .ui-next .settings-b .settings-job-row-controls>.settings-job-run-btn{grid-column:2;justify-self:end}
+ .ui-next .settings-b .settings-job-maint{flex-direction:column!important}
+ .ui-next .settings-b .settings-log-row.form-grid{grid-template-columns:1fr!important}
+ .ui-next .settings-b .log-row{grid-template-columns:minmax(0,1fr) 52px!important;gap:8px!important}
+ .ui-next .settings-b .log-time{grid-column:1;grid-row:1}
+ .ui-next .settings-b .log-message{grid-column:1/-1;grid-row:2}
+ .ui-next .settings-b .b-log-level{grid-column:2;grid-row:1}
+ .ui-next .settings-b .log-filter{min-width:0;flex:1 1 120px}
+}
+
+/* Final cross-page review: quiet nested scrollbars and flat B preference lists. */
+.ui-next :is(.settings-detail-tabs,.settings-filter-options,.settings-users-table,.users-table-scroll,.table-wrap,.tracks-table-view,.artists-table-view,.cur-pl-scroll,.cur-log-scroll,.calendar-scroll){scrollbar-width:thin;scrollbar-color:var(--next-line) transparent}
+.ui-next :is(.settings-detail-tabs,.settings-filter-options,.settings-users-table,.users-table-scroll,.table-wrap,.tracks-table-view,.artists-table-view,.cur-pl-scroll,.cur-log-scroll,.calendar-scroll)::-webkit-scrollbar{width:6px;height:6px}
+.ui-next :is(.settings-detail-tabs,.settings-filter-options,.settings-users-table,.users-table-scroll,.table-wrap,.tracks-table-view,.artists-table-view,.cur-pl-scroll,.cur-log-scroll,.calendar-scroll)::-webkit-scrollbar-track{background:transparent}
+.ui-next :is(.settings-detail-tabs,.settings-filter-options,.settings-users-table,.users-table-scroll,.table-wrap,.tracks-table-view,.artists-table-view,.cur-pl-scroll,.cur-log-scroll,.calendar-scroll)::-webkit-scrollbar-thumb{background:var(--next-line);border-radius:6px}
+.ui-next :is(.dash-content--settings.settings-b,.next-profile-content.settings-b.settings-b-profile) .settings-filter-picker{background:transparent!important;border:1px solid var(--line)!important;border-radius:8px!important}
+.ui-next :is(.dash-content--settings.settings-b,.next-profile-content.settings-b.settings-b-profile) .settings-filter-picker-toggle{font-size:12px!important;letter-spacing:0!important;text-transform:none!important;padding:12px 14px!important}
+.ui-next :is(.dash-content--settings.settings-b,.next-profile-content.settings-b.settings-b-profile) .settings-filter-picker-panel{background:transparent!important;padding:0 14px 14px!important}
+.ui-next :is(.dash-content--settings.settings-b,.next-profile-content.settings-b.settings-b-profile) .settings-filter-options{background:transparent!important;border:0!important;border-top:1px solid var(--line)!important;border-radius:0!important;padding:0 8px 0 0!important}
+.ui-next :is(.dash-content--settings.settings-b,.next-profile-content.settings-b.settings-b-profile) .settings-filter-option{background:transparent!important;border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0!important;padding:10px 0!important;margin:0!important;min-height:52px!important}
+.ui-next :is(.dash-content--settings.settings-b,.next-profile-content.settings-b.settings-b-profile) .settings-filter-option:hover{background:color-mix(in srgb,var(--accent) 6%,var(--panel))!important}
+.ui-next :is(.dash-content--settings.settings-b,.next-profile-content.settings-b.settings-b-profile) .settings-filter-thumb{width:32px!important;height:32px!important;flex:0 0 32px!important;border-radius:5px!important}
+.ui-next :is(.dash-content--settings.settings-b,.next-profile-content.settings-b.settings-b-profile) .settings-filter-option-name{font-size:12px!important}
+.ui-next .dash-content:has(>.next-intro):not(.settings-b)>.local-admin-banner{height:52px!important;min-height:52px!important;padding-block:0!important}
+@media(max-width:580px){.ui-next .dash-content:has(>.next-intro):not(.settings-b)>.local-admin-banner{height:auto!important;padding-block:12px!important}}
+
+/* Long artist names must not determine the preferences grid width. */
+.ui-next .settings-b-profile .settings-filter-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+.ui-next .settings-b-profile :is(.settings-filter-card,.settings-filter-picker,.settings-filter-picker-panel,.settings-filter-options,.settings-filter-option){min-width:0!important;max-width:100%!important}
+.ui-next .settings-b-profile .settings-filter-option-name{min-width:0!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}
+@media(max-width:760px){.ui-next .settings-b-profile .settings-filter-grid{grid-template-columns:minmax(0,1fr)!important}}
+
+.ui-next :is(.report-b,.discovery-b,.tracks-b,.playlists-b,.history-b) img[src$="/icons/next/music.svg"]{object-fit:contain!important;background:var(--next-panel)!important;box-sizing:border-box;border:12px solid transparent}

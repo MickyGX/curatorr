@@ -1,5 +1,5 @@
 <%- include('partials/head', { pageTitle: title || 'Personalise Curatorr', extraCss: extraCss || ['/styles-layout.css', '/styles-curatorr.css'] }) %>
-<body class="login-body">
+<body class="login-body<%= locals.uiNext ? ' ui-next' : '' %>">
   <%- include('partials/theme-init') %>
 
   <div class="wizard-shell">
@@ -500,5 +500,6 @@
       });
     }
   </script>
+<a class="next-auth-switch" href="<%= locals.uiToggleUrl || '?ui=next' %>"><%= locals.uiNext ? 'Classic UI' : 'Preview new UI' %></a>
 </body>
 </html>

@@ -1,0 +1,6 @@
+(() => {
+ const dialog=document.getElementById('acquisition-preview');if(!dialog)return;
+ document.getElementById('acquisition-preview-open')?.addEventListener('click',()=>dialog.showModal());
+ document.querySelectorAll('[data-acquisition-route]').forEach(button=>button.addEventListener('click',()=>{const direct=button.dataset.acquisitionRoute==='slskd';document.querySelectorAll('[data-acquisition-route]').forEach(item=>item.setAttribute('aria-pressed',String(item===button)));document.getElementById('acquisition-slskd-fields').hidden=!direct;const desc=document.getElementById('acquisition-route-description');desc.replaceChildren();const title=document.createElement('h3');title.textContent=direct?'Curatorr manages this acquisition.':'Keep your library managed by Lidarr.';const text=document.createElement('p');text.textContent=direct?'Select individual tracks or a complete album, with quality and destination controls.':'The existing album-based workflow, with monitoring and library management.';desc.append(title,text);document.getElementById('acquisition-preview-status').textContent='';}));
+ document.getElementById('acquisition-preview-search').addEventListener('click',()=>{document.getElementById('acquisition-preview-status').textContent='Next would be a reviewable search result and file selection. No search or download was sent.';});
+})();

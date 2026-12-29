@@ -1,0 +1,23 @@
+<% const cards=Array.isArray(blendCarouselUsers)?blendCarouselUsers:[], owner=currentUserName||currentUserId||'a listener', n=v=>Number(v||0).toLocaleString(); %>
+<div class="collection-intro"><div><div class="eyebrow">Made for your listening · <%= owner %></div><h1>Good music.<br>Better together.</h1><p>Find common ground, compare your tastes and turn it into a shared mix.</p></div></div>
+<%- include('playlist-section-tabs',{playlistSection:'blend'}) %>
+<section class="blend-listeners-panel" aria-labelledby="blend-listeners-title">
+<div class="blend-section-heading"><div><h2 id="blend-listeners-title">Choose your listeners</h2><p><%= currentUserId?'Starting with '+owner+'. Add one or more listeners to compare.':'Choose a music listener in the Viewing menu to compare profiles.' %></p></div><button class="btn" id="blend-clear" type="button">Clear selection</button></div>
+<div class="toolbar"><label class="search"><img class="search-icon" src="/icons/next/discover.svg" alt="" /><input type="search" id="blend-listener-search" placeholder="Find a listener…" aria-label="Find a listener" /></label><span class="muted" id="blendCarouselSummary" role="status"></span></div>
+<div class="blend-listener-grid" id="blend-listener-grid"><% cards.forEach(card=>{ %><button type="button" class="blend-listener-card" data-blend-card data-user-id="<%= card.id %>" data-user-name="<%= card.name||card.id %>" aria-pressed="false" <%= !currentUserId?'disabled':'' %>>
+<span class="blend-listener-art"><% if(card.artUrl||card.avatarUrl){ %><img src="<%= card.artUrl||card.avatarUrl %>" alt="" loading="lazy" onerror="this.hidden=true" /><% } %><span class="blend-listener-initial" aria-hidden="true"><%= card.avatarLabel||String(card.name||card.id).charAt(0) %></span><span class="blend-selected-mark" aria-hidden="true">✓</span></span>
+<span class="blend-listener-copy"><strong><%= card.name||card.id %></strong><span class="blend-match"><%= card.compatibilityScore==null?'Not enough shared data':card.compatibilityScore+'% compatibility' %></span><small><%= n(card.sharedArtists) %> shared artists</small><small><%= n(card.sharedBelters) %> Belters · <%= n(card.agreedSkips) %> agreed skips</small></span>
+</button><% }) %></div>
+<div class="blend-listener-more"><button class="btn" type="button" id="blend-show-all" aria-expanded="false" aria-controls="blend-listener-grid" <%= cards.length>4?'':'hidden' %>>Show all <%= cards.length %> listeners</button></div>
+<p class="blend-empty" id="blend-listener-empty" <%= cards.length?'hidden':'' %>><%= cards.length?'No listeners match your search.':'No other listeners with artist listening profiles are available yet.' %></p>
+</section>
+<div class="blend-results-wrap" aria-live="polite">
+<p id="blend-empty-state" class="blend-empty">Choose listeners above to find the music you share.</p>
+<p id="blend-loading" class="blend-empty" style="display:none">Comparing your listening…</p>
+<div class="blend-error-panel"><p id="blend-error" role="alert" style="display:none"></p><button class="btn" id="blend-retry" type="button">Try comparison again</button></div>
+<div id="blend-results" style="display:none">
+<section class="blend-overlap-panel"><div class="blend-section-heading"><div><div class="eyebrow">Your blend</div><h2 id="blendResultsSub">Your shared listening</h2></div><a id="blendCreatePlaylistBtn" class="btn primary" href="/playlists" style="display:none">Create blended playlist</a></div>
+<div class="blend-metrics"><div class="blend-compatibility"><strong id="blend-compat-score">—</strong><span>Compatibility</span></div><% [['blend-shared-artists','Shared artists'],['blend-shared-belters','Shared Belters'],['blend-agreed-skips','Agreed skips'],['blend-total-artists','Combined artists']].forEach(([id,label])=>{ %><div><strong id="<%= id %>">—</strong><span><%= label %></span></div><% }) %></div><p class="blend-method-note">Compatibility compares your shared artist ratings and adjusts for how much listening data overlaps. Your individual profiles stay separate.</p>
+</section>
+<div class="blend-lists-row"><section class="blend-list-panel"><div class="blend-section-heading"><div><h2>Top blended artists</h2><p>Known to every selected listener, ranked by average score.</p></div></div><ul class="cur-list" id="blend-artists-list"></ul><p class="blend-empty" id="blend-artists-empty" style="display:none">No shared artists found yet.</p></section><section class="blend-list-panel"><div class="blend-section-heading"><div><h2>Top blended tracks</h2><p>Shared tracks, ranked by average listening tier.</p></div></div><ul class="cur-list" id="blend-tracks-list"></ul><p class="blend-empty" id="blend-tracks-empty" style="display:none">No shared tracks found yet.</p></section></div>
+</div></div>

@@ -33,8 +33,9 @@
         color: #7dd3fc;
       }
     </style>
-  </head>
-  <body>
+  <% if (locals.uiNext) { %><link rel="stylesheet" href="/styles-next.css?v=<%= assetVersion %>" /><link rel="stylesheet" href="/styles-consistency-b.css?v=<%= assetVersion %>-b-review-65" /><% } %>
+</head>
+  <body class="<%= locals.uiNext ? 'ui-next next-provider-auth' : '' %>">
     <div class="wrap">
       <div class="title">Plex login complete</div>
       <div class="sub">You can close this window if it does not close automatically.</div>

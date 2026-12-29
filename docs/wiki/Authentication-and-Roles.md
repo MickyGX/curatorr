@@ -1,5 +1,9 @@
 # Authentication and Roles
 
+## 1.0 preview: administrator versus listener
+
+The local administrator manages Curatorr; connecting Plex on the server does not sign that account into Plex music playback. Use **Sign in with Plex**, choose your intended Home profile and use your own listener identity for Listening Room, ratings and history. Administrator account-preview mode is for inspection and cannot borrow the owner’s token or play as another person. A signed-in Plex administrator remains a music account with its own avatar. See [the preview capability matrix](1.0-Preview.md).
+
 ## Authentication Modes
 
 ![Curatorr sign-in page](../media/curatorr-login.png)
@@ -16,6 +20,7 @@ This supports:
 - Plex Home users and managed home-user selection after sign-in
 - Jellyfin users
 - Emby users
+- Navidrome users
 
 On Plex installs, the Plex server owner is treated as the main admin account when matched against the configured Plex admin user.
 

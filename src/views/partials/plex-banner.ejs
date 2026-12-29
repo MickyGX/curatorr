@@ -1,4 +1,4 @@
-<% if (locals.user && String(locals.user.source || '').toLowerCase() === 'local') { %>
+<% if (locals.user && String(locals.user.source || '').toLowerCase() === 'local' && (!locals.uiNext || ['admin','co-admin'].includes(locals.actualRole || locals.role || user.role))) { %>
   <%
     const _adminPreview = adminPreview && typeof adminPreview === 'object' ? adminPreview : null;
     const _previewOptions = Array.isArray(_adminPreview?.options) ? _adminPreview.options : [];
@@ -9,11 +9,11 @@
   <div class="local-admin-banner" role="status">
     <%
       const _msType = String(locals.mediaServerType || 'plex').toLowerCase();
-      const _msLabel = _msType === 'jellyfin' ? 'Jellyfin' : (_msType === 'emby' ? 'Emby' : 'Plex');
+      const _msLabel = _msType === 'jellyfin' ? 'Jellyfin' : (_msType === 'emby' ? 'Emby' : _msType === 'navidrome' ? 'Navidrome' : 'Plex');
       const _msAuthUrl = _msType === 'plex' ? '/auth/plex' : `/auth/${_msType}`;
     %>
     <span class="local-admin-banner__text">
-      You're signed in as the Curatorr administrator. Music features (playlists, history, discovery) require a <%= _msLabel %> account.
+      Signed in as <strong>Server administrator</strong>. <%= _adminPreview?.selectedUserId ? 'Previewing ' + _selectedName + '; you are not signed in as this listener.' : 'Manage your server here. Sign in with your music account for your own history, playlists and preferences.' %>
       <a class="local-admin-banner__link" href="<%= _msAuthUrl %>">Sign in with <%= _msLabel %> →</a>
     </span>
     <% if (_previewOptions.length) { %>

@@ -11,13 +11,14 @@
 (function () {
   'use strict';
 
-  var OVERLAY_SELECTOR = '.spm-overlay';
+  var OVERLAY_SELECTOR = '.spm-overlay, .plex-modal-backdrop';
   var FOCUSABLE = [
     'a[href]',
     'button:not([disabled])',
     'input:not([disabled]):not([type="hidden"])',
     'select:not([disabled])',
     'textarea:not([disabled])',
+    'summary',
     '[tabindex]:not([tabindex="-1"])',
   ].join(',');
 
@@ -73,6 +74,7 @@
 
   function handleVisibilityChange(overlay, wasOpen) {
     var nowOpen = isOpen(overlay);
+    if (document.body.classList.contains('ui-next')) document.body.classList.toggle('b-dialog-open', openOverlays().length > 0);
     if (nowOpen === wasOpen) return;
     if (nowOpen) {
       var active = document.activeElement;
@@ -103,15 +105,16 @@
 
   function observeAll() {
     Array.prototype.forEach.call(document.querySelectorAll(OVERLAY_SELECTOR), observe);
+    if (document.body.classList.contains('ui-next')) document.body.classList.toggle('b-dialog-open', openOverlays().length > 0);
   }
 
   document.addEventListener('keydown', function (event) {
-    if (event.defaultPrevented) return;
+    if (event.defaultPrevented || document.querySelector('dialog[open]')) return;
     var overlay = topmostOverlay();
     if (!overlay) return;
 
     if (event.key === 'Escape') {
-      var closeBtn = overlay.querySelector('.spm-close');
+      var closeBtn = overlay.querySelector('.spm-close, .plex-modal-close');
       if (!closeBtn) return;
       event.preventDefault();
       closeBtn.click();
@@ -145,6 +148,11 @@
   // example the playlist editor opened from ?editGlobal=). The later calls
   // pick up any overlays added afterwards; observe() ignores repeats.
   observeAll();
+  if (document.body) {
+    new MutationObserver(function (records) {
+      if (records.some(function (record) { return record.addedNodes.length || record.removedNodes.length; })) observeAll();
+    }).observe(document.body, { childList: true });
+  }
   document.addEventListener('DOMContentLoaded', observeAll);
   window.addEventListener('load', observeAll);
 })();

@@ -13,7 +13,8 @@
   var esc = L.esc;
   var CSRF = root.getAttribute('data-csrf') || '';
   var LIDARR_CONFIGURED = root.getAttribute('data-lidarr-configured') === '1';
-  var PAGE_SIZE = 300;
+  var discoveryWorkspace=Boolean(root.closest('.discovery-workspace')),routeFilters=discoveryWorkspace?new URLSearchParams(location.search):new URLSearchParams();
+  var PAGE_SIZE=discoveryWorkspace?50:300;
 
   // Status filter groups and the order rows sort in by status.
   var STATE_GROUPS = [
@@ -35,11 +36,12 @@
   // config: { list, countLabel, search, stateFilter, selectAll, selectionLabel, head, idOf,
   //           searchText, sortValue, renderRow, groups, extraFilter, defaultSort, onSelection }
   function createTable(config) {
+    if(discoveryWorkspace&&config.search)config.search.value=routeFilters.get('q')||'';
     var t = {
       items: [],
       selected: new Set(),
-      query: '',
-      stateFilter: 'all',
+      query: routeFilters.get('q')||'',
+      stateFilter: config.groups.some(function(g){return g[0]===routeFilters.get('status');})?routeFilters.get('status'):'all',
       sortKey: config.defaultSort || 'status',
       sortDir: 'asc',
       limit: PAGE_SIZE,
@@ -223,7 +225,7 @@
   if (missingList) {
     mt = {
       lidarrEnabled: false,
-      playlistKey: '',
+      playlistKey: routeFilters.get('playlist')||'',
       playlists: [],
       filter: document.getElementById('missingPlaylistFilter'),
       queue: document.getElementById('missingBulkQueue'),
@@ -340,6 +342,8 @@
   if (requestsList) {
     requests = createTable({
       list: requestsList,
+      moreWrap:document.getElementById('requestsMoreWrap'),
+      more:document.getElementById('requestsShowMore'),
       head: requestsList.closest('.cur-mt-table').querySelector('.cur-mt-head'),
       countLabel: document.getElementById('requestsCountLabel'),
       search: document.getElementById('requestsSearch'),

@@ -1,0 +1,75 @@
+        <div data-panel-collapsible="<%= locals.uiNext?'false':'true' %>" data-search-enabled="<%= _lidarrAutomationEligible?'true':'false' %>" id="manual-discovery" class="cur-panel cur-panel--manual-discovery">
+          <div class="cur-panel-header">
+            <h3 class="cur-panel-title">Find your next artist</h3>
+            <div class="cur-panel-actions">
+              <% if (_lidarrAutomationEligible && _lidarrQuota) { %>
+                <span class="cur-status-chip" title="Artists this week"><img src="/icons/user-profile.svg" alt="Artists" style="width:12px;height:12px;opacity:.7;vertical-align:middle;margin-right:3px" /><strong><%= fmtQuota(_lidarrQuota.weeklyArtists) %></strong></span>
+                <span class="cur-status-chip" title="Albums this week"><img src="/icons/vinyl-record.svg" alt="Albums" style="width:12px;height:12px;opacity:.7;vertical-align:middle;margin-right:3px" /><strong><%= fmtQuota(_lidarrQuota.weeklyAlbums) %></strong></span>
+              <% } %>
+            </div>
+          </div>
+          <div class="cur-panel-body">
+            <details class="cur-score-explainer">
+              <summary>What is this?</summary>
+              <div class="cur-score-explainer-body">
+                <p>Search for any artist and add them to your music library. Search freely — once your quota is full, new requests move into your queue automatically.</p>
+                <ul>
+                  <li>The <img src="/icons/user-profile.svg" alt="" style="width:11px;height:11px;vertical-align:middle;opacity:.7" /> and <img src="/icons/vinyl-record.svg" alt="" style="width:11px;height:11px;vertical-align:middle;opacity:.7" /> counters in the header show your weekly artist and album allowance. ∞ means no limit for your account role.</li>
+                  <li>Select an artist from the results, then choose a specific album or let Curatorr pick the best one for you.</li>
+                  <li>Requests that cannot be processed immediately wait for their allowance. <a href="/discover?tab=requests">View requests</a> for progress and next actions.</li>
+                </ul>
+              </div>
+            </details>
+            <div class="cur-discover-search">
+              <% if (_lidarrAutomationEligible) { %>
+                <div class="cur-discover-searchbar">
+                  <input id="manualArtistSearch" value="<%= locals.discoveryQuery||'' %>" class="cur-search cur-search--discover" type="search" placeholder="Search artists to add to your library…" autocomplete="off" />
+                  <button class="btn btn-primary" type="button" id="manualArtistSearchBtn">Search</button>
+                </div>
+              <% } else { %>
+                <div class="cur-empty">Manual add is only available when music automation is enabled for your account.</div>
+              <% } %>
+            </div>
+            <div class="cur-discover-stack">
+              <div class="cur-discover-results">
+                <div class="cur-panel-header cur-panel-header--discover">
+                  <h3 class="cur-panel-subtitle">Artist results</h3>
+                  <div class="cur-panel-actions">
+                    <div id="manualSearchStatus" class="cur-panel-meta"></div>
+                    <button class="btn btn-sm btn-ghost cur-nav-button cur-nav-button--compact" type="button" id="discoverArtistPrev" aria-label="Previous artists">
+                      <span class="cur-nav-chev cur-nav-chev--left" aria-hidden="true"></span>
+                    </button>
+                    <button class="btn btn-sm btn-ghost cur-nav-button cur-nav-button--compact" type="button" id="discoverArtistNext" aria-label="Next artists">
+                      <span class="cur-nav-chev cur-nav-chev--right" aria-hidden="true"></span>
+                    </button>
+                  </div>
+                </div>
+                <div class="cur-discover-artist-viewport plex-carousel-viewport" id="manualSearchViewport" style="display:none">
+                  <div id="manualSearchResults" class="cur-empty">Search results will appear here.</div>
+                </div>
+              </div>
+              <div class="cur-discover-preview" id="manualAlbumPanel" style="display:none">
+                <div class="cur-panel-header cur-panel-header--discover">
+                  <h3 class="cur-panel-subtitle">Album choices</h3>
+                  <div id="manualAlbumSelectionBar" class="pl-selection-bar" style="display:none">
+                    <span id="manualAlbumSelectionCount" class="pl-selection-count"></span>
+                    <button class="btn btn-sm btn-ghost pl-selection-clear" type="button" onclick="clearManualAlbumSelection()">Clear</button>
+                    <button class="btn btn-sm btn-primary" type="button" id="manualAlbumAddSelectedBtn" onclick="addSelectedManualAlbums()">Add Selected</button>
+                  </div>
+                  <div class="cur-panel-actions">
+                    <div id="manualAlbumStatus" class="cur-panel-meta"></div>
+                    <button class="btn btn-sm btn-ghost cur-nav-button cur-nav-button--compact" type="button" id="manualAlbumPrev" aria-label="Previous albums">
+                      <span class="cur-nav-chev cur-nav-chev--left" aria-hidden="true"></span>
+                    </button>
+                    <button class="btn btn-sm btn-ghost cur-nav-button cur-nav-button--compact" type="button" id="manualAlbumNext" aria-label="Next albums">
+                      <span class="cur-nav-chev cur-nav-chev--right" aria-hidden="true"></span>
+                    </button>
+                  </div>
+                </div>
+                <div class="cur-discover-artist-viewport plex-carousel-viewport" id="manualAlbumViewport" style="display:none">
+                  <div id="manualAlbumResults" class="cur-empty">Select an artist to preview albums.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>

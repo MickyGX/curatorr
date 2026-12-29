@@ -1,4 +1,5 @@
 import Database from 'better-sqlite3';
+import {ACQUISITION_SCHEMA} from './services/acquisition-schema.js';
 import path from 'path';
 import fs from 'fs';
 import { buildTrackIdentityLookups, resolveTrackIdentity } from './services/track-identity.js';
@@ -534,6 +535,7 @@ export function initDb(dbPath) {
 
   // Apply schema
   db.exec(SCHEMA);
+  db.exec(ACQUISITION_SCHEMA);
 
   // ── Migrations (idempotent) ──────────────────────────────────────────────
   const playCols = db.prepare('PRAGMA table_info(play_events)').all().map((c) => c.name);
@@ -1753,6 +1755,8 @@ export function purgeUserScopedMusicData(db, userIds = []) {
     `DELETE FROM ${table} WHERE LOWER(${column}) IN (${placeholders})`,
   );
 
+  const activeAcquisition=db.prepare("SELECT COUNT(*) n FROM acquisition_jobs WHERE LOWER(user_plex_id) IN ("+placeholders+") AND status NOT IN ('imported','cancelled','failed','abandoned')").get(...lowered).n;
+  if(activeAcquisition)throw new Error('Finish, cancel or close active acquisitions before clearing this account data.');
   const statements = {
     open_sessions: deleteWhereUser('open_sessions'),
     play_events: deleteWhereUser('play_events'),
@@ -1774,6 +1778,9 @@ export function purgeUserScopedMusicData(db, userIds = []) {
     lidarr_artist_progress: deleteWhereUser('lidarr_artist_progress'),
     lidarr_usage: deleteWhereUser('lidarr_usage'),
     lidarr_requests: deleteWhereUser('lidarr_requests'),
+    acquisition_searches: deleteWhereUser('acquisition_searches'),
+    acquisition_jobs: deleteWhereUser('acquisition_jobs'),
+    acquisition_files: deleteWhereUser('acquisition_files'),
     user_personal_playlists: deleteWhereUser('user_personal_playlists'),
     playlist_rule_templates: deleteWhereUser('playlist_rule_templates'),
     track_user_ratings: deleteWhereUser('track_user_ratings'),
@@ -5234,4 +5241,19 @@ export function previewGlobalPlaylist(db, rules, userIdFilter, smartSettings, fi
       eligibleTrackCount: Math.round(results.reduce((s, r) => s + r.eligibleTrackCount, 0) / results.length),
     },
   };
+}
+
+// Manual override for the three-position track control. Neutral retains automatic exclusions.
+export function setTrackPreference(db,userPlexId,ratingKey,preference){
+ if(!['pinned','neutral','excluded'].includes(preference))throw new RangeError('Invalid track preference.');
+ if(!userPlexId||!ratingKey)throw new Error('A listener and track are required.');
+ db.transaction(()=>{
+  if(preference==='pinned')return setTrackInclusion(db,userPlexId,ratingKey,true);
+  if(preference==='excluded')return setTrackExclusion(db,userPlexId,ratingKey,true);
+  const existing=db.prepare('SELECT 1 FROM track_stats WHERE user_plex_id=? AND plex_rating_key=?').get(userPlexId,ratingKey);
+  if(!existing)return setTrackInclusion(db,userPlexId,ratingKey,false);
+  db.prepare(`UPDATE track_stats SET manually_included=0,
+    excluded_from_smart=CASE WHEN manually_excluded=1 THEN 0 ELSE excluded_from_smart END,
+    manually_excluded=0,updated_at=? WHERE user_plex_id=? AND plex_rating_key=?`).run(Date.now(),userPlexId,ratingKey);
+ })();
 }

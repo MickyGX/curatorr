@@ -1,0 +1,94 @@
+{
+  "checkedAt": "2026-12-23T20:31:02.019Z",
+  "passed": true,
+  "files": 38,
+  "screenshots": 9,
+  "videos": [
+    {
+      "path": "media/curatorr-promo-review.mp4",
+      "durationSeconds": 28,
+      "streams": [
+        {
+          "type": "video",
+          "codec": "h264",
+          "width": 1280,
+          "height": 720
+        },
+        {
+          "type": "audio",
+          "codec": "aac"
+        }
+      ]
+    },
+    {
+      "path": "media/curatorr-walkthrough-review.webm",
+      "durationSeconds": 105.208,
+      "streams": [
+        {
+          "type": "video",
+          "codec": "vp9",
+          "width": 1280,
+          "height": 720
+        },
+        {
+          "type": "audio",
+          "codec": "opus"
+        }
+      ]
+    }
+  ],
+  "localLinksChecked": 101,
+  "externalLinks": {
+    "count": 18,
+    "verification": "References use existing project URLs from the source documentation. No live link sweep or remote changes were performed."
+  },
+  "approvedVideoHashesMatch": true,
+  "privateMaterialScan": "No credential-like strings, private signed transfer links or production input files found in the text/extension scan. Visual identity checks use the previously reviewed media.",
+  "issueForm": {
+    "fieldIds": [
+      "version",
+      "source",
+      "role",
+      "device",
+      "steps",
+      "result",
+      "impact",
+      "playback",
+      "evidence"
+    ],
+    "unique": true,
+    "syntaxReview": "YAML manually reviewed; field IDs and required content checked locally."
+  },
+  "browserReview": {
+    "environment": "Local Chromium in-app browser, loopback-only review page",
+    "horizontalOverflow": false,
+    "loadedImages": 10,
+    "videoMetadata": [
+      {
+        "file": "curatorr-promo-review.mp4",
+        "duration": 28,
+        "error": null
+      },
+      {
+        "file": "curatorr-walkthrough-review.webm",
+        "duration": 105.208,
+        "error": null
+      }
+    ],
+    "playback": [
+      {
+        "file": "curatorr-promo-review.mp4",
+        "observedPlayingAtSeconds": 6.28804,
+        "pausedAfterCheck": true
+      },
+      {
+        "file": "curatorr-walkthrough-review.webm",
+        "observedPlayingAtSeconds": 4.301912,
+        "pausedAfterCheck": true
+      }
+    ],
+    "feedbackTemplateNavigation": "Previously passed: template text rendered from the linked local page",
+    "notes": "Revised videos reloaded and played after the clean-page capture. Twelve non-player scene snapshots contain no playback controls. Desktop layout checked without overflow. No mobile device certification or direct audio audition is claimed by this pack review."
+  },
+  "errors": []
+}

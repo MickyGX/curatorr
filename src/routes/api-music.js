@@ -1,3 +1,6 @@
+import {findArtistOverview} from '../services/artist-overview.js';
+import {getDrawerTracks} from '../services/drawer-tracks.js';
+import {samplePlaylistPreview} from '../services/playlist-preview-sample.js';
 // Music stats, smart playlist management, and Lidarr integration
 
 import fs from 'fs';
@@ -22,6 +25,7 @@ import {
   getLastPlaylistSync,
   setTrackExclusion,
   setTrackInclusion,
+  setTrackPreference,
   resetTrackSkipStreak,
   resetArtistSkipStreak,
   getSuggestedArtist,
@@ -3041,10 +3045,10 @@ export function registerApiMusic(app, ctx) {
     return 'curatorr';
   }
 
-  async function fetchPlexMetadata(base, token, ratingKey) {
+  async function fetchPlexMetadata(base, token, ratingKey, {signal=AbortSignal.timeout(8000)}={}) {
     if (!base || !token || !ratingKey) return null;
     const response = await fetch(`${base}/library/metadata/${encodeURIComponent(ratingKey)}`, {
-      headers: buildPlexAuthHeaders(token, { Accept: 'application/json' }),
+      headers: buildPlexAuthHeaders(token, { Accept: 'application/json' }),redirect:'error',signal,
     });
     if (!response.ok) return null;
     const payload = await response.json();
@@ -3957,6 +3961,14 @@ export function registerApiMusic(app, ctx) {
     return res.json({ ok: true, tracks });
   });
 
+  app.post('/api/music/tracks/:key/preference',requireUser,(req,res)=>{
+    const preference=req.body?.preference,userPlexId=resolveQueryUserId(req);
+    if(!['pinned','neutral','excluded'].includes(preference))return res.status(400).json({error:'Invalid track preference.'});
+    if(!userPlexId)return res.status(400).json({error:'Choose a listener before changing track preferences.'});
+    setTrackPreference(db,userPlexId,decodeURIComponent(req.params.key),preference);
+    return res.json({ok:true,preference});
+  });
+
   app.post('/api/music/tracks/:key/exclude', requireUser, (req, res) => {
     const userPlexId = resolveQueryUserId(req);
     const ratingKey = decodeURIComponent(req.params.key);
@@ -4076,6 +4088,12 @@ export function registerApiMusic(app, ctx) {
 
   // ── Music overview popup data ────────────────────────────────────────────
 
+  app.get('/api/music/overview/tracks', requireUser, (req,res)=>{
+    const artist=String(req.query.artist||'').trim(),album=String(req.query.album||'').trim();
+    if(!artist)return res.status(400).json({error:'artist is required.'});
+    return res.json({ok:true,...getDrawerTracks(db,artist,album,req.query.offset,resolveOverviewUserId(req),req.query.sort)});
+  });
+
   app.get('/api/music/overview/artist/:name', requireUser, async (req, res) => {
     const config = loadConfig();
     const userPlexId = resolveOverviewUserId(req);
@@ -4093,10 +4111,7 @@ export function registerApiMusic(app, ctx) {
     const progress = userPlexId ? getLidarrArtistProgress(db, userPlexId, artistName) : null;
     if (!sampleTrack?.rating_key && !suggestion && !progress) return res.status(404).json({ error: 'Artist not found.' });
     try {
-      const sampleMeta = sampleTrack?.rating_key ? await fetchPlexMetadata(base, token, sampleTrack.rating_key) : null;
-      const artistMeta = sampleMeta?.grandparentRatingKey
-        ? await fetchPlexMetadata(base, token, sampleMeta.grandparentRatingKey)
-        : null;
+      const artistMeta=sampleTrack?.rating_key?await findArtistOverview(db,artistName,{fetchMetadata:(key,options)=>fetchPlexMetadata(base,token,key,options),namesMatch:artistNamesMatch,libraries:config.plex?.libraries||[]}):null;
       const stats = userPlexId
         ? db.prepare(`
           SELECT play_count, skip_count, consecutive_skips, ranking_score, excluded_from_smart
@@ -4128,6 +4143,10 @@ export function registerApiMusic(app, ctx) {
         ok: true,
         item: {
           kind: 'artist',
+          ...getDrawerTracks(db,artistName,'',0,userPlexId,req.query.sort),
+          trackSort: req.query.sort==='popularity'?'popularity':'personal',
+          trackArtist: artistName, trackUser: userPlexId,
+          trackSectionTitle: 'Library tracks',
           title: artistName,
           subtitle: `${Number(libraryStats.album_count || 0)} album${Number(libraryStats.album_count || 0) === 1 ? '' : 's'} · ${Number(libraryStats.track_count || 0)} track${Number(libraryStats.track_count || 0) === 1 ? '' : 's'}`,
           overview: buildOverviewText(
@@ -4195,6 +4214,8 @@ export function registerApiMusic(app, ctx) {
         ok: true,
         item: {
           kind: 'album',
+          ...getDrawerTracks(db,artistName,albumName),
+          trackSectionTitle: 'Library tracks',
           title: albumName,
           subtitle: artistName,
           overview: buildOverviewText(albumMeta?.summary, `${albumName} by ${artistName} currently has ${Number(stats.total_plays || 0)} plays and ${Number(stats.total_skips || 0)} skips across ${Number(stats.track_count || 0)} tracked songs.`),
@@ -7126,27 +7147,29 @@ export function registerApiMusic(app, ctx) {
     try {
       for (const searchTerm of getArtistLookupTerms(artistName)) {
         for (const key of selectedKeys) {
-          const searchUrl = buildAppApiUrl(url, `library/sections/${key}/all`);
-          searchUrl.searchParams.set('type', '8');
-          searchUrl.searchParams.set('title', searchTerm);
-          const searchRes = await fetch(searchUrl.toString(), {
-            signal: AbortSignal.timeout(8000),
-            headers: buildPlexAuthHeaders(token, { Accept: 'application/json' }),
-          });
-          if (!searchRes.ok) continue;
-          const searchJson = await searchRes.json();
-          const artistMeta = (searchJson?.MediaContainer?.Metadata || []).find((item) => {
-            return artistNamesMatch(item?.title, artistName);
-          });
-          const artistThumb = artistMeta?.thumb || artistMeta?.art;
-          if (!artistThumb) continue;
-          const ir = await fetch(`${base}${artistThumb}`, {
-            signal: AbortSignal.timeout(8000),
-            headers: buildPlexAuthHeaders(token, { Accept: 'image/*,*/*' }),
-          });
-          if (!ir.ok) continue;
-          const buf = await ir.arrayBuffer();
-          return sendThumbImage(res, cacheKey, ir.headers.get('Content-Type') || 'image/jpeg', Buffer.from(buf));
+          try {
+            const searchUrl = buildAppApiUrl(url, `library/sections/${key}/all`);
+            searchUrl.searchParams.set('type', '8');
+            searchUrl.searchParams.set('title', searchTerm);
+            const searchRes = await fetch(searchUrl.toString(), {
+              signal: AbortSignal.timeout(8000),
+              headers: buildPlexAuthHeaders(token, { Accept: 'application/json' }),
+            });
+            if (!searchRes.ok) continue;
+            const searchJson = await searchRes.json();
+            const artistMeta = (searchJson?.MediaContainer?.Metadata || []).find((item) => {
+              return artistNamesMatch(item?.title, artistName);
+            });
+            const artistThumb = artistMeta?.thumb || artistMeta?.art;
+            if (!artistThumb) continue;
+            const ir = await fetch(`${base}${artistThumb}`, {
+              signal: AbortSignal.timeout(8000),
+              headers: buildPlexAuthHeaders(token, { Accept: 'image/*,*/*' }),
+            });
+            if (!ir.ok) continue;
+            const buf = await ir.arrayBuffer();
+            return sendThumbImage(res, cacheKey, ir.headers.get('Content-Type') || 'image/jpeg', Buffer.from(buf));
+          } catch (_) { /* Continue with the stored track metadata fallback. */ }
         }
       }
 
@@ -7252,7 +7275,7 @@ export function registerApiMusic(app, ctx) {
     const albumName = String(req.query?.album || '').trim();
     const noArtistFallback = /^(1|true|yes)$/i.test(String(req.query?.noArtistFallback || '').trim());
     if (!artistName || !albumName) return res.status(404).end();
-    const cacheKey = `album:${normalizeArtistMatchText(artistName)}::${normalizeAlbumMatchText(albumName)}`;
+    const cacheKey = `album:${normalizeArtistMatchText(artistName)}::${normalizeAlbumMatchText(albumName)}${noArtistFallback ? ":album-only" : ""}`;
     const cached = getThumbCache(cacheKey);
     if (cached) return sendCachedThumbResponse(res, cached);
 
@@ -7266,9 +7289,10 @@ export function registerApiMusic(app, ctx) {
         try {
           const trackRows = db.prepare('SELECT rating_key, album_name FROM master_tracks WHERE artist_name = ? LIMIT 500').all(artistName);
           const wanted = normalizeAlbumMatchText(albumName);
-          const trackRow = trackRows.find((r) => normalizeAlbumMatchText(r?.album_name) === wanted)
+          const trackRow = db.prepare('SELECT rating_key, album_name FROM master_tracks WHERE artist_name = ? AND album_name = ? LIMIT 1').get(artistName, albumName)
+            || trackRows.find((r) => normalizeAlbumMatchText(r?.album_name) === wanted)
             || trackRows.find((r) => normalizeAlbumMatchText(r?.album_name).includes(wanted) || wanted.includes(normalizeAlbumMatchText(r?.album_name)))
-            || trackRows[0];
+            || (!noArtistFallback ? trackRows[0] : null);
           if (trackRow?.rating_key) {
             const imgUrl = new URL(`/Items/${encodeURIComponent(trackRow.rating_key)}/Images/Primary`, msUrl);
             imgUrl.searchParams.set('maxWidth', '600');
@@ -7319,7 +7343,8 @@ export function registerApiMusic(app, ctx) {
     };
     if (!trackRows.length) return lidarrDbFallback();
     const wanted = normalizeAlbumMatchText(albumName);
-    const trackRow = trackRows.find((row) => normalizeAlbumMatchText(row?.album_name) === wanted)
+    const trackRow = db.prepare('SELECT rating_key, album_name FROM master_tracks WHERE artist_name = ? AND album_name = ? LIMIT 1').get(artistName, albumName)
+      || trackRows.find((row) => normalizeAlbumMatchText(row?.album_name) === wanted)
       || trackRows.find((row) => normalizeAlbumMatchText(row?.album_name).startsWith(wanted))
       || trackRows.find((row) => normalizeAlbumMatchText(row?.album_name).includes(wanted) || wanted.includes(normalizeAlbumMatchText(row?.album_name)))
       || null;
@@ -7623,7 +7648,9 @@ export function registerApiMusic(app, ctx) {
         dedupeReportLimit: Number(req.query?.dedupeReportLimit || 20),
       });
       const counts = preview.counts;
+      const sample=Number(req.query?.sampleLimit)>0?await samplePlaylistPreview(db,userPlexId,{rules,trackFilters,limit:req.query.sampleLimit},config):{};
       res.json({
+        ...sample,
         ok: true,
         artistCount: counts.artistCount,
         trackCount: counts.trackCount,

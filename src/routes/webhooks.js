@@ -1,3 +1,4 @@
+import {isBrowserPlaybackEcho} from '../services/player-plex-reporting.js';
 // Webhook receiver for Tautulli and Plex notifications.
 // Note: Plex webhooks use multipart/form-data which express.json() doesn't parse.
 // readRawBody captures the raw body for multipart routes before normal parsing.
@@ -716,6 +717,7 @@ export function registerWebhooks(app, ctx) {
         return res.json({ ok: true, ignored: 'missing_identity' });
       }
 
+      if(isBrowserPlaybackEcho(db,{user:userPlexId,key:plexRatingKey,client:payload?.Player?.uuid}))return res.json({ok:true,ignored:'curatorr_player_echo'});
       const trackTitle = String(metadata.title || '').trim();
       const artistName = String(metadata.originalTitle || metadata.grandparentTitle || '').trim();
       const albumName = String(metadata.parentTitle || '').trim();

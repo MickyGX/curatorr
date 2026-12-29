@@ -1,5 +1,6 @@
 (() => {
   const body = document.body;
+  if (body?.classList.contains('ui-next')) return;
   const root = document.documentElement;
   if (root && root.dataset && root.dataset.launcharrEmbed === '1') return;
   const isSupportedPage = Boolean(

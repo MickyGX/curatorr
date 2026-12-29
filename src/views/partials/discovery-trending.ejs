@@ -1,0 +1,70 @@
+        <% if (_disc.showTrendingArtists || _disc.showTrendingTracks || _disc.showSimilarArtists) { %>
+
+          <% if (_disc.showTrendingArtists) { %>
+          <section class="plex-module cur-discover-module">
+            <div class="plex-topbar">
+              <h3 class="plex-title">Trending Artists</h3>
+              <div class="plex-topbar-actions">
+                <span id="trendingArtistsStatus" class="plex-topbar-meta"></span>
+                <button class="btn btn-sm btn-ghost cur-nav-button cur-nav-button--compact" type="button" id="trendingArtistsPrev" aria-label="Previous">
+                  <span class="cur-nav-chev cur-nav-chev--left" aria-hidden="true"></span>
+                </button>
+                <button class="btn btn-sm btn-ghost cur-nav-button cur-nav-button--compact" type="button" id="trendingArtistsNext" aria-label="Next">
+                  <span class="cur-nav-chev cur-nav-chev--right" aria-hidden="true"></span>
+                </button>
+              </div>
+            </div>
+            <div class="plex-panel">
+              <div class="cur-discover-artist-viewport plex-carousel-viewport" id="trendingArtistsViewport">
+                <div id="trendingArtistsList" class="cur-empty">Loading…</div>
+              </div>
+            </div>
+          </section>
+          <% } %>
+
+          <% if (_disc.showTrendingTracks) { %>
+          <section class="plex-module cur-discover-module">
+            <div class="plex-topbar">
+              <h3 class="plex-title">Trending Tracks</h3>
+              <div class="plex-topbar-actions">
+                <span id="trendingTracksStatus" class="plex-topbar-meta"></span>
+                <button class="btn btn-sm btn-ghost cur-nav-button cur-nav-button--compact" type="button" id="trendingTracksPrev" aria-label="Previous">
+                  <span class="cur-nav-chev cur-nav-chev--left" aria-hidden="true"></span>
+                </button>
+                <button class="btn btn-sm btn-ghost cur-nav-button cur-nav-button--compact" type="button" id="trendingTracksNext" aria-label="Next">
+                  <span class="cur-nav-chev cur-nav-chev--right" aria-hidden="true"></span>
+                </button>
+              </div>
+            </div>
+            <div class="plex-panel">
+              <div class="cur-discover-artist-viewport plex-carousel-viewport" id="trendingTracksViewport">
+                <div id="trendingTracksList" class="cur-empty">Loading…</div>
+              </div>
+            </div>
+          </section>
+          <% } %>
+
+          <% if (_disc.showSimilarArtists) { %>
+          <section class="plex-module cur-discover-module">
+            <div class="plex-topbar">
+              <h3 class="plex-title" id="similarCarouselTitle">Because You Like...</h3>
+              <div class="plex-topbar-actions">
+                <span id="similarArtistsStatus" class="plex-topbar-meta"></span>
+                <button class="btn btn-sm btn-ghost cur-nav-button cur-nav-button--compact" type="button" id="similarArtistsPrev" aria-label="Previous">
+                  <span class="cur-nav-chev cur-nav-chev--left" aria-hidden="true"></span>
+                </button>
+                <button class="btn btn-sm btn-ghost cur-nav-button cur-nav-button--compact" type="button" id="similarArtistsNext" aria-label="Next">
+                  <span class="cur-nav-chev cur-nav-chev--right" aria-hidden="true"></span>
+                </button>
+              </div>
+            </div>
+            <div class="plex-panel">
+              <div class="cur-discover-panel-subtitle" id="similarCarouselArtists"></div>
+              <div class="cur-discover-artist-viewport plex-carousel-viewport" id="similarArtistsViewport">
+                <div id="similarArtistsList" class="cur-empty">Loading…</div>
+              </div>
+            </div>
+          </section>
+          <% } %>
+
+        <% } %>

@@ -1,0 +1,202 @@
+{
+  "version": 1,
+  "scope": "Local review pack; no private production inputs",
+  "imageRevision": "cf4bcd140260",
+  "digest": "sha256:77599eaaf9bb8892ce79ef9259f7b5ab8f6a93b84ebc30b81782646c483d700e",
+  "excludedGeneratedFiles": [
+    "manifest.json",
+    "validation.json"
+  ],
+  "files": [
+    {
+      "path": ".gitattributes",
+      "bytes": 68,
+      "sha256": "c807b6ced01cb48e30c1b7128f2d8507eeb68ea8fa46267e45263fa3a7434dd4"
+    },
+    {
+      "path": "MEDIA.md",
+      "bytes": 2210,
+      "sha256": "906612a5f4cef2ddbc4f016df9f503149ecaf11f55226f84e67e85c6cdcb1db3"
+    },
+    {
+      "path": "README.md",
+      "bytes": 3731,
+      "sha256": "0a3d12c927a183f95e15c493483c67cc794439369f66e83f3f48e1c46e751643"
+    },
+    {
+      "path": "announcements/discord.md",
+      "bytes": 1011,
+      "sha256": "ac6bb7bc47449f4635cde138fbe326184bcc0c40eeb19ef50c27b7429709470d"
+    },
+    {
+      "path": "announcements/github.md",
+      "bytes": 2163,
+      "sha256": "b80685e865545389b0f6e33f42af9f9cf67547a8376bd59c2c52b53eab5e989c"
+    },
+    {
+      "path": "announcements/reddit.md",
+      "bytes": 1902,
+      "sha256": "849fd5aa06cac539d73033bcc867845280dbd8fafb80623c21f61c9813816f3a"
+    },
+    {
+      "path": "announcements/short-social.md",
+      "bytes": 245,
+      "sha256": "1dad7e724429d9db23e94b8985c3df9d85aee41fa19c7cd7f47490e92d5d3263"
+    },
+    {
+      "path": "checklist.md",
+      "bytes": 3383,
+      "sha256": "3b054b03e3009338a5fb7b9bffe24ffde7e735945f0199cb32594c6541c3c411"
+    },
+    {
+      "path": "feedback/1.0-preview-bug.yml",
+      "bytes": 1987,
+      "sha256": "995477a7d08b26758c70d3fb2972cb87f54a8e2eea0ead2fc9cd9060a260f517"
+    },
+    {
+      "path": "feedback/bug-report.md",
+      "bytes": 1616,
+      "sha256": "bc6144e95156644c58d3faf8188f854fd7772d6b892f7e2c1672f989e25fd6ed"
+    },
+    {
+      "path": "feedback/discussion.md",
+      "bytes": 767,
+      "sha256": "a61d6a5291d9a43cedffa03d2401806611e39f054b5421bdf8c2a7155a3097fe"
+    },
+    {
+      "path": "feedback/feature-request.md",
+      "bytes": 537,
+      "sha256": "f2c0be72c5606326e62e1ebdff82328c0fec294ed39888f2dc2068e5181a8f83"
+    },
+    {
+      "path": "guides/1.0-AUDIO-CAPABILITIES.md",
+      "bytes": 5806,
+      "sha256": "0be2b1fde0ac2c01b5d7d3f03b6d5eec99173e02f21fa3d36f45d61bf34a5409"
+    },
+    {
+      "path": "guides/1.0-PUBLIC-PREVIEW.md",
+      "bytes": 7741,
+      "sha256": "1c9fdda5b8812e295c546a917601866c3b4bfb2acdd5322911bee606ffc097c7"
+    },
+    {
+      "path": "guides/1.0-REVIEW-CHECKLIST.md",
+      "bytes": 12429,
+      "sha256": "fcad68ec23044dd0ea1e7bfaa6e0e70e3388671077215aa0bc644eed83089d41"
+    },
+    {
+      "path": "guides/1.0-preview-cf4bcd1-verification.md",
+      "bytes": 1953,
+      "sha256": "af9e68403c656f6a510ec4a26e2ed79326d445fae65581aebf1c5b57f5ff1a09"
+    },
+    {
+      "path": "guides/INSTALLATION-BACKUP.md",
+      "bytes": 3816,
+      "sha256": "8c29c36dcfaf9ebe931f31543ed5dc20ddb80fd8165ecf1394c4ec663052cd3b"
+    },
+    {
+      "path": "guides/compose.1.0-preview.yml",
+      "bytes": 1077,
+      "sha256": "42f2940b9e42e54d4ec33df71ea2dc251d27b346b607e8f6eb321e4535dfd30f"
+    },
+    {
+      "path": "index.html",
+      "bytes": 11806,
+      "sha256": "a1e51e3e7028e229f758a5d42d93aa88dd6137e5d42566ccbb0ba3f64e05549b"
+    },
+    {
+      "path": "media-layout-verification.json",
+      "bytes": 472,
+      "sha256": "623fae2b5ca051e3844a95b0fb0db3b1e7a4dcc22446ca7a10fdd6c0855bf188"
+    },
+    {
+      "path": "media/brand.png",
+      "bytes": 880721,
+      "sha256": "fd58309404331c6fb71c1111f94796e75a3b4a34d47d169ca1a86df8950eb892"
+    },
+    {
+      "path": "media/curatorr-promo-review.mp4",
+      "bytes": 4146816,
+      "sha256": "94d826da8740fa255b65d284b4d5fb9e9a57e04b5185ab3289da1351eda4b09e"
+    },
+    {
+      "path": "media/curatorr-walkthrough-review.webm",
+      "bytes": 6330016,
+      "sha256": "b867eb582783747aafc1f93e6fccd5adab50463a647ebad9f773286327b19fe6"
+    },
+    {
+      "path": "media/promo-poster.jpg",
+      "bytes": 36125,
+      "sha256": "9d2e89dc1b5aa85a87c64f82b548decb045347cf6f020e41a15c5aca8b3be4bc"
+    },
+    {
+      "path": "media/screenshots/01-overview.png",
+      "bytes": 589904,
+      "sha256": "0365357ffa25b3655cff490263818873253282eb491e75bd9525c7cf6b469ab9"
+    },
+    {
+      "path": "media/screenshots/02-report.png",
+      "bytes": 491006,
+      "sha256": "f3e01f0a7cb0392807925529ffc25c729f7b1f05df6164e78af4c27f705b18cd"
+    },
+    {
+      "path": "media/screenshots/03-playlists.png",
+      "bytes": 551650,
+      "sha256": "8d01f586425dbc1f5fb49af5041d5f3da3935f602b91b10051d5ef07601b471d"
+    },
+    {
+      "path": "media/screenshots/04-playlist-builder.png",
+      "bytes": 213249,
+      "sha256": "8ff8ac2f1ad5b0a23464fd7a399cfbf5dd46aed2c762ec5f9a8dfd02c80f39e6"
+    },
+    {
+      "path": "media/screenshots/05-discovery.png",
+      "bytes": 601786,
+      "sha256": "1c34eb1e5f58d3b71a2463530d0dc313718e2fc458eb8f4e56bd5f9cd22fe98b"
+    },
+    {
+      "path": "media/screenshots/06-library.png",
+      "bytes": 456526,
+      "sha256": "0294a539b767670c34cbf9e7413ad643161bc8db7ff5002623703dfb478d0c39"
+    },
+    {
+      "path": "media/screenshots/07-mobile-overview.png",
+      "bytes": 46595,
+      "sha256": "3fbd9f946c8e6aeec33f72d5df481dccb49764a6a6ed166927210e04935b32fc"
+    },
+    {
+      "path": "media/screenshots/08-report-graphics.png",
+      "bytes": 95633,
+      "sha256": "c24665f6afbf378ce42e1042bf4c6f172fe73de49bcd5d846a8b348221847ffd"
+    },
+    {
+      "path": "media/screenshots/09-listening-room.jpg",
+      "bytes": 48203,
+      "sha256": "57d9bcd5ebf63f08f668df87b5dace81cf27ca060cdff11dc58cb0c7202849c5"
+    },
+    {
+      "path": "media/walkthrough-poster.png",
+      "bytes": 652334,
+      "sha256": "0ea49f0374b9eaa91933b6d1537ec796c5cdaa0dbdff4a6183f793a952346ea3"
+    },
+    {
+      "path": "placements/readme.md",
+      "bytes": 1046,
+      "sha256": "5df2415fb52907ffdb2a7c0ac45d8ea7dd3602e2e1676f51488bc5c49df76d9c"
+    },
+    {
+      "path": "placements/wiki.md",
+      "bytes": 1474,
+      "sha256": "e9e6874e4fdbc7cd8043ffebb94e40cefb15f76924f8ff1ee6fef379a921442e"
+    },
+    {
+      "path": "screenshots.md",
+      "bytes": 1613,
+      "sha256": "cf27a97f5f57f0a5207e57a17f8b275559bab3aa487680dd7702a4056ae9f08f"
+    },
+    {
+      "path": "supported-features.md",
+      "bytes": 2135,
+      "sha256": "b62d56d3ae6f428989544a47da2b5341db1aafd338d22ba446b0d211170bbc47"
+    }
+  ]
+}

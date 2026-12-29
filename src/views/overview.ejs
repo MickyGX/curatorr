@@ -1,5 +1,5 @@
 <%- include('partials/head', { pageTitle: title || 'Overview — Curatorr', extraCss: extraCss || ['/styles-layout.css', '/styles-curatorr.css'] }) %>
-<body class="dash-body">
+<body class="dash-body<%= locals.uiNext ? ' ui-next' : '' %>">
   <style>
     /* ── Overview page ──────────────────────────────────────────────────── */
     .dash-content--overview {
@@ -1006,8 +1006,9 @@
 
       <div class="dash-content dash-content--overview">
         <%- include('partials/plex-banner') %>
+<% if(locals.uiNext){ %><%- include('partials/overview-b') %><% }else{ %>
         <%
-          const _displayUsername = String(user?.username || user?.displayName || 'User').trim();
+          const _displayUsername = String(user?.source === 'local' && locals.adminPreview?.selectedUserId ? adminPreview.selectedName || adminPreview.selectedUserId : user?.username || user?.displayName || 'User').trim();
           const _userAvatar      = String(user?.avatar || '').trim();
           const _avatarFallback  = String(user?.avatarFallback || '/icons/user-profile.svg').trim();
           const _statsAll  = statsAll  || {};
@@ -1418,6 +1419,7 @@
           </div>
         </div>
 
+        <% } %>
       </div>
     </section>
   </div>

@@ -1,0 +1,22 @@
+{
+  "checkedScenes": [
+    "Overview",
+    "Listening highlights",
+    "Report",
+    "Report graphics",
+    "Discovery",
+    "Library artwork",
+    "Library table",
+    "Playlists",
+    "Playlist audience",
+    "Starting point artwork",
+    "Music profiles",
+    "Return to playlists"
+  ],
+  "playbackBarOutsideListeningRoom": false,
+  "captureViewport": {
+    "width": 1280,
+    "height": 720
+  },
+  "note": "Real fresh-origin UI capture; no CSS or DOM hiding applied."
+}

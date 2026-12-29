@@ -32,3 +32,6 @@ config-test
 data-test
 config-test.bak-*
 data-test.bak-*
+
+# Review media and launch drafts are not application runtime assets.
+docs/release/1.0-launch-pack

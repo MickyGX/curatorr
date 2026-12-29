@@ -1,0 +1,123 @@
+<% const _mode=locals.pageMode==='requests'?'requests':'tracks'; %>
+        <% if (_mode === 'tracks') { %>
+        <!-- Missing tracks -->
+        <div>
+          <div data-panel-collapsible="<%= locals.uiNext?'false':'true' %>" class="cur-panel">
+              <div class="cur-panel-header">
+                <h3 class="cur-panel-title">Missing tracks</h3>
+                <div class="cur-panel-actions" style="gap:8px">
+                  <span class="cur-panel-meta" id="missingCountLabel"></span>
+                  <input id="missingSearch" class="cur-input cur-input--sm" type="search" placeholder="Filter missing tracks…" style="width:200px" aria-label="Filter missing tracks" />
+                </div>
+              </div>
+              <div class="cur-panel-body">
+                <details class="cur-score-explainer">
+                  <summary>What is this table?</summary>
+                  <div class="cur-score-explainer-body">
+                    <p>Tracks from your imported playlists that are not in your library yet, and where each one is in Lidarr. A track returns to its playlist once your media server has it and Curatorr rematches it.</p>
+                    <ul>
+                      <li><strong>Status</strong> comes from your latest Lidarr request for the same artist and album, or the same artist if the album is not known.</li>
+                      <li><strong>Searching in Lidarr</strong> means the album is monitored and Lidarr is looking for a download. <strong>Force search</strong> starts a search now.</li>
+                      <li><strong>Downloaded</strong> means Lidarr has the album. Use <strong>Rematch all</strong> once your media server has scanned it.</li>
+                      <li><strong>Add to Lidarr queue</strong> requests the selected tracks' albums, one request per artist and album.</li>
+                    </ul>
+                  </div>
+                </details>
+
+                <div class="cur-mt-toolbar">
+                  <select id="missingStateFilter" class="cur-input cur-input--sm" aria-label="Filter by status">
+                    <option value="all">All statuses</option>
+                  </select>
+                  <select id="missingPlaylistFilter" class="cur-input cur-input--sm" aria-label="Filter by playlist">
+                    <option value="">All playlists</option>
+                  </select>
+                  <span class="cur-mt-spacer"></span>
+                  <span class="cur-panel-meta" id="missingSelectionLabel"></span>
+                  <button class="btn btn-sm btn-ghost" type="button" id="missingBulkRetry" disabled>Retry</button>
+                  <button class="btn btn-sm btn-ghost" type="button" id="missingBulkForce" disabled>Force search</button>
+                  <button class="btn btn-sm btn-primary" type="button" id="missingBulkQueue" disabled>Add to Lidarr queue</button>
+                  <button class="btn btn-sm btn-ghost" type="button" id="missingRematchAll" title="Look for every missing track in your library again">Rematch all</button>
+                </div>
+                <div class="cur-mt-note" id="missingLidarrNote" hidden></div>
+
+                <div class="cur-mt-shell">
+                  <div class="cur-mt-table">
+                    <div class="cur-mt-head">
+                      <input type="checkbox" id="missingSelectAll" aria-label="Select all shown" />
+                      <button type="button" class="cur-pl-head-btn cur-tr-head-btn" data-sort="title"><span>Track</span><span class="cur-pl-sort-arrow">↕</span></button>
+                      <button type="button" class="cur-pl-head-btn cur-tr-head-btn" data-sort="artist"><span>Artist</span><span class="cur-pl-sort-arrow">↕</span></button>
+                      <button type="button" class="cur-pl-head-btn cur-tr-head-btn" data-sort="album"><span>Album</span><span class="cur-pl-sort-arrow">↕</span></button>
+                      <button type="button" class="cur-pl-head-btn cur-tr-head-btn" data-sort="playlist"><span>Playlist</span><span class="cur-pl-sort-arrow">↕</span></button>
+                      <button type="button" class="cur-pl-head-btn cur-tr-head-btn" data-sort="status"><span>Status</span><span class="cur-pl-sort-arrow">↕</span></button>
+                      <span class="cur-tr-head-label">Actions</span>
+                    </div>
+                    <div class="cur-mt-body" id="missingList">
+                      <div class="cur-empty">Loading missing tracks…</div>
+                    </div>
+                    <div class="cur-mt-more" id="missingMoreWrap" hidden>
+                      <button class="btn btn-ghost" type="button" id="missingShowMore">Show more</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+        </div>
+
+        <% } else if (!lidarrConfigured) { %>
+        <div data-panel-collapsible="<%= locals.uiNext?'false':'true' %>" class="cur-panel"><div class="cur-panel-body"><div class="cur-empty">Lidarr is not set up. An administrator can connect it in Settings.</div></div></div>
+        <% } else { %>
+        <!-- Lidarr requests -->
+        <div>
+          <div data-panel-collapsible="<%= locals.uiNext?'false':'true' %>" class="cur-panel">
+              <div class="cur-panel-header">
+                <h3 class="cur-panel-title">Lidarr requests</h3>
+                <div class="cur-panel-actions" style="gap:8px">
+                  <span class="cur-panel-meta" id="requestsCountLabel"></span>
+                  <input id="requestsSearch" class="cur-input cur-input--sm" type="search" placeholder="Filter requests…" style="width:200px" aria-label="Filter requests" />
+                </div>
+              </div>
+              <div class="cur-panel-body">
+                <details class="cur-score-explainer">
+                  <summary>What is this table?</summary>
+                  <div class="cur-score-explainer-body">
+                    <p>Every Lidarr request that has not reached your library yet, including ones that failed. Requests whose album has arrived move to <strong>Discover → Recently Added Albums</strong>.</p>
+                    <ul>
+                      <li><strong>Failed</strong> requests show the reason underneath. <strong>Retry</strong> sends them to Lidarr again.</li>
+                      <li><strong>Waiting for weekly limit</strong> means your role's weekly Lidarr limit is used up. The request goes ahead when it resets.</li>
+                      <li><strong>Remove</strong> only removes the request from Curatorr. Lidarr is not changed.</li>
+                    </ul>
+                  </div>
+                </details>
+
+                <div class="cur-mt-toolbar">
+                  <select id="requestsStateFilter" class="cur-input cur-input--sm" aria-label="Filter by status">
+                    <option value="all">All open requests</option>
+                  </select>
+                  <span class="cur-mt-spacer"></span>
+                  <span class="cur-panel-meta" id="requestsSelectionLabel"></span>
+                  <button class="btn btn-sm btn-ghost" type="button" id="requestsBulkRetry" disabled>Retry</button>
+                  <button class="btn btn-sm btn-ghost" type="button" id="requestsBulkForce" disabled>Force search</button>
+                  <button class="btn btn-sm btn-ghost-danger" type="button" id="requestsBulkRemove" disabled>Remove</button>
+                </div>
+
+                <div class="cur-mt-shell">
+                  <div class="cur-mt-table cur-mt-table--requests">
+                    <div class="cur-mt-head">
+                      <input type="checkbox" id="requestsSelectAll" aria-label="Select all shown" />
+                      <button type="button" class="cur-pl-head-btn cur-tr-head-btn" data-sort="artist"><span>Artist</span><span class="cur-pl-sort-arrow">↕</span></button>
+                      <button type="button" class="cur-pl-head-btn cur-tr-head-btn" data-sort="album"><span>Album</span><span class="cur-pl-sort-arrow">↕</span></button>
+                      <button type="button" class="cur-pl-head-btn cur-tr-head-btn" data-sort="source"><span>Source</span><span class="cur-pl-sort-arrow">↕</span></button>
+                      <button type="button" class="cur-pl-head-btn cur-tr-head-btn" data-sort="requested"><span>Requested</span><span class="cur-pl-sort-arrow">↕</span></button>
+                      <button type="button" class="cur-pl-head-btn cur-tr-head-btn" data-sort="status"><span>Status</span><span class="cur-pl-sort-arrow">↕</span></button>
+                      <span class="cur-tr-head-label">Actions</span>
+                    </div>
+                    <div class="cur-mt-body" id="requestsList">
+                      <div class="cur-empty">Loading Lidarr requests…</div>
+                    </div>
+                    <div class="cur-mt-more" id="requestsMoreWrap" hidden><button class="btn btn-ghost" type="button" id="requestsShowMore">Show more</button></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+        </div>
+        <% } %>

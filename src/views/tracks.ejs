@@ -1,5 +1,5 @@
 <%- include('partials/head', { pageTitle: title || 'Tracks — Curatorr', extraCss: extraCss || ['/styles-layout.css', '/styles-curatorr.css'] }) %>
-<body class="dash-body">
+<body class="dash-body<%= locals.uiNext ? ' ui-next' : '' %>">
   <style>
     .dash-content--tracks { --ov-panel-line: rgba(255,255,255,0.14); --ov-muted: rgba(255,255,255,0.62); }
     .dash-content--tracks .cur-panel { margin-bottom: 16px; background: transparent; border: 0; border-radius: 0; }
@@ -47,6 +47,7 @@
         %>
 
         <%- include('partials/plex-banner') %>
+<%- include('partials/page-intro', {heading:"Your library. Your listening.", description:"Explore tracks, browse recommendations and shape what plays next.", eyebrow:"Tracks", introArtists: locals.topArtists30d || locals.topArtists7d || locals.topArtists || []}) %>
 
         <div class="cur-two-col cur-two-col--equal-height">
           <div class="cur-panel">
@@ -140,14 +141,15 @@
             <h3 class="cur-panel-title">Tracks</h3>
             <div class="cur-panel-actions" style="gap:8px">
               <span class="cur-panel-meta" id="trackCountLabel"></span>
-              <input id="trackSearch" class="cur-input cur-input--sm" type="search" placeholder="Filter tracks…" style="width:180px" />
+              <input id="trackSearch" class="cur-input cur-input--sm" type="search" placeholder="Filter this page…" style="width:180px" />
             </div>
           </div>
           <div class="cur-panel-body">
-            <details class="cur-score-explainer">
+            <%- include('partials/library-controls') %>
+<details class="cur-score-explainer">
               <summary>What is this table?</summary>
               <div class="cur-score-explainer-body">
-                <p>An aggregated summary of every track Curatorr has seen you play, ordered by most played.</p>
+                <p><%= locals.libraryPage ? 'The full library with your personal listening counters and curation status. Search and sort the collection above; the smaller filter narrows the current page.' : 'An aggregated summary of every track Curatorr has seen you play, ordered by most played.' %></p>
                 <ul>
                   <li><strong>Plays / Skips</strong> — total lifetime counts from your media server.</li>
                   <li><strong>Status</strong> — your current tier for that track: <strong>Belter</strong> (top tier), <strong>Decent</strong>, <strong>Pinned</strong> (force-included in playlists), or no badge if unranked.</li>
@@ -158,7 +160,7 @@
             </details>
             <% if (_tracks.length) { %>
               <div class="cur-tr-shell">
-                <div class="cur-tr-table" id="trackTable">
+                <div class="cur-tr-table" id="trackTable" data-library-page="<%= locals.libraryPage ? 'true' : 'false' %>">
                   <div class="cur-tr-head">
                     <button type="button" class="cur-pl-head-btn cur-tr-head-btn" data-sort="track">
                       <span>Track</span>
@@ -226,8 +228,8 @@
     const trackSortButtons = Array.from(document.querySelectorAll('.cur-tr-head-btn[data-sort]'));
     const trackState = {
       all: TRACKS_DATA.slice(),
-      sortKey: 'plays',
-      sortDir: 'desc',
+      sortKey: <%- jsonForScript(locals.libraryPage?.sort || 'plays') %>,
+      sortDir: <%- jsonForScript(locals.libraryPage?.direction || 'desc') %>,
       filter: ''
     };
 

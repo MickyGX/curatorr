@@ -1,0 +1,124 @@
+/* Playlists collection declarations from the approved B reference. */
+.ui-next .playlists-b{--panel:#1a1c22;--line:#30323b;--text:#f3f2f7;--muted:#abaeba;--accent:#b5a1ff;--success:#a5d5b6;color:var(--text);font:16px/normal Inter,"Segoe UI",sans-serif}.ui-next .playlists-b *{box-sizing:border-box}
+.ui-next .playlists-b button,.ui-next .playlists-b input,.ui-next .playlists-b select{font:inherit!important}
+.ui-next .playlists-b button,.ui-next .playlists-b a{touch-action:manipulation!important}
+.ui-next .playlists-b button{cursor:pointer!important}
+.ui-next .playlists-b a{color:inherit!important;text-decoration:none!important}
+.ui-next .playlists-b button:focus-visible,.ui-next .playlists-b a:focus-visible,.ui-next .playlists-b input:focus-visible,.ui-next .playlists-b select:focus-visible{outline:2px solid var(--accent)!important;outline-offset:3px!important}
+.ui-next .playlists-b button{color:inherit!important;background:none!important;border:0!important}
+.ui-next .playlists-b button:disabled{opacity:.4!important;cursor:default!important}
+.ui-next .playlists-b h1,.ui-next .playlists-b h2,.ui-next .playlists-b h3,.ui-next .playlists-b p{margin:0!important}
+.ui-next .playlists-b h1{font-size:32px!important;letter-spacing:-1.1px!important;line-height:1.2!important}
+.ui-next .playlists-b h2{font-size:18px!important;letter-spacing:-.35px!important}
+.ui-next .playlists-b h3{font-size:15px!important}
+.ui-next .playlists-b p{line-height:1.55!important}
+.ui-next .playlists-b small{color:var(--muted)!important}
+.ui-next .playlists-b .muted{color:var(--muted)!important}
+.ui-next .playlists-b .eyebrow{font-size:10px!important;letter-spacing:1.7px!important;text-transform:uppercase!important;color:var(--muted)!important;font-weight:700!important}
+.ui-next .playlists-b .btn{padding:10px 14px!important;border:1px solid #41434e!important;border-radius:7px!important;font-size:12px!important;font-weight:600!important;display:inline-flex!important;gap:7px!important;align-items:center!important;justify-content:center!important;white-space:nowrap!important}
+.ui-next .playlists-b .btn:hover{background:#292b34!important}
+.ui-next .playlists-b .btn.primary{background:var(--accent)!important;border-color:var(--accent)!important;color:#221a35!important}
+.ui-next .playlists-b .btn.small{padding:6px 10px!important;font-size:11px!important}
+.ui-next .playlists-b .cover-fallback{display:grid!important;place-items:center!important;color:#a59bb5!important;background:linear-gradient(145deg,#433d54,#282733)!important}
+.ui-next .playlists-b .status{display:inline-flex!important;padding:4px 7px!important;border-radius:4px!important;font-size:10px!important;white-space:nowrap!important;font-weight:600!important;background:#30333c!important;color:#c2c7d2!important}
+.ui-next .playlists-b .status.belter{background:#393321!important;color:#e6cd89!important}
+.ui-next .playlists-b .status.decent{background:#253b35!important;color:#a7d1bf!important}
+.ui-next .playlists-b .status.half-decent{background:#3e3024!important;color:#dec0a3!important}
+.ui-next .playlists-b .status.skip{background:#422c33!important;color:#e2a8b4!important}
+.ui-next .playlists-b .status.unplayed{background:#2b2b38!important;color:#b9b6d1!important}
+.ui-next .playlists-b .tabs{display:flex!important;gap:22px!important;border-bottom:1px solid var(--line)!important;margin-bottom:19px!important}
+.ui-next .playlists-b .tabs button{font-size:12px!important;color:var(--muted)!important;padding:3px 0 13px!important;position:relative!important}
+.ui-next .playlists-b .tabs button.active{color:var(--text)!important}
+.ui-next .playlists-b .tabs button.active:after{content:''!important;position:absolute!important;left:0!important;right:0!important;bottom:-1px!important;height:2px!important;background:var(--accent)!important}
+.ui-next .playlists-b .toolbar{display:flex!important;gap:10px!important;align-items:center!important;padding:14px 16px!important;border-bottom:1px solid var(--line)!important;flex-wrap:wrap!important}
+.ui-next .playlists-b .search{display:flex!important;align-items:center!important;gap:10px!important;flex:1!important;min-width:180px!important}
+.ui-next .playlists-b .search input{background:transparent!important;border:0!important;outline:0!important;color:var(--text)!important;font-size:12px!important;width:100%!important;padding:8px!important}
+.ui-next .playlists-b .field-select{padding:8px 10px!important;background:#22242d!important;border:1px solid #3c3f4c!important;color:var(--text)!important;border-radius:6px!important;font-size:11px!important}
+.ui-next .playlists-b .empty{padding:50px 20px!important;text-align:center!important;color:var(--muted)!important;font-size:13px!important}
+[data-theme="day"] .ui-next .playlists-b .field-select{background:#fff!important}
+[data-theme="day"] .ui-next .playlists-b .btn.primary{color:white!important}
+[data-theme="day"] .ui-next .playlists-b .btn:hover{background:#e9e4f0!important}
+@media(max-width:580px){.ui-next .playlists-b h1{font-size:28px!important}
+.ui-next .playlists-b .toolbar{padding:10px!important;gap:7px!important}
+.ui-next .playlists-b .field-select{max-width:140px!important}
+}
+.ui-next .playlists-b .collection-intro{display:flex!important;justify-content:space-between!important;align-items:flex-end!important;gap:24px!important;margin:20px 0 32px!important}
+.ui-next .playlists-b .collection-intro h1{font-size:54px!important;line-height:1.04!important;letter-spacing:-2px!important;margin:16px 0!important}
+.ui-next .playlists-b .collection-intro p{font-size:13px!important;color:var(--muted)!important;line-height:1.6!important}
+.ui-next .playlists-b .playlist-summary{display:flex!important;align-items:center!important;gap:28px!important;padding:22px 0!important;margin-bottom:25px!important;border-top:1px solid var(--line)!important;border-bottom:1px solid var(--line)!important;font-size:12px!important;color:var(--muted)!important;flex-wrap:wrap!important}
+.ui-next .playlists-b .playlist-summary strong{color:var(--text)!important;font-size:19px!important;margin-right:5px!important}
+.ui-next .playlists-b .playlist-summary button{font-size:12px!important;color:var(--muted)!important;display:flex!important;align-items:center!important;gap:5px!important}
+.ui-next .playlists-b .playlist-summary>small{margin-left:auto!important;font-size:10px!important}
+.ui-next .playlists-b .playlist-toolbar{padding:12px 0 23px!important;border:0!important}
+.ui-next .playlists-b .playlist-toolbar>span{font-size:11px!important}
+.ui-next .playlists-b .playlist-grid{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:25px!important}
+.ui-next .playlists-b .mix-card{min-width:0!important;text-align:left!important;border:1px solid var(--line)!important;background:var(--panel)!important;border-radius:12px!important;overflow:hidden!important;transition:transform .18s,border-color .18s!important}
+.ui-next .playlists-b .mix-card:hover{border-color:var(--accent)!important;transform:translateY(-3px)!important}
+.ui-next .playlists-b .playlist-mosaic{display:grid!important;grid-template-columns:1fr 1fr!important;aspect-ratio:1!important;gap:2px!important;background:var(--line)!important;overflow:hidden!important}
+.ui-next .playlists-b .mosaic-cover{display:flex!important;width:100%!important;height:100%!important;aspect-ratio:1!important;object-fit:cover!important;min-height:0!important}
+.ui-next .playlists-b .playlist-mosaic:has(>:only-child){grid-template-columns:1fr!important}
+.ui-next .playlists-b .playlist-mosaic:has(>:nth-child(3):last-child)>:first-child{grid-row:span 2!important;aspect-ratio:auto!important}
+.ui-next .playlists-b .mix-copy{display:block!important;padding:20px 17px!important}
+.ui-next .playlists-b .mix-copy>.eyebrow{font-size:9px!important}
+.ui-next .playlists-b .mix-copy>strong{display:block!important;font-size:17px!important;line-height:1.3!important;margin:12px 0 9px!important}
+.ui-next .playlists-b .mix-meta{font-size:11px!important;color:var(--muted)!important}
+.ui-next .playlists-b .mix-bottom{display:flex!important;align-items:flex-start!important;flex-direction:column!important;gap:12px!important;margin-top:20px!important}
+.ui-next .playlists-b .mix-bottom small{font-size:10px!important;color:var(--muted)!important}
+[data-theme="day"] .ui-next .playlists-b .mix-card:hover{box-shadow:0 5px 20px #39254515!important}
+@media(min-width:1600px){.ui-next .playlists-b .playlist-grid{grid-template-columns:repeat(5,minmax(0,1fr))!important}
+}
+@media(max-width:1100px){.ui-next .playlists-b .playlist-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+}
+@media(max-width:850px){.ui-next .playlists-b .collection-intro h1{font-size:44px!important}
+.ui-next .playlists-b .playlist-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+.ui-next .playlists-b .playlist-summary{gap:17px!important}
+.ui-next .playlists-b .playlist-summary>small{width:100%!important;margin:0!important}
+}
+@media(max-width:580px){.ui-next .playlists-b .collection-intro{align-items:flex-start!important;flex-direction:column!important;gap:20px!important;margin-top:0!important}
+.ui-next .playlists-b .collection-intro h1{font-size:39px!important}
+.ui-next .playlists-b .mix-copy{padding:14px 11px!important}
+.ui-next .playlists-b .mix-copy>strong{font-size:14px!important}
+.ui-next .playlists-b .mix-meta{font-size:10px!important}
+.ui-next .playlists-b .mix-copy>.eyebrow{font-size:8px!important}
+.ui-next .playlists-b .mix-bottom{gap:8px!important;margin-top:15px!important}
+.ui-next .playlists-b .mix-bottom .status{font-size:8px!important}
+.ui-next .playlists-b .playlist-grid{gap:13px!important}
+.ui-next .playlists-b .playlist-summary{gap:15px!important;font-size:10px!important}
+.ui-next .playlists-b .playlist-summary strong{font-size:17px!important}
+.ui-next .playlists-b .playlist-summary button{font-size:10px!important}
+}
+
+.ui-next .dash-content--playlists.playlists-b{padding:0 34px 120px!important}.ui-next .playlists-b>.local-admin-banner{margin-inline:-34px!important;padding-inline:34px!important;height:52px!important;min-height:52px!important}.ui-next .playlists-b>.collection-intro{margin-top:50px!important}
+.ui-next .playlists-b .collection-intro h1{font-weight:700!important}.ui-next .playlists-b .btn.primary{background:var(--text)!important;border-color:var(--text)!important;color:#111216!important}
+.ui-next .playlists-b .button-icon,.ui-next .playlists-b .search-icon{width:17px;height:17px;flex-shrink:0}.ui-next .playlists-b .search-icon{filter:invert(1);opacity:.8}
+.ui-next .playlists-b #playlistSearchInput{background:transparent!important;font:12px Inter,"Segoe UI",sans-serif!important;border:0!important;box-shadow:none!important;color:var(--text)!important;padding:8px!important;height:32px!important;min-height:0!important;width:100%!important}
+.ui-next .playlists-b .field-select{min-height:0!important}.ui-next .playlists-b .view-choices{display:flex;gap:4px}.ui-next .playlists-b .view-choices .btn{font-size:11px!important;padding:8px 10px!important}.ui-next .playlists-b .view-choices [aria-pressed=true]{background:var(--line)!important}
+.ui-next .playlists-b .playlist-tools{font-size:11px;position:relative}.ui-next .playlists-b .playlist-tools>summary{cursor:pointer;white-space:nowrap;padding:8px 0}.ui-next .playlists-b .playlist-tools-content{position:absolute;right:0;top:100%;z-index:60;padding:15px;width:min(620px,90vw);background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 10px 35px #0005}.ui-next .playlists-b .playlist-tools-content .cur-panel-header{display:flex!important;flex-wrap:wrap;gap:12px!important;padding:0!important}.ui-next .playlists-b .playlist-tools-content .cur-panel-title{display:none!important}
+.ui-next .playlists-b #playlistCarouselPanel{margin:0!important;padding:0!important;border:0!important;background:none!important}.ui-next .playlists-b #playlistCarouselPanel>.cur-panel-body{padding:0!important}.ui-next .playlists-b #playlistCarouselViewport{overflow:visible!important;max-height:none!important;height:auto!important}
+.ui-next .playlists-b #playlistCarouselTrack{display:grid!important;width:100%!important;max-width:none!important;margin:0!important;padding:0!important;transform:none!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:25px!important}
+.ui-next .playlists-b .b-card-source,.ui-next .playlists-b .pl-list-shell,.ui-next .playlists-b .pl-list-view,.ui-next .playlists-b #playlistListContainer,.ui-next .playlists-b #playlistFilterEmpty,.ui-next .playlists-b .pl-view-toolbar,.ui-next .playlists-b #playlistListView{display:none!important}
+.ui-next .playlists-b .mix-card{position:relative;display:block!important;flex:none!important;width:auto!important;min-width:0!important;max-width:none!important;padding:0!important;box-shadow:none!important}.ui-next .playlists-b .mix-card.is-active{border-color:var(--line)!important}.ui-next .playlists-b .mix-card:hover{border-color:var(--accent)!important}
+.ui-next .playlists-b .mix-card .playlist-mosaic{width:100%!important}.ui-next .playlists-b .b-playlist-select{display:none!important}.ui-next .playlists-b.b-playlists-manage .b-playlist-select{display:block!important;position:absolute;left:10px;top:10px;z-index:2}
+.ui-next .playlists-b .mix-card.b-collection-hidden{display:none!important}
+.ui-next .playlists-b.b-playlists-list #playlistCarouselTrack{grid-template-columns:1fr!important;gap:13px!important}.ui-next .playlists-b.b-playlists-list .mix-card{display:flex!important;align-items:center!important;gap:22px!important;padding:15px!important}.ui-next .playlists-b.b-playlists-list .mix-card.b-collection-hidden{display:none!important}.ui-next .playlists-b.b-playlists-list .mix-card .playlist-mosaic{width:100px!important;flex:0 0 100px!important;border-radius:7px!important}.ui-next .playlists-b.b-playlists-list .mix-copy{padding:0!important;flex:1;min-width:0}.ui-next .playlists-b.b-playlists-list .mix-copy>strong{margin:7px 0!important}.ui-next .playlists-b.b-playlists-list .mix-bottom{flex-direction:row!important;align-items:center!important;margin-top:10px!important;gap:18px!important}
+.ui-next .next-playlist-popup.playlists-b{backdrop-filter:none!important;background:#0009!important;padding:22px!important}.ui-next .playlists-b .b-playlist-dialog{width:min(760px,100%)!important;max-height:calc(100dvh - 44px)!important;padding:27px!important;background:#20222a!important;border:1px solid #4a4557!important;border-radius:13px!important;box-shadow:0 20px 100px #0006!important}.ui-next .playlists-b .next-playlist-back{margin:0 0 18px auto!important;font-size:11px!important}
+.ui-next .playlists-b .next-playlist-detail-header{grid-template-columns:180px minmax(0,1fr)!important;gap:18px 22px!important;padding:0!important}.ui-next .playlists-b .next-playlist-detail-art{height:180px!important;width:180px!important;aspect-ratio:1!important;border-radius:7px!important}.ui-next .playlists-b .next-playlist-detail-copy{height:180px!important}.ui-next .playlists-b .next-playlist-detail-copy h2{font-size:28px!important;line-height:1.1!important;margin:8px 0 12px!important;letter-spacing:-.5px!important}.ui-next .playlists-b .next-playlist-detail-actions{grid-column:1/-1;display:flex!important;flex-wrap:wrap!important;gap:8px!important;margin:0 0 15px!important}.ui-next .playlists-b .next-playlist-detail-actions .btn{font-size:11px!important;padding:8px 10px!important}
+.ui-next .playlists-b .next-insights-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:10px!important}.ui-next .playlists-b .next-insights-grid strong{font-size:14px!important;line-height:18px!important}.ui-next .playlists-b .next-insights-grid small{font-size:9px!important}.ui-next .playlists-b .next-insights-note{font-size:9px!important;line-height:1.4!important;margin-top:10px!important}
+.ui-next .playlists-b #playlistTracksPanel{background:transparent!important}.ui-next .playlists-b #playlistTracksPanel>.cur-panel-header{position:static!important;background:transparent!important;padding:15px 0!important}.ui-next .playlists-b .cur-pl-head{display:none!important}.ui-next .playlists-b .cur-pl-row{background:transparent!important;border-bottom:1px solid var(--line)!important;padding:12px 10px!important;min-height:61px!important}.ui-next .playlists-b .cur-pl-col-track>img{width:38px!important;height:38px!important;border-radius:5px!important}.ui-next .playlists-b .cur-pl-col-track button{font-size:12px!important;font-weight:600!important}.ui-next .playlists-b .cur-pl-col-artist button{font-size:10px!important;font-weight:400!important}
+[data-theme="day"] .ui-next .playlists-b{--panel:#fff;--line:#dddbe3;--text:#24222c;--muted:#696674;--accent:#7050ad;--success:#286446}[data-theme="day"] .ui-next .playlists-b .search-icon{filter:none}[data-theme="day"] .ui-next .playlists-b .btn.primary{color:#fff!important}[data-theme="day"] .ui-next .playlists-b .b-playlist-dialog{background:#fff!important}
+@media(min-width:1600px){.ui-next .dash-content--playlists.playlists-b{padding-inline:48px!important}.ui-next .playlists-b>.local-admin-banner{margin-inline:-48px!important;padding-inline:48px!important}.ui-next .playlists-b>.collection-intro{margin-top:58px!important}.ui-next .playlists-b #playlistCarouselTrack{grid-template-columns:repeat(5,minmax(0,1fr))!important}}
+@media(max-width:1150px){.ui-next .dash-content--playlists.playlists-b{padding-inline:25px!important}.ui-next .playlists-b>.local-admin-banner{margin-inline:-25px!important;padding-inline:25px!important}.ui-next .playlists-b>.collection-intro{margin-top:45px!important}}
+@media(max-width:1100px){.ui-next .playlists-b #playlistCarouselTrack{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+@media(max-width:850px){.ui-next .dash-content--playlists.playlists-b{padding-inline:20px!important}.ui-next .playlists-b>.local-admin-banner{margin-inline:-20px!important;padding-inline:20px!important}.ui-next .playlists-b>.collection-intro{margin-top:43px!important}.ui-next .playlists-b #playlistCarouselTrack{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+@media(max-width:580px){.ui-next .dash-content--playlists.playlists-b{padding-inline:15px!important}.ui-next .playlists-b>.local-admin-banner{margin-inline:-15px!important;padding-inline:15px!important;height:auto!important}.ui-next .playlists-b>.collection-intro{margin-top:24px!important}.ui-next .playlists-b #playlistCarouselTrack{gap:13px!important}.ui-next .playlists-b .playlist-toolbar{flex-wrap:wrap!important}.ui-next .playlists-b .playlist-toolbar .search{flex-basis:100%!important}.ui-next .playlists-b .next-playlist-detail-header{grid-template-columns:90px minmax(0,1fr)!important;gap:15px!important}.ui-next .playlists-b .next-playlist-detail-art{width:90px!important;height:90px!important}.ui-next .playlists-b .next-playlist-detail-copy{height:auto!important}.ui-next .playlists-b .next-insights-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}.ui-next .playlists-b .next-playlist-detail-copy h2{font-size:23px!important}.ui-next .playlists-b.b-playlists-list .mix-card{gap:15px!important}.ui-next .playlists-b.b-playlists-list .mix-card .playlist-mosaic{width:80px!important;flex-basis:80px!important}}
+
+.ui-next .playlists-b .mix-card{padding:1px 6px!important}
+.ui-next .playlists-b .view-choices .btn{min-height:0!important;height:33.14286px!important}
+.ui-next .playlists-b #playlistCarouselViewport{display:block!important}
+.ui-next .playlists-b #playlistCarouselPanel>.cur-panel-body>.cur-empty{display:none!important}
+.ui-next .playlists-b .next-playlist-back{display:flex!important;width:fit-content!important;margin-left:auto!important}
+.ui-next .playlists-b #playlistTracksPanel>.cur-panel-body{padding:0!important}
+.ui-next .playlists-b #playlistTracksPanel .cur-panel-toggle{display:none!important}
+.ui-next .playlists-b .cur-pl-col-track button,.ui-next .playlists-b .cur-pl-col-artist button{min-height:0!important;line-height:1.3!important;padding:0!important}
+.ui-next .playlists-b.b-playlists-list .mix-card{flex-direction:row!important;justify-content:flex-start!important;text-align:left!important}.ui-next .playlists-b.b-playlists-manage .b-playlist-select{opacity:1!important}
+.ui-next .playlists-b.b-playlists-list .mix-copy{display:flex!important;flex-direction:column!important;justify-content:center!important;min-width:0}.ui-next .playlists-b.b-playlists-list .mix-copy>strong{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}.ui-next .playlists-b .next-playlist-detail-copy h2{display:block!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}@media(max-width:580px){.ui-next .playlists-b .next-playlist-detail-copy h2{white-space:normal!important}}

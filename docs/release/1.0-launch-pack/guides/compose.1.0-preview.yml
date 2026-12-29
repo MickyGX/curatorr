@@ -1,0 +1,28 @@
+# Release preparation: tags are not available until publication is approved.
+name: curatorr-1-0-preview
+services:
+  curatorr-preview:
+    image: ${PREVIEW_IMAGE:?Set the approved immutable preview image}
+    ports:
+      - "${PREVIEW_BIND:-127.0.0.1}:${PREVIEW_PORT:-7677}:7676"
+    environment:
+      CONFIG_PATH: /app/config/config.json
+      DATA_DIR: /app/data
+      BASE_URL: ${PREVIEW_URL:-http://localhost:7677}
+      SESSION_COOKIE_NAME: curatorr_1_0_preview
+      SESSION_SECRET: ${PREVIEW_SESSION_SECRET:?Generate a separate random session secret}
+      PLEX_CLIENT_ID: ${PREVIEW_PLEX_CLIENT_ID:?Generate a separate client identifier}
+      CURATORR_BACKGROUND_JOBS: "false"
+      CURATORR_PLEX_TIMELINE: "0"
+      CURATORR_PLEX_CONVERSION: "0"
+      TZ: ${TZ:-UTC}
+    volumes:
+      - ./preview/config:/app/config
+      - ./preview/data:/app/data
+      - ./preview/icons:/app/public/icons/custom
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:7676/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3

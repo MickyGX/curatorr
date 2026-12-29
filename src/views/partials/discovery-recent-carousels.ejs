@@ -1,0 +1,39 @@
+        <section class="plex-module cur-discover-module">
+          <div class="plex-topbar">
+            <h3 class="plex-title">Recently Added Albums</h3>
+            <div class="plex-topbar-actions">
+              <span id="recentAddedAlbumsStatus" class="plex-topbar-meta"><%= _recentAddedAlbums.length ? `${_recentAddedAlbums.length} album${_recentAddedAlbums.length === 1 ? '' : 's'}.` : '' %></span>
+              <button class="btn btn-sm btn-ghost cur-nav-button cur-nav-button--compact" type="button" id="recentAddedAlbumsPrev" aria-label="Previous recently added albums">
+                <span class="cur-nav-chev cur-nav-chev--left" aria-hidden="true"></span>
+              </button>
+              <button class="btn btn-sm btn-ghost cur-nav-button cur-nav-button--compact" type="button" id="recentAddedAlbumsNext" aria-label="Next recently added albums">
+                <span class="cur-nav-chev cur-nav-chev--right" aria-hidden="true"></span>
+              </button>
+            </div>
+          </div>
+          <div class="plex-panel">
+            <div class="cur-discover-artist-viewport plex-carousel-viewport" id="recentAddedAlbumsViewport">
+              <div id="recentAddedAlbumsList" class="cur-empty"><%= _recentAddedAlbums.length ? 'Loading…' : 'No recent added albums yet.' %></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="plex-module cur-discover-module">
+          <div class="plex-topbar">
+            <h3 class="plex-title">Recently Requested</h3>
+            <div class="plex-topbar-actions">
+              <span id="recentRequestedAlbumsStatus" class="plex-topbar-meta"><%= _recentRequestedAlbums.length ? `${_recentRequestedAlbums.length} album${_recentRequestedAlbums.length === 1 ? '' : 's'}.` : '' %></span>
+              <button class="btn btn-sm btn-ghost cur-nav-button cur-nav-button--compact" type="button" id="recentRequestedAlbumsPrev" aria-label="Previous recently requested albums">
+                <span class="cur-nav-chev cur-nav-chev--left" aria-hidden="true"></span>
+              </button>
+              <button class="btn btn-sm btn-ghost cur-nav-button cur-nav-button--compact" type="button" id="recentRequestedAlbumsNext" aria-label="Next recently requested albums">
+                <span class="cur-nav-chev cur-nav-chev--right" aria-hidden="true"></span>
+              </button>
+            </div>
+          </div>
+          <div class="plex-panel">
+            <div class="cur-discover-artist-viewport plex-carousel-viewport" id="recentRequestedAlbumsViewport">
+              <div id="recentRequestedAlbumsList" class="cur-empty"><%= _recentRequestedAlbums.length ? 'Loading…' : 'No recent requests yet.' %></div>
+            </div>
+          </div>
+        </section>

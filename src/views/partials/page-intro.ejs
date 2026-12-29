@@ -1,0 +1,9 @@
+<% if (locals.uiNext) { %>
+<header class="next-intro">
+  <div><div class="next-eyebrow"><%= locals.eyebrow || 'Your music, in perspective' %></div>
+  <h1><%= heading %></h1><p><%= description %></p><% if(locals.reportPatterns){ %><a class="next-report-link" href="#listening-patterns">Explore listening patterns ↓</a><% } %></div>
+  <% if (Array.isArray(locals.introArtists) && locals.introArtists.length) { %>
+  <div class="next-intro-art" aria-hidden="true"><% locals.introArtists.slice(0,3).forEach(function(a){ %><img src="/api/music/thumb/artist/<%= encodeURIComponent(a.artist_name) %>" alt="" loading="lazy" onerror="this.style.visibility='hidden'" /><% }) %></div>
+  <% } %>
+</header>
+<% } %>

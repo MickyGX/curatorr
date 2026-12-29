@@ -1,0 +1,4 @@
+<%
+const source=locals.mediaServerType||'plex';const service=(tab,name,purpose,cfg)=>({tab,name,purpose,configured:Boolean(cfg?.token||cfg?.tokenSet||cfg?.apiKey||cfg?.apiKeySet||cfg?.username||cfg?.baseUrl||cfg?.url||cfg?.serverUrl)});
+const context={source,library:locals.uiLibrarySnapshot||null,services:[service(source,source.charAt(0).toUpperCase()+source.slice(1),'Primary music source',config[source]),...(source==='plex'?[service('tautulli','Tautulli','Listening history backup',config.tautulli)]:[]),service('music-assistant','Music Assistant','Additional playback source',config.musicAssistant),service('lidarr','Lidarr','Library requests and acquisition',config.lidarr)]};
+%><script id="settings-b-context" type="application/json"><%- jsonForScript(context).replace(/</g,'\u003c') %></script>
